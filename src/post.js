@@ -1,0 +1,249 @@
+import * as THREE from 'three';
+import { GLSL_COMMON } from './glsl.js';
+
+function rt(w, h, opts = {}) {
+  return new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    depthBuffer: !!opts.depth,
+    stencilBuffer: false,
+    samples: opts.samples || 0,
+  });
+}
+
+const fsGeo = new THREE.PlaneGeometry(2, 2);
+const fsScene = new THREE.Scene();
+const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const fsMesh = new THREE.Mesh(fsGeo, new THREE.MeshBasicMaterial());
+fsMesh.frustumCulled = false;
+fsScene.add(fsMesh);
+
+function fsPass(renderer, target, mat) {
+  fsMesh.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.render(fsScene, fsCam);
+}
+
+export function createSpacePostChain(renderer, width, height) {
+  let W = width;
+  let H = height;
+
+  let sceneRT = rt(W, H, { samples: 4, depth: true });
+  let bloomRTs = [
+    rt(W >> 1, H >> 1),
+    rt(W >> 2, H >> 2),
+    rt(W >> 3, H >> 3),
+    rt(W >> 4, H >> 4),
+  ];
+  let streakRT = rt(W >> 2, H >> 2);
+  let streakPrevRT = rt(W >> 2, H >> 2);
+
+  const bloomDownMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tSrc:   { value: null },
+      uTexel: { value: new THREE.Vector2() },
+      uFirst: { value: 1.0 },
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv;
+      uniform sampler2D tSrc;
+      uniform vec2 uTexel;
+      uniform float uFirst;
+
+      vec3 softThresh(vec3 c) {
+        float l = max(c.r, max(c.g, c.b));
+        float rq = clamp(l - 0.85, 0.0, 1.6);
+        rq = (rq * rq) / 3.2;
+        return c * (max(rq, l - 1.05) / max(l, 0.0001));
+      }
+
+      vec3 safeCol(vec3 c) {
+        return mix(c, vec3(0.0), bvec3(isnan(c.r), isnan(c.g), isnan(c.b)));
+      }
+
+      void main() {
+        vec2 t = uTexel;
+        vec3 a = safeCol(texture2D(tSrc, vUv + vec2(-t.x, -t.y)).rgb);
+        vec3 b = safeCol(texture2D(tSrc, vUv + vec2( t.x, -t.y)).rgb);
+        vec3 c = safeCol(texture2D(tSrc, vUv + vec2(-t.x,  t.y)).rgb);
+        vec3 d = safeCol(texture2D(tSrc, vUv + vec2( t.x,  t.y)).rgb);
+        vec3 e = safeCol(texture2D(tSrc, vUv).rgb);
+        vec3 col = (a + b + c + d) * 0.125 + e * 0.5;
+        if (uFirst > 0.5) col = softThresh(col);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+
+  // Anamorphic cyan-blue horizontal streaks (sampled from blurred bloomRTs[2] -> silky smooth, zero dots)
+  const streakMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tSrc:   { value: bloomRTs[2].texture },
+      tPrev:  { value: streakPrevRT.texture },
+      uTexel: { value: new THREE.Vector2(8 / W, 8 / H) },
+      uBlend: { value: 0.25 },
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv;
+      uniform sampler2D tSrc;
+      uniform sampler2D tPrev;
+      uniform vec2 uTexel;
+      uniform float uBlend;
+
+      void main() {
+        vec3 acc = vec3(0.0);
+        for (int i = -18; i <= 18; i++) {
+          float fi = float(i);
+          float w = exp(-abs(fi) * 0.14);
+          vec2 uv = clamp(vUv + vec2(fi * uTexel.x * 1.45, 0.0), 0.001, 0.999);
+          vec3 s = texture2D(tSrc, uv).rgb;
+          acc += max(s - 0.35, 0.0) * w;
+        }
+        vec3 curr = acc * vec3(0.28, 0.56, 1.0) * 0.11;
+        vec3 prev = texture2D(tPrev, vUv).rgb;
+        gl_FragColor = vec4(mix(prev, curr, uBlend), 1.0);
+      }
+    `,
+  });
+
+  // Final Film Pass (Last Harbor deep-space night grade + halation + CA + 24fps film grain)
+  const filmMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tColor:  { value: sceneRT.texture },
+      tBloom0: { value: bloomRTs[0].texture },
+      tBloom1: { value: bloomRTs[1].texture },
+      tBloom2: { value: bloomRTs[2].texture },
+      tBloom3: { value: bloomRTs[3].texture },
+      tStreak: { value: streakRT.texture },
+      uRes:    { value: new THREE.Vector2(W, H) },
+      uTime:   { value: 0 },
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv;
+      uniform sampler2D tColor;
+      uniform sampler2D tBloom0, tBloom1, tBloom2, tBloom3, tStreak;
+      uniform vec2 uRes;
+      uniform float uTime;
+      ${GLSL_COMMON}
+
+      vec2 distort(vec2 uv, float k) {
+        vec2 p = (uv * 2.0 - 1.0) * 0.965;
+        float r2 = p.x * p.x + p.y * p.y * 0.35;
+        p *= 1.0 + k * r2;
+        return p * 0.5 + 0.5;
+      }
+
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r2 = p.x * p.x + p.y * p.y * 0.35;
+
+        // Subtle cine lens distortion + chromatic aberration
+        vec2 uvR = distort(vUv, 0.032 + 0.0018);
+        vec2 uvG = distort(vUv, 0.032);
+        vec2 uvB = distort(vUv, 0.032 - 0.0018);
+
+        float r = texture2D(tColor, clamp(uvR, 0.001, 0.999)).r;
+        float g = texture2D(tColor, clamp(uvG, 0.001, 0.999)).g;
+        float b = texture2D(tColor, clamp(uvB, 0.001, 0.999)).b;
+        vec3 col = vec3(r, g, b);
+        col = mix(col, vec3(0.0), bvec3(isnan(col.r), isnan(col.g), isnan(col.b)));
+
+        // Multi-mip bloom + halation + anamorphic streaks
+        vec3 bloom = (
+          texture2D(tBloom0, uvG).rgb * 0.40 +
+          texture2D(tBloom1, uvG).rgb * 0.30 +
+          texture2D(tBloom2, uvG).rgb * 0.20 +
+          texture2D(tBloom3, uvG).rgb * 0.10
+        );
+        col += bloom * 0.30;
+        col += vec3(1.0, 0.34, 0.14) * max(bloom - 0.65, 0.0) * 0.09; // warm halation
+        col += texture2D(tStreak, uvG).rgb * 0.68;                     // anamorphic streak
+
+        // Hable filmic tone mapping (Last Harbor exposure 1.75)
+        col = hableCurve(col * 1.75) / hableCurve(vec3(11.2));
+        col = clamp(col, 0.0, 1.0);
+
+        // Last Harbor Night / Deep-Space Grade: crisp black point, cool teal shadows, S-curve
+        col = max(col - vec3(0.0022), 0.0) * (1.0 / (1.0 - 0.0022));
+        col = pow(max(col, 0.0), vec3(0.92));
+        float lg = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col *= mix(vec3(0.84, 1.04, 1.06), vec3(1.04, 1.0, 0.94), smoothstep(0.15, 0.75, lg));
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.58);
+        float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = max(mix(vec3(luma), col, 1.22), 0.0);
+
+        // Subtle optical vignette
+        col *= 1.0 - 0.22 * smoothstep(0.45, 1.45, r2);
+
+        // sRGB
+        col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+
+        // 24 fps film grain
+        float f24 = floor(uTime * 24.0);
+        vec2 gp = gl_FragCoord.xy * (1080.0 / uRes.y) / 1.35 + vec2(hash12(vec2(f24, 2.3)), hash12(vec2(f24, 7.9))) * 977.0;
+        float gn = vnoise2(gp) + vnoise2(gp * 1.93 + 17.0) * 0.62 + vnoise2(gp * 3.71 + 51.0) * 0.38;
+        float grain = (gn - 1.0) * 1.15;
+        float resp = mix(0.25, 1.0, 4.0 * luma * (1.0 - luma));
+        col += vec3(grain) * 0.026 * resp;
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `,
+  });
+
+  function resize(nw, nh) {
+    W = Math.max(2, nw | 0);
+    H = Math.max(2, nh | 0);
+    sceneRT.setSize(W, H);
+    bloomRTs.forEach((b, i) => b.setSize(Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1))));
+    streakRT.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+    streakPrevRT.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+    filmMat.uniforms.uRes.value.set(W, H);
+    streakMat.uniforms.uTexel.value.set(8 / W, 8 / H);
+  }
+
+  function render(scene, camera, t, dt) {
+    filmMat.uniforms.uTime.value = t;
+
+    renderer.setRenderTarget(sceneRT);
+    renderer.clear(true, true, false);
+    renderer.render(scene, camera);
+
+    let srcTex = sceneRT.texture;
+    for (let i = 0; i < bloomRTs.length; i++) {
+      bloomDownMat.uniforms.tSrc.value = srcTex;
+      bloomDownMat.uniforms.uFirst.value = i === 0 ? 1.0 : 0.0;
+      const bw = bloomRTs[i].width;
+      const bh = bloomRTs[i].height;
+      bloomDownMat.uniforms.uTexel.value.set(1 / Math.max(1, bw * 2), 1 / Math.max(1, bh * 2));
+      fsPass(renderer, bloomRTs[i], bloomDownMat);
+      srcTex = bloomRTs[i].texture;
+    }
+
+    streakMat.uniforms.tPrev.value = streakPrevRT.texture;
+    streakMat.uniforms.uBlend.value = dt > 0 ? Math.min(1.0, dt / 0.12) : 1.0;
+    fsPass(renderer, streakRT, streakMat);
+    const tmp = streakPrevRT;
+    streakPrevRT = streakRT;
+    streakRT = tmp;
+    filmMat.uniforms.tStreak.value = streakPrevRT.texture;
+
+    fsPass(renderer, null, filmMat);
+  }
+
+  return { render, resize };
+}

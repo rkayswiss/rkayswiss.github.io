@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Reat Kay · Software & Agentic Engineering</title>
+  <style>
+    :root {
+      --cyan: #5ce1ff;
+      --cyan-dim: rgba(92, 225, 255, 0.32);
+      --cyan-faint: rgba(92, 225, 255, 0.12);
+      --amber: #ffb35c;
+      --text: #eaf6ff;
+      --muted: #8ab4cc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #02050a;
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #bg-canvas {
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh;
+      display: block;
+      z-index: 0;
+    }
+
+    /* Subtle edge vignette & HUD framing grid */
+    .hud-frame {
+      position: fixed; inset: 18px;
+      pointer-events: none;
+      z-index: 2;
+      border: 1px solid rgba(92, 225, 255, 0.08);
+    }
+    .hud-corner {
+      position: absolute;
+      width: 18px; height: 18px;
+      border-color: rgba(92, 225, 255, 0.55);
+      border-style: solid;
+    }
+    .hud-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .hud-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+    .hud-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+    .hud-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    /* Top-right floating orbital reticle telemetry */
+    .hud-top-right {
+      position: fixed;
+      top: 32px; right: 36px;
+      z-index: 5;
+      text-align: right;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: rgba(138, 180, 204, 0.85);
+      pointer-events: none;
+    }
+    .sensor-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px;
+      border: 1px solid rgba(92, 225, 255, 0.35);
+      background: rgba(4, 14, 26, 0.55);
+      backdrop-filter: blur(8px);
+      color: var(--cyan);
+      margin-bottom: 6px;
+      transition: border-color 0.25s, color 0.25s, box-shadow 0.25s;
+    }
+    .sensor-pill.alert {
+      border-color: rgba(255, 179, 92, 0.85);
+      color: var(--amber);
+      box-shadow: 0 0 18px rgba(255, 179, 92, 0.28);
+    }
+    .sensor-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Main 3D-tilting Holographic Projection Interface (left side) */
+    .stage {
+      position: fixed; inset: 0;
+      display: flex; align-items: center;
+      padding: clamp(24px, 5vw, 72px);
+      z-index: 4;
+      pointer-events: none;
+    }
+    #holo-panel {
+      position: relative;
+      width: min(520px, 90vw);
+      padding: 32px 32px 26px;
+      background: linear-gradient(145deg, rgba(6, 20, 36, 0.62), rgba(3, 11, 22, 0.44));
+      border: 1px solid rgba(92, 225, 255, 0.30);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 42px rgba(40, 165, 225, 0.12),
+        inset 0 0 28px rgba(92, 225, 255, 0.06);
+      pointer-events: auto;
+      transform-style: preserve-3d;
+      will-change: transform;
+      overflow: hidden;
+    }
+    /* Fine holographic scanlines */
+    #holo-panel::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(92, 225, 255, 0.03) 0px,
+        rgba(92, 225, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      pointer-events: none;
+    }
+    /* Animated vertical holo-scan beam */
+    #holo-panel::after {
+      content: "";
+      position: absolute; left: 0; right: 0; top: -30%;
+      height: 28%;
+      background: linear-gradient(180deg, transparent, rgba(92, 225, 255, 0.08), transparent);
+      animation: holoScan 7s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes holoScan {
+      0% { top: -30%; }
+      100% { top: 130%; }
+    }
+
+    /* Rotating SVG Stark Orbital Ring Accent inside panel top-right */
+    .holo-rings {
+      position: absolute;
+      top: -42px; right: -42px;
+      width: 190px; height: 190px;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .ring-cw { transform-origin: 100px 100px; animation: spinCW 28s linear infinite; }
+    .ring-ccw { transform-origin: 100px 100px; animation: spinCCW 19s linear infinite; }
+    @keyframes spinCW { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+
+    .eyebrow {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 20px; height: 1px;
+      background: var(--cyan);
+    }
+
+    h1 {
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #f4fbff;
+      text-shadow: 0 0 20px rgba(92, 225, 255, 0.25);
+      margin-bottom: 12px;
+    }
+
+    .bio {
+      font-size: 15px;
+      line-height: 1.62;
+      color: #c5dfee;
+      margin-bottom: 26px;
+      max-width: 44ch;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(92, 225, 255, 0.45), rgba(92, 225, 255, 0.06));
+      margin-bottom: 18px;
+    }
+
+    .menu {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .holo-link {
+      position: relative;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid rgba(92, 225, 255, 0.24);
+      background: rgba(8, 28, 48, 0.38);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      overflow: hidden;
+    }
+    .holo-link::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--cyan);
+      opacity: 0.55;
+      transition: opacity 0.2s, box-shadow 0.2s;
+    }
+    .holo-link:not(.disabled):hover {
+      transform: translateX(5px);
+      border-color: rgba(92, 225, 255, 0.78);
+      background: rgba(14, 48, 76, 0.56);
+      box-shadow: 0 0 22px rgba(92, 225, 255, 0.18);
+    }
+    .holo-link:not(.disabled):hover::before {
+      opacity: 1;
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .holo-link.disabled {
+      cursor: not-allowed;
+      opacity: 0.52;
+      border-color: rgba(92, 225, 255, 0.14);
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(8, 22, 36, 0.25) 0px,
+        rgba(8, 22, 36, 0.25) 6px,
+        rgba(92, 225, 255, 0.03) 6px,
+        rgba(92, 225, 255, 0.03) 12px
+      );
+    }
+    .holo-link.disabled::before {
+      background: var(--muted);
+      opacity: 0.35;
+    }
+
+    .link-left { display: flex; flex-direction: column; gap: 3px; }
+    .link-idx {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      opacity: 0.8;
+    }
+    .link-title {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .link-meta {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: 1px solid rgba(92, 225, 255, 0.30);
+      color: var(--cyan);
+    }
+    .link-meta.amber {
+      border-color: rgba(255, 179, 92, 0.45);
+      color: var(--amber);
+    }
+    .link-meta.soon {
+      border-color: rgba(138, 180, 204, 0.30);
+      color: var(--muted);
+    }
+
+    .hud-footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(92, 225, 255, 0.14);
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: rgba(138, 180, 204, 0.78);
+    }
+    .hud-footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+    .hud-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 640px) {
+      .hud-top-right { display: none; }
+      #holo-panel { padding: 24px 20px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="hud-frame">
+    <div class="hud-corner tl"></div>
+    <div class="hud-corner tr"></div>
+    <div class="hud-corner bl"></div>
+    <div class="hud-corner br"></div>
+  </div>
+
+  <div class="hud-top-right">
+    <div class="sensor-pill" id="sensor-pill">
+      <span class="sensor-dot"></span>
+      <span id="sensor-text">ORBIT NOMINAL // RELAY 04</span>
+    </div>
+    <div id="telemetry-coords">ALT 418.4 KM · VEL 7.66 KM/S · INC 51.6°</div>
+  </div>
+
+  <main class="stage">
+    <section id="holo-panel">
+      <div class="hud-corner tl"></div>
+      <div class="hud-corner tr"></div>
+      <div class="hud-corner bl"></div>
+      <div class="hud-corner br"></div>
+
+      <!-- Stark-style counter-rotating SVG telemetry rings -->
+      <svg class="holo-rings" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+        <g class="ring-cw">
+          <circle cx="100" cy="100" r="88" stroke="#5ce1ff" stroke-width="1" stroke-dasharray="24 10 6 10" />
+          <circle cx="100" cy="100" r="74" stroke="#5ce1ff" stroke-width="0.6" stroke-dasharray="3 6" />
+        </g>
+        <g class="ring-ccw">
+          <circle cx="100" cy="100" r="60" stroke="#ffb35c" stroke-width="1.2" stroke-dasharray="42 28" />
+          <circle cx="100" cy="100" r="44" stroke="#5ce1ff" stroke-width="0.8" stroke-dasharray="14 8" />
+        </g>
+        <line x1="100" y1="12" x2="100" y2="28" stroke="#5ce1ff" stroke-width="1" />
+        <line x1="100" y1="172" x2="100" y2="188" stroke="#5ce1ff" stroke-width="1" />
+        <line x1="12" y1="100" x2="28" y2="100" stroke="#5ce1ff" stroke-width="1" />
+        <line x1="172" y1="100" x2="188" y2="100" stroke="#5ce1ff" stroke-width="1" />
+      </svg>
+
+      <div class="eyebrow">IDENT // ORBITAL INTERFACE</div>
+      <h1>Reat Kay</h1>
+      <p class="bio">
+        Hi, my name is Reat Kay and I build software, both the traditional way and with agentic engineering.
+      </p>
+
+      <div class="divider"></div>
+
+      <nav class="menu" aria-label="Primary links">
+        <a class="holo-link" href="./a-little-weight/">
+          <div class="link-left">
+            <span class="link-idx">MOD 01 // AUDIO-VISUAL</span>
+            <span class="link-title">A Little Weight (Music)</span>
+          </div>
+          <span class="link-meta">LAUNCH →</span>
+        </a>
+
+        <div class="holo-link disabled" aria-disabled="true" tabindex="-1">
+          <div class="link-left">
+            <span class="link-idx">MOD 02 // GENERATIVE LAB</span>
+            <span class="link-title">Reat's Video Studio</span>
+          </div>
+          <span class="link-meta soon">COMING SOON</span>
+        </div>
+
+        <a class="holo-link" id="gateway-link" href="https://github.com/trontronicent/trontronicent/blob/main/contact.md" target="_blank" rel="noopener">
+          <div class="link-left">
+            <span class="link-idx">MOD 03 // UPLINK</span>
+            <span class="link-title">The Gateway</span>
+          </div>
+          <span class="link-meta amber" id="gateway-status">RESOLVING</span>
+        </a>
+      </nav>
+
+      <div class="hud-footer">
+        <span id="hud-clock">SYS.TIME 00:00:00 UTC</span>
+        <a href="https://github.com/trontronicent" target="_blank" rel="noopener">GITHUB // @TRONTRONICENT</a>
+      </div>
+    </section>
+  </main>
+
+  <!--BUNDLE-->
+</body>
+</html>
