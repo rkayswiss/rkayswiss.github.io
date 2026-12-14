@@ -1,0 +1,37 @@
+[
+  {
+    "name": "reatsmapmaker-release",
+    "description": "A procedural fantasy world-map generator",
+    "url": "https://github.com/trontronicent/reatsmapmaker-release",
+    "language": "",
+    "pushed": "2026-10-23T08:10:16Z"
+  },
+  {
+    "name": "40k-assistant-nomanssky",
+    "description": "",
+    "url": "https://github.com/trontronicent/40k-assistant-nomanssky",
+    "language": "Python",
+    "pushed": "2026-10-22T07:28:11Z"
+  },
+  {
+    "name": "40k-assistant-plugin-template",
+    "description": "Plugin template-demo for 40k-assistant",
+    "url": "https://github.com/trontronicent/40k-assistant-plugin-template",
+    "language": "Python",
+    "pushed": "2026-10-22T00:18:57Z"
+  },
+  {
+    "name": "40k-assistant-plugins",
+    "description": "Plugin directory for 40k-assistant",
+    "url": "https://github.com/trontronicent/40k-assistant-plugins",
+    "language": "Python",
+    "pushed": "2026-10-10T04:34:58Z"
+  },
+  {
+    "name": "migraine-tracker-mobile-example",
+    "description": "Just a react based mobile app example to track migraine",
+    "url": "https://github.com/trontronicent/migraine-tracker-mobile-example",
+    "language": "TypeScript",
+    "pushed": "2026-04-23T18:14:19Z"
+  }
+]

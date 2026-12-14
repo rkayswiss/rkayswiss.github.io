@@ -30,7 +30,8 @@ export function createSpacePostChain(renderer, width, height) {
   let W = width;
   let H = height;
 
-  let sceneRT = rt(W, H, { samples: 4, depth: true });
+  const maxSamples = Math.min(8, renderer.capabilities.maxSamples || 4);
+  let sceneRT = rt(W, H, { samples: maxSamples, depth: true });
   let bloomRTs = [
     rt(W >> 1, H >> 1),
     rt(W >> 2, H >> 2),
@@ -39,6 +40,7 @@ export function createSpacePostChain(renderer, width, height) {
   ];
   let streakRT = rt(W >> 2, H >> 2);
   let streakPrevRT = rt(W >> 2, H >> 2);
+  let shaftRT = rt(W >> 2, H >> 2);
 
   const bloomDownMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -116,6 +118,52 @@ export function createSpacePostChain(renderer, width, height) {
     `,
   });
 
+  // Sun light shafts: radial blur of the bright sky around the sun, occluded by the station and planet limb
+  const shaftMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tSrc:    { value: bloomRTs[0].texture },
+      uSun:    { value: new THREE.Vector2(0.5, 0.5) },
+      uAspect: { value: W / H },
+      uVis:    { value: 0 },
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv;
+      uniform sampler2D tSrc;
+      uniform vec2 uSun;
+      uniform float uAspect;
+      uniform float uVis;
+      ${GLSL_COMMON}
+
+      vec3 maskAt(vec2 uv) {
+        vec2 d = (uv - uSun) * vec2(uAspect, 1.0);
+        float fall = exp(-dot(d, d) * 45.0);
+        vec3 c = texture2D(tSrc, clamp(uv, 0.001, 0.999)).rgb;
+        return min(max(c - vec3(1.2), 0.0), vec3(6.0)) * fall;
+      }
+
+      void main() {
+        if (uVis <= 0.001) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+        const int N = 40;
+        vec2 delta = (vUv - uSun) * (1.0 / float(N)) * 0.92;
+        float jitter = hash12(gl_FragCoord.xy);
+        vec2 uv = vUv - delta * jitter;
+        float decay = 1.0;
+        vec3 acc = vec3(0.0);
+        for (int i = 0; i < N; i++) {
+          acc += maskAt(uv) * decay;
+          decay *= 0.925;
+          uv -= delta;
+        }
+        acc *= 1.0 / float(N);
+        gl_FragColor = vec4(acc * uVis, 1.0);
+      }
+    `,
+  });
+
   // Final Film Pass (Last Harbor deep-space night grade + halation + CA + 24fps film grain)
   const filmMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -125,6 +173,10 @@ export function createSpacePostChain(renderer, width, height) {
       tBloom2: { value: bloomRTs[2].texture },
       tBloom3: { value: bloomRTs[3].texture },
       tStreak: { value: streakRT.texture },
+      tShaft:  { value: shaftRT.texture },
+      uSun:    { value: new THREE.Vector2(0.5, 0.5) },
+      uSunVis: { value: 0 },
+      uAspect: { value: W / H },
       uRes:    { value: new THREE.Vector2(W, H) },
       uTime:   { value: 0 },
     },
@@ -135,7 +187,10 @@ export function createSpacePostChain(renderer, width, height) {
     fragmentShader: /* glsl */`
       varying vec2 vUv;
       uniform sampler2D tColor;
-      uniform sampler2D tBloom0, tBloom1, tBloom2, tBloom3, tStreak;
+      uniform sampler2D tBloom0, tBloom1, tBloom2, tBloom3, tStreak, tShaft;
+      uniform vec2 uSun;
+      uniform float uSunVis;
+      uniform float uAspect;
       uniform vec2 uRes;
       uniform float uTime;
       ${GLSL_COMMON}
@@ -147,18 +202,59 @@ export function createSpacePostChain(renderer, width, height) {
         return p * 0.5 + 0.5;
       }
 
+      // Lightweight FXAA edge anti-aliasing on high-contrast silhouettes & thin rings
+      vec3 sampleFXAA(sampler2D tex, vec2 uv, vec2 invRes) {
+        vec3 rgbM  = texture2D(tex, uv).rgb;
+        vec3 rgbNW = texture2D(tex, uv + vec2(-1.0, -1.0) * invRes).rgb;
+        vec3 rgbNE = texture2D(tex, uv + vec2( 1.0, -1.0) * invRes).rgb;
+        vec3 rgbSW = texture2D(tex, uv + vec2(-1.0,  1.0) * invRes).rgb;
+        vec3 rgbSE = texture2D(tex, uv + vec2( 1.0,  1.0) * invRes).rgb;
+
+        vec3 lumaW = vec3(0.299, 0.587, 0.114);
+        float lM  = dot(rgbM,  lumaW);
+        float lNW = dot(rgbNW, lumaW);
+        float lNE = dot(rgbNE, lumaW);
+        float lSW = dot(rgbSW, lumaW);
+        float lSE = dot(rgbSE, lumaW);
+
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+        float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        if (lMax - lMin < max(0.03, lMax * 0.10)) return rgbM;
+
+        vec2 dir = vec2(
+          -((lNW + lNE) - (lSW + lSE)),
+           ((lNW + lSW) - (lNE + lSE))
+        );
+        float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+        float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
+        dir = clamp(dir * rcpDirMin, vec2(-6.0), vec2(6.0)) * invRes;
+
+        vec3 rgbA = 0.5 * (
+          texture2D(tex, clamp(uv + dir * (1.0/3.0 - 0.5), 0.001, 0.999)).rgb +
+          texture2D(tex, clamp(uv + dir * (2.0/3.0 - 0.5), 0.001, 0.999)).rgb
+        );
+        vec3 rgbB = rgbA * 0.5 + 0.25 * (
+          texture2D(tex, clamp(uv + dir * -0.5, 0.001, 0.999)).rgb +
+          texture2D(tex, clamp(uv + dir *  0.5, 0.001, 0.999)).rgb
+        );
+        float lB = dot(rgbB, lumaW);
+        return (lB < lMin || lB > lMax) ? rgbA : rgbB;
+      }
+
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
         float r2 = p.x * p.x + p.y * p.y * 0.35;
 
-        // Subtle cine lens distortion + chromatic aberration
-        vec2 uvR = distort(vUv, 0.032 + 0.0018);
-        vec2 uvG = distort(vUv, 0.032);
-        vec2 uvB = distort(vUv, 0.032 - 0.0018);
+        // Subtle cine lens distortion + chromatic aberration + FXAA
+        vec2 invRes = 1.0 / uRes;
+        vec2 uvR = clamp(distort(vUv, 0.032 + 0.0016), 0.001, 0.999);
+        vec2 uvG = clamp(distort(vUv, 0.032), 0.001, 0.999);
+        vec2 uvB = clamp(distort(vUv, 0.032 - 0.0016), 0.001, 0.999);
 
-        float r = texture2D(tColor, clamp(uvR, 0.001, 0.999)).r;
-        float g = texture2D(tColor, clamp(uvG, 0.001, 0.999)).g;
-        float b = texture2D(tColor, clamp(uvB, 0.001, 0.999)).b;
+        vec3 aaG = sampleFXAA(tColor, uvG, invRes);
+        float r = mix(texture2D(tColor, uvR).r, aaG.r, 0.35);
+        float g = aaG.g;
+        float b = mix(texture2D(tColor, uvB).b, aaG.b, 0.35);
         vec3 col = vec3(r, g, b);
         col = mix(col, vec3(0.0), bvec3(isnan(col.r), isnan(col.g), isnan(col.b)));
 
@@ -171,7 +267,21 @@ export function createSpacePostChain(renderer, width, height) {
         );
         col += bloom * 0.30;
         col += vec3(1.0, 0.34, 0.14) * max(bloom - 0.65, 0.0) * 0.09; // warm halation
-        col += texture2D(tStreak, uvG).rgb * 0.68;                     // anamorphic streak
+        col += texture2D(tStreak, uvG).rgb * 0.45;                     // anamorphic streak
+
+        // God rays from the sun, warm
+        col += texture2D(tShaft, uvG).rgb * vec3(1.0, 0.86, 0.66) * 0.9;
+
+        // Veiling glare, gated by how bright the sun really is
+        if (uSunVis > 0.001) {
+          vec3 fl = vec3(0.0);
+          float sunLum = dot(texture2D(tBloom3, clamp(uSun, 0.001, 0.999)).rgb, vec3(0.333));
+          float gate = clamp(sunLum * 0.2, 0.0, 1.0) * uSunVis;
+          // Veiling glare around the sun
+          vec2 sd = (vUv - uSun) * vec2(uAspect, 1.0);
+          fl += vec3(1.0, 0.82, 0.62) * exp(-dot(sd, sd) * 10.0) * 0.025;
+          col += fl * gate;
+        }
 
         // Hable filmic tone mapping (Last Harbor exposure 1.75)
         col = hableCurve(col * 1.75) / hableCurve(vec3(11.2));
@@ -212,11 +322,14 @@ export function createSpacePostChain(renderer, width, height) {
     bloomRTs.forEach((b, i) => b.setSize(Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1))));
     streakRT.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
     streakPrevRT.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+    shaftRT.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+    shaftMat.uniforms.uAspect.value = W / H;
+    filmMat.uniforms.uAspect.value = W / H;
     filmMat.uniforms.uRes.value.set(W, H);
     streakMat.uniforms.uTexel.value.set(8 / W, 8 / H);
   }
 
-  function render(scene, camera, t, dt) {
+  function render(scene, camera, t, dt, sun) {
     filmMat.uniforms.uTime.value = t;
 
     renderer.setRenderTarget(sceneRT);
@@ -241,6 +354,15 @@ export function createSpacePostChain(renderer, width, height) {
     streakPrevRT = streakRT;
     streakRT = tmp;
     filmMat.uniforms.tStreak.value = streakPrevRT.texture;
+
+    const vis = sun ? sun.vis : 0;
+    if (sun) {
+      shaftMat.uniforms.uSun.value.copy(sun.uv);
+      filmMat.uniforms.uSun.value.copy(sun.uv);
+    }
+    shaftMat.uniforms.uVis.value = vis;
+    filmMat.uniforms.uSunVis.value = vis;
+    fsPass(renderer, shaftRT, shaftMat);
 
     fsPass(renderer, null, filmMat);
   }

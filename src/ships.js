@@ -1,13 +1,16 @@
 import * as THREE from 'three';
+import { makeGlowSprite } from './station.js';
 
 function makeShipMesh(accentColor) {
   const g = new THREE.Group();
 
   const hullMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4758,
-    metalness: 0.65,
-    roughness: 0.35,
+    color: 0x8d99a8,
+    metalness: 0.7,
+    roughness: 0.3,
+    envMapIntensity: 2.0,
   });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c222b, metalness: 0.6, roughness: 0.4 });
 
   // Sleek tapered cruiser/dart fuselage aligned along +z
   const body = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 6), hullMat);
@@ -19,12 +22,30 @@ function makeShipMesh(accentColor) {
   wings.position.set(0, 0, -0.20);
   g.add(wings);
 
-  // Glowing twin ion engines at rear (-z)
-  const engMat = new THREE.MeshBasicMaterial({ color: accentColor });
-  for (const sx of [-0.08, 0.08]) {
-    const eng = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), engMat);
-    eng.position.set(sx, 0, -0.52);
+  // Cockpit canopy strip and engine nacelles
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.22), new THREE.MeshBasicMaterial({ color: new THREE.Color(accentColor).multiplyScalar(2.5) }));
+  canopy.position.set(0, 0.07, 0.12);
+  g.add(canopy);
+  for (const sx of [-0.2, 0.2]) {
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.42, 10), darkMat);
+    nac.rotation.x = Math.PI / 2;
+    nac.position.set(sx, 0, -0.26);
+    g.add(nac);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.16, 0.18), hullMat);
+    fin.position.set(sx, 0.08, -0.34);
+    g.add(fin);
+  }
+
+  // Glowing ion engines at rear (-z)
+  const engMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentColor).multiplyScalar(3.0) });
+  for (const sx of [-0.2, 0.2]) {
+    const eng = new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), engMat);
+    eng.position.set(sx, 0, -0.475);
+    eng.rotation.y = Math.PI;
     g.add(eng);
+    const glow = makeGlowSprite(new THREE.Color(accentColor).multiplyScalar(2.2), 0.55);
+    glow.position.set(sx, 0, -0.52);
+    g.add(glow);
   }
 
   // Soft additive engine plume cone
@@ -109,33 +130,35 @@ function makeWarpFlash(colorHex) {
 export function createWarpingShips() {
   const root = new THREE.Group();
 
-  // 4 staggered orbital lanes around the planet & station
+  // 4 staggered orbital lanes around the planet & station. Each one keeps at least
+  // 4.5 units of clearance from the station hull (ring, spine, solar wings) and stays
+  // above the atmosphere, including the warp stretch overshoot at both ends.
   const lanes = [
     {
       period: 11.5, offset: 0.5, activeDur: 7.5,
-      p0: new THREE.Vector3(-12, 6.2, -32),
-      p1: new THREE.Vector3(10.5, 4.4, -23.5),
+      p0: new THREE.Vector3(-14, 7.5, -34),
+      p1: new THREE.Vector3(3.0, 10.5, -22),
       color: 0x62e2ff,
       type: 'INBOUND',
     },
     {
       period: 13.0, offset: 4.8, activeDur: 8.2,
-      p0: new THREE.Vector3(12.2, 3.8, -23.5),
-      p1: new THREE.Vector3(28, 10.5, -42),
+      p0: new THREE.Vector3(0, 13, -20),
+      p1: new THREE.Vector3(30, 15, -46),
       color: 0xffb35c,
       type: 'OUTBOUND',
     },
     {
       period: 15.5, offset: 8.2, activeDur: 9.0,
-      p0: new THREE.Vector3(24, -1.5, -36),
-      p1: new THREE.Vector3(-4, 2.2, -28),
+      p0: new THREE.Vector3(26, 6.5, -38),
+      p1: new THREE.Vector3(-4, 4.5, -27),
       color: 0x58d4ff,
       type: 'ORBITAL',
     },
     {
       period: 12.2, offset: 2.2, activeDur: 7.8,
-      p0: new THREE.Vector3(4.0, 8.8, -40),
-      p1: new THREE.Vector3(18.5, 1.8, -27),
+      p0: new THREE.Vector3(22, 13, -46),
+      p1: new THREE.Vector3(26, 3, -32),
       color: 0x7ae8ff,
       type: 'INBOUND',
     },
@@ -155,10 +178,18 @@ export function createWarpingShips() {
 
   function update(t) {
     let warpEvent = null;
+    const events = [];
 
     for (const v of vessels) {
       const { lane, ship, flash, dir } = v;
       const localT = (t + lane.offset) % lane.period;
+
+      // Rising edges of warp-in / warp-out for sound
+      const phase = localT > lane.activeDur ? 'idle' : localT < 0.55 ? 'in' : localT > lane.activeDur - 0.55 ? 'out' : 'cruise';
+      if (phase !== v.phase && (phase === 'in' || phase === 'out')) {
+        events.push({ type: phase, pos: (phase === 'in' ? lane.p0 : lane.p1) });
+      }
+      v.phase = phase;
 
       if (localT > lane.activeDur) {
         ship.group.visible = false;
@@ -226,6 +257,8 @@ export function createWarpingShips() {
       }
     }
 
+    if (warpEvent) warpEvent.events = events;
+    else if (events.length) warpEvent = { active: false, events };
     return warpEvent;
   }
 

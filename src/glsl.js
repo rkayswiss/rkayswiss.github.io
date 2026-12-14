@@ -57,3 +57,45 @@ vec3 hableCurve(vec3 x) {
   return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
 }
 `;
+
+export const GLSL_EXTRA = /* glsl */`
+float fbm3lo(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * vnoise3(p);
+    p = p * 2.07 + vec3(5.3, 17.1, 11.9);
+    a *= 0.5;
+  }
+  return v / 0.875;
+}
+
+float ridged3(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    float n = 1.0 - abs(vnoise3(p) * 2.0 - 1.0);
+    v += a * n * n;
+    p = p * 2.11 + vec3(3.7, 9.1, 1.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Point-like lights on a 3D cell grid. Dots never shrink below one pixel,
+// their energy is conserved instead, so they do not shimmer.
+float lightDots(vec3 p, float scale, float density, float seed) {
+  vec3 g = p * scale;
+  vec3 id = floor(g);
+  vec3 f = fract(g);
+  float h = hash13(id + seed);
+  if (h > density) return 0.0;
+  vec3 c = vec3(hash13(id + seed + 1.3), hash13(id + seed + 2.7), hash13(id + seed + 5.1)) * 0.6 + 0.2;
+  float px = length(fwidth(g)) * 0.6;
+  float r = 0.06 + 0.10 * hash13(id + seed + 8.8);
+  float rr = max(r, px);
+  float d = length(f - c);
+  float dotv = smoothstep(rr, rr * 0.25, d);
+  return dotv * (r * r) / (rr * rr) * (0.4 + 0.6 * hash13(id + seed + 3.3));
+}
+`;

@@ -140,6 +140,47 @@
       text-align: right;
     }
   </style>
+  <script>
+    // When embedded on the main page: tap the audio output and report loudness
+    // and kick energy to the parent so the space scene can move with the music.
+    (() => {
+      if (window.parent === window || !window.AudioNode) return;
+      const origConnect = AudioNode.prototype.connect;
+      let analyser = null;
+      let data = null;
+      AudioNode.prototype.connect = function (dest, ...rest) {
+        if (typeof AudioDestinationNode !== 'undefined' && dest instanceof AudioDestinationNode) {
+          if (!analyser || analyser.context !== dest.context) {
+            analyser = dest.context.createAnalyser();
+            analyser.fftSize = 1024;
+            analyser.smoothingTimeConstant = 0.55;
+            data = new Uint8Array(analyser.frequencyBinCount);
+          }
+          origConnect.call(this, analyser);
+        }
+        return origConnect.call(this, dest, ...rest);
+      };
+      let slow = 0;
+      function tick() {
+        requestAnimationFrame(tick);
+        if (!analyser) return;
+        analyser.getByteFrequencyData(data);
+        const hz = analyser.context.sampleRate / analyser.fftSize;
+        const b0 = Math.max(1, Math.floor(40 / hz));
+        const b1 = Math.max(b0 + 1, Math.ceil(140 / hz));
+        let bass = 0;
+        for (let i = b0; i <= b1; i++) bass += data[i];
+        bass /= (b1 - b0 + 1) * 255;
+        let all = 0;
+        for (let i = 0; i < data.length; i++) all += data[i];
+        const level = all / (data.length * 255);
+        slow += (bass - slow) * 0.05;
+        const kick = Math.max(0, bass - slow * 1.08) * 4;
+        window.parent.postMessage({ type: 'alw-audio', level, bass, kick }, '*');
+      }
+      tick();
+    })();
+  </script>
 </head>
 <body>
   <div id="stage">

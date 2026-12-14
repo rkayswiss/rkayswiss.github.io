@@ -11,7 +11,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const mime = { '.html': 'text/html', '.flac': 'audio/flac', '.js': 'application/javascript' };
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
-  const filePath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl);
+  let filePath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl);
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) filePath = path.join(filePath, 'index.html');
   if (!fs.existsSync(filePath)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream' });
   fs.createReadStream(filePath).pipe(res);
@@ -53,6 +54,24 @@ for (const s of shots) {
   await page.screenshot({ path: path.join(outDir, s.name), timeout: 60000 });
   console.log(`Captured ${s.name}`);
 }
+
+await page.evaluate(() => window.__seek(20.0));
+await page.screenshot({ path: path.join(outDir, 'shot_station.png'), timeout: 60000 });
+console.log('Captured shot_station.png');
+
+for (let i = 0; i < 4; i++) {
+  await page.evaluate((idx) => window.__setSolar(true, idx), i);
+  const name = i === 1 ? 'shot_solar_about.png' : `shot_solar_${i}.png`;
+  await page.screenshot({ path: path.join(outDir, name), timeout: 60000 });
+  console.log(`Captured ${name}`);
+}
+
+await page.evaluate(() => window.__setSolar(false, 0));
+await page.evaluate(() => window.__setPlayer(true, true));
+await page.waitForTimeout(6000);
+await page.evaluate(() => window.__seek(20));
+await page.screenshot({ path: path.join(outDir, 'shot_player.png'), timeout: 60000 });
+console.log('Captured shot_player.png');
 
 await browser.close();
 server.close();
