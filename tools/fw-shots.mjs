@@ -18,7 +18,8 @@ const browser = await chromium.launch({
   headless: true,
   args: process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--no-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const [vw, vh] = (process.env.VIEW || '1280x720').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width: vw, height: vh }, ...(process.env.MOBILE ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));

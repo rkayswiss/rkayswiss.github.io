@@ -262,6 +262,7 @@ function setSolarMode(on) {
   if (!on && isOrbit) setOrbit(false);
   isSolarMode = on;
   holoPanel.classList.toggle('solar-active', on);
+  document.body.classList.toggle('solar-mode', on);
   planetLabelsEl.classList.toggle('visible', on);
 }
 
@@ -436,6 +437,7 @@ function startFarewell() {
   planet.group.updateMatrixWorld(true);
   fw.planetPos.copy(FW_STATION_AT).sub(off);
   const fwd = camera.getWorldDirection(new THREE.Vector3());
+  fwFx.placeSun(camera.position);
   fwPath = buildFarewellPath({
     start: camera.position.clone(),
     startLook: camera.position.clone().addScaledVector(fwd, 30),
@@ -545,6 +547,75 @@ const solarCamPos = new THREE.Vector3(-8.5, 3.8, 34.0);
 const solarMidPos = new THREE.Vector3(-12.5, 7.2, 20.5); // sweeping arc past the orbital station
 const solarLookAt = new THREE.Vector3(5.5, -0.5, -56.0);
 const solarMidLook = new THREE.Vector3(9.5, 1.8, -36.0);
+
+// The solar map framing adapts to the window: keep the designed view when everything
+// fits, otherwise pull back and slide until every planet (and its label) is inside the
+// free area beside or below the info panel.
+const solarCamFit = solarCamPos.clone();
+const solarLookFit = solarLookAt.clone();
+let solarFitKey = '';
+let solarFitSlack = 1;
+let frameNo = 0;
+function fitSolarCamera() {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const pr = document.getElementById('holo-panel').getBoundingClientRect();
+  const key = `${W}x${H}:${Math.round(pr.right)}:${Math.round(pr.bottom)}`;
+  if (key === solarFitKey) return;
+  solarFitKey = key;
+  const toX = (px) => (px / W) * 2 - 1;
+  const toY = (py) => 1 - (py / H) * 2;
+  const pad = 24;
+  const labelsOn = W > 640;
+  const labW = labelsOn ? (210 / W) * 2 : 0;
+  const labH = labelsOn ? (14 / H) * 2 : 0;
+  const dir = solarLookAt.clone().sub(solarCamPos).normalize();
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+  const ky = Math.tan(THREE.MathUtils.degToRad(48 / 2));
+  const kx = ky * (W / H);
+  const bodies = ABOUT_CHAPTERS.map((ch) => ({ q: ch.pos, r: ch.radius * 1.2 * (ch.palette.ring ? 1.8 : 1.0) }));
+  // For a free area and a pull back d, find the lateral shift that keeps every body inside
+  const solve = (A, d) => {
+    const P = solarCamPos.clone().addScaledVector(dir, -d);
+    let sxLo = -Infinity, sxHi = Infinity, syLo = -Infinity, syHi = Infinity;
+    for (const b of bodies) {
+      const v = b.q.clone().sub(P);
+      const z = v.dot(dir);
+      const x = v.dot(right);
+      const y = v.dot(up);
+      sxHi = Math.min(sxHi, x - b.r - A.xL * z * kx);
+      sxLo = Math.max(sxLo, x + b.r - (A.xR - labW) * z * kx);
+      syHi = Math.min(syHi, y - b.r - (A.yB + labH) * z * ky);
+      syLo = Math.max(syLo, y + b.r - (A.yT - labH) * z * ky);
+    }
+    return sxLo <= sxHi && syLo <= syHi ? { P, d, sx: Math.min(sxHi, Math.max(sxLo, 0)), sy: Math.min(syHi, Math.max(syLo, 0)) } : null;
+  };
+  const fitIn = (A) => {
+    const f0 = solve(A, 0);
+    if (f0) return f0;
+    let lo = 0, hi = 20;
+    while (!solve(A, hi) && hi < 400) hi *= 2;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (solve(A, m)) hi = m; else lo = m; }
+    return solve(A, hi);
+  };
+  // Candidate free areas (NDC): beside the panel and below it; take the one that needs less pull back
+  const base = { xL: toX(pad), xR: toX(W - pad), yT: toY(110), yB: toY(H - 90) };
+  const areas = [];
+  if (W - pr.right > W * 0.25) areas.push({ ...base, xL: toX(pr.right + pad) });
+  if (H - pr.bottom > H * 0.25) areas.push({ ...base, yT: Math.min(base.yT, toY(pr.bottom + pad)) });
+  let fit = null;
+  for (const A of areas) {
+    const f = fitIn(A);
+    if (f && (!fit || f.d < fit.d)) fit = f;
+  }
+  // no usable room (phones, where the panel fills the screen): keep the designed view
+  if (!fit) fit = { P: solarCamPos.clone(), d: 0, sx: 0, sy: 0 };
+  const d = fit.d;
+  solarCamFit.copy(fit.P).addScaledVector(right, fit.sx).addScaledVector(up, fit.sy);
+  solarLookFit.copy(solarLookAt).addScaledVector(dir, -d).addScaledVector(right, fit.sx).addScaledVector(up, fit.sy);
+  solarFitSlack = d > 0 || fit.sx !== 0 || fit.sy !== 0 ? 0.25 : 1;
+}
 // Dive toward the home planet for the in-page player
 const playerCamPos = new THREE.Vector3(3.0, -2.5, -4.0);
 const playerLookAt = new THREE.Vector3(17.0, -6.5, -46.0);
@@ -636,12 +707,13 @@ function updateScene(t, dt) {
 
   // Focus nudge toward selected planet when in solar mode
   const activeCh = ABOUT_CHAPTERS[activePlanetIdx];
-  const focusShiftX = eb * (1 - ob) * (activeCh.pos.x - 18.0) * 0.14;
-  const focusShiftY = eb * (1 - ob) * (activeCh.pos.y) * 0.12;
+  if (eb > 0 && (frameNo++ % 20 === 0 || !solarFitKey)) fitSolarCamera();
+  const focusShiftX = eb * (1 - ob) * (activeCh.pos.x - 18.0) * 0.14 * solarFitSlack;
+  const focusShiftY = eb * (1 - ob) * (activeCh.pos.y) * 0.12 * solarFitSlack;
 
   // Curved first-person spaceflight trajectory + subtle shuttle bank/roll mid-flight
-  quadBezier(tmpCamPos, baseCamPos, solarMidPos, solarCamPos, eb);
-  quadBezier(tmpLookAt, baseLookAt, solarMidLook, solarLookAt, eb);
+  quadBezier(tmpCamPos, baseCamPos, solarMidPos, solarCamFit, eb);
+  quadBezier(tmpLookAt, baseLookAt, solarMidLook, solarLookFit, eb);
   if (ip < 1) {
     // quadratic path from deep space into the regular orbit framing
     quadBezier(tmpIntroA, introCamA, introCamB, tmpCamPos, ip);
@@ -666,7 +738,9 @@ function updateScene(t, dt) {
     orbitFocus.lerp(orbitGoal, k);
     orbitRadius += (goalR - orbitRadius) * k;
     const narrow = window.innerWidth <= 980;
-    const dist = orbitRadius * (narrow ? 6.2 : 5.0);
+    // portrait: back off until the planet fits the width, with some air either side
+    const fitW = camera.aspect < 1 ? 1.4 / (Math.tan(THREE.MathUtils.degToRad(17)) * camera.aspect) : 0;
+    const dist = orbitRadius * Math.max(narrow ? 6.2 : 5.0, fitW);
     const sway = reducedMotion ? 0 : Math.sin(t * 0.07) * 0.32;
     orbitDir.copy(solarCamPos).sub(orbitFocus).normalize().applyAxisAngle(orbitUpV, -0.38 + sway);
     orbitCam.copy(orbitFocus).addScaledVector(orbitDir, dist);
@@ -674,7 +748,8 @@ function updateScene(t, dt) {
     orbitRight.crossVectors(orbitUpV, orbitDir).normalize();
     const halfH = Math.tan(THREE.MathUtils.degToRad(20)) * dist;
     orbitLook.copy(orbitFocus);
-    if (narrow) orbitLook.y -= halfH * 0.42;
+    // narrow: the planet sits in the band above the story window
+    if (narrow) orbitLook.y -= halfH * (camera.aspect < 1 ? 0.5 : 0.42);
     else orbitLook.addScaledVector(orbitRight, halfH * camera.aspect * 0.42);
     tmpCamPos.lerp(orbitCam, ob);
     tmpCamPos.y += Math.sin(ob * Math.PI) * 2.0;
@@ -700,8 +775,13 @@ function updateScene(t, dt) {
   if (fwScene) {
     camera.position.copy(fwPose.pos);
     camera.up.copy(fwPose.up);
+    // Portrait screens are narrow: turn the gaze further toward the sun so it stays in frame
+    if (camera.aspect < 1) {
+      const toSun = smootherstep((fw.t - (FW.T_PATH + FW.PATH * 0.45)) / (FW.PATH * 0.55)) * (1 - smootherstep((fw.t - FW.T_WARP) / 0.8));
+      fwPose.look.lerp(SUN_CENTER, toSun * (1 - camera.aspect) * 0.75);
+    }
     camera.lookAt(fwPose.look);
-    camera.fov = fwPose.fov;
+    camera.fov = fwPose.fov * (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 0.25 : 1);
     camera.updateProjectionMatrix();
   }
   // The sky is at infinity: keep it centred on the camera

@@ -11,7 +11,8 @@ import { makeGlowSprite } from './station.js';
 // ---------------------------------------------------------------------------
 
 // Must match the solar map's sun centre (solar.js)
-export const SUN_CENTER = SUN_DIR.clone().multiplyScalar(115);
+const SUN_DIST = 115;
+export const SUN_CENTER = SUN_DIR.clone().multiplyScalar(SUN_DIST);
 const SUN_R = 8.0;
 
 export const FW = {
@@ -207,7 +208,14 @@ export function createFarewellFX(camera) {
     sunMesh.rotation.y = t * 0.01;
   }
 
-  return { sunGroup, setSun, updateStreaks };
+  // Put the sun where the painted one sits as seen from the camera at the start
+  function placeSun(from) {
+    SUN_CENTER.copy(from).addScaledVector(SUN_DIR, SUN_DIST);
+    sunGroup.position.copy(SUN_CENTER);
+    coronaMat.uniforms.uCenter.value.copy(SUN_CENTER);
+  }
+
+  return { sunGroup, setSun, updateStreaks, placeSun };
 }
 
 // Flight path from the camera's current pose. o: { start, startLook, stationPos,

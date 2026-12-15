@@ -88,6 +88,10 @@
       z-index: 4;
       pointer-events: none;
     }
+    /* Tall windows: in the solar map the panel moves up so the planets get the room below */
+    @media (min-width: 641px) and (max-aspect-ratio: 9/10) {
+      body.solar-mode .stage { align-items: flex-start; padding-top: clamp(64px, 7vh, 110px); }
+    }
     #holo-panel {
       position: relative;
       width: min(520px, 90vw);
@@ -760,6 +764,8 @@
     }
 
     @media (max-width: 640px) {
+      body.orbit-active .social-dock { opacity: 0; pointer-events: none; }
+      #planet-window { max-height: 50vh; }
       .hud-top-right { display: none; }
       #holo-panel { padding: 24px 20px 20px; }
       .social-dock { bottom: 14px; }
@@ -777,7 +783,7 @@
     #fw-bars::before, #fw-bars::after {
       content: "";
       position: absolute; left: 0; right: 0;
-      height: max(0px, calc((100vh - 100vw / 2.39) / 2));
+      height: max(0px, min(calc((100vh - 100vw / 2.39) / 2), 16vh));
       background: #000;
     }
     #fw-bars::before { top: 0; }
@@ -832,6 +838,13 @@
       font-weight: 300;
       letter-spacing: 0.24em;
       color: #8f887d;
+    }
+    @media (max-width: 640px) {
+      #fw-card, #fw-note { white-space: normal; width: 86vw; }
+      #fw-card h2 { font-size: 15px; letter-spacing: 0.24em; padding-left: 0.24em; }
+      #fw-card p { margin-top: 1.1em; }
+      #fw-card p { font-size: 12px; }
+      #fw-note h2 { font-size: 13px; letter-spacing: 0.28em; padding-left: 0.28em; line-height: 1.9; }
     }
   </style>
 </head>
