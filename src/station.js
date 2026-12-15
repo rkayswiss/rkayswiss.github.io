@@ -13,7 +13,7 @@ function seeded(seed) {
 }
 
 // Hull plating: panel grid with per-panel value shifts, seams and greeble marks.
-function makeHullTextures() {
+export function makeHullTextures() {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -92,7 +92,7 @@ function makeWindowTexture() {
 }
 
 // Solar array: dark blue cells with silver bus bars.
-function makeSolarTexture() {
+export function makeSolarTexture() {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -393,15 +393,30 @@ export function createOrbitalStation() {
   const dishBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), darkMat);
   dishBoom.position.set(0, 0.95, -9.4);
   root.add(dishBoom);
+  // The dish hangs from its apex at the boom tip, opening away from the station
+  const dishMount = new THREE.Group();
+  dishMount.position.set(0, 1.75, -9.4);
+  dishMount.rotation.set(-0.9, 0.4, 0);
+  root.add(dishMount);
   const dish = new THREE.Mesh(
     new THREE.SphereGeometry(0.62, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.32),
-    radiatorMat
+    radiatorMat.clone()
   );
-  dish.material = radiatorMat.clone();
   dish.material.side = THREE.DoubleSide;
-  dish.position.set(0, 1.75, -9.4);
-  dish.rotation.set(-0.9, 0.4, 0);
-  root.add(dish);
+  dish.rotation.x = Math.PI;
+  dish.position.y = 0.62 + 0.06;
+  dishMount.add(dish);
+  // gimbal block joining boom and dish
+  const gimbal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 12), darkMat);
+  gimbal.position.y = 0.02;
+  dishMount.add(gimbal);
+  // feed horn on a strut at the focus
+  const feedStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), darkMat);
+  feedStrut.position.y = 0.06 + 0.17;
+  dishMount.add(feedStrut);
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.07, 10), darkMat);
+  feed.position.y = 0.06 + 0.36;
+  dishMount.add(feed);
 
   // ---- Navigation strobes & beacons (sprites read as real light sources) ----
   const beacons = [];

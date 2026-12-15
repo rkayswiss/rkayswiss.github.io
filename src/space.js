@@ -11,6 +11,7 @@ export function createSpaceBackdrop() {
     uniforms: {
       uTime:   { value: 0 },
       uSunDir: { value: SUN_DIR.clone() },
+      uSunGain: { value: 1 },
     },
     vertexShader: /* glsl */`
       varying vec3 vDir;
@@ -25,6 +26,7 @@ export function createSpaceBackdrop() {
       varying vec3 vDir;
       uniform float uTime;
       uniform vec3 uSunDir;
+      uniform float uSunGain;
       ${GLSL_COMMON}
       ${GLSL_EXTRA}
 
@@ -81,9 +83,9 @@ export function createSpaceBackdrop() {
         float core = pow(sDot, 2200.0) * 18.0;
         float corona = pow(sDot, 160.0) * 1.6 + pow(sDot, 28.0) * 0.20;
         float wide = pow(sDot, 5.0) * 0.035;
-        col += vec3(1.0, 0.95, 0.88) * (disc + core);
-        col += vec3(1.0, 0.74, 0.46) * corona;
-        col += vec3(0.55, 0.50, 0.55) * wide;
+        col += vec3(1.0, 0.95, 0.88) * (disc + core) * uSunGain;
+        col += vec3(1.0, 0.74, 0.46) * corona * uSunGain;
+        col += vec3(0.55, 0.50, 0.55) * wide * uSunGain;
 
         gl_FragColor = vec4(col, 1.0);
       }

@@ -240,7 +240,10 @@
       color: var(--cyan);
       opacity: 0.8;
     }
+    /* Visited links keep the menu colours */
+    .holo-link:visited, .holo-link:visited .link-title { color: var(--text); }
     .link-title {
+      color: var(--text);
       font-size: 15px;
       font-weight: 500;
       letter-spacing: 0.02em;
@@ -394,6 +397,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+    .planet-pill:last-child:nth-child(odd) { grid-column: span 2; }
     .planet-pill {
       appearance: none;
       text-align: left;
@@ -526,7 +530,7 @@
     .tool-label.visible { opacity: 1; }
     .tool-label small { display: block; color: #b9a988; font-size: 10px; letter-spacing: 0.04em; margin-top: 2px; }
 
-    /* In-page holographic player for MOD 01 (A Little Weight) */
+    /* In-page holographic player for the music pieces (MOD 01, MOD 02) */
     #player {
       position: fixed;
       left: calc(clamp(24px, 5vw, 72px) + min(520px, 90vw) + 40px);
@@ -554,8 +558,17 @@
       line-height: 1.1;
       color: #f4fbff;
       text-shadow: 0 0 26px rgba(92, 225, 255, 0.30), 0 2px 18px rgba(0, 0, 0, 0.6);
-      margin-bottom: 6px;
+      margin-bottom: 0;
     }
+    .player-about {
+      max-width: 72ch;
+      margin: 0 0 6px;
+      font-size: clamp(13px, 1.05vw, 15px);
+      line-height: 1.6;
+      color: #c9dbe8;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+    }
+    .player-about strong { color: #f4fbff; font-weight: 600; }
     .player-credit .studio {
       color: var(--amber);
       text-shadow: 0 0 26px rgba(255, 179, 92, 0.35), 0 2px 18px rgba(0, 0, 0, 0.6);
@@ -618,11 +631,207 @@
       #player { display: none; }
     }
 
+    /* Planet orbit: the camera parks beside one planet, its story opens on the right */
+    #holo-panel, #planet-labels { transition: opacity 0.6s ease; }
+    body.orbit-active #holo-panel { opacity: 0; pointer-events: none; }
+    body.orbit-active #planet-labels { opacity: 0; }
+    body.orbit-active .planet-callout { pointer-events: none; }
+    .orbit-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: -4px 0 18px;
+      padding: 7px 13px;
+      border: 1px solid rgba(92, 225, 255, 0.45);
+      background: rgba(8, 28, 48, 0.55);
+      color: var(--cyan);
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .orbit-btn:hover { background: rgba(14, 48, 76, 0.75); border-color: var(--cyan); color: #fff; }
+    #planet-window {
+      --accent: var(--cyan);
+      position: fixed;
+      right: clamp(24px, 4vw, 64px);
+      top: 50%;
+      z-index: 6;
+      width: min(560px, 40vw);
+      max-height: min(78vh, 760px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(145deg, rgba(6, 20, 36, 0.72), rgba(3, 11, 22, 0.58));
+      border: 1px solid rgba(92, 225, 255, 0.30);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 0 52px rgba(40, 165, 225, 0.14), 0 30px 90px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(30px, -50%);
+      transition: opacity 0.5s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #planet-window.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(0, -50%);
+      transition-delay: 1.1s;
+    }
+    #planet-window::before, #planet-window::after {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      border: 2px solid var(--accent);
+      pointer-events: none;
+    }
+    #planet-window::before { left: -7px; top: -7px; border-right: 0; border-bottom: 0; }
+    #planet-window::after { right: -7px; bottom: -7px; border-left: 0; border-top: 0; }
+    .pw-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(92, 225, 255, 0.16);
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+    }
+    .pw-bar .pw-nav { display: flex; gap: 6px; }
+    .pw-bar button {
+      appearance: none;
+      padding: 5px 10px;
+      border: 1px solid rgba(92, 225, 255, 0.32);
+      background: rgba(4, 14, 26, 0.6);
+      color: var(--cyan);
+      font: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .pw-bar button:hover { border-color: var(--cyan); background: rgba(14, 48, 76, 0.7); color: #fff; }
+    .pw-scroll {
+      overflow-y: auto;
+      padding: 24px 30px 28px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(92, 225, 255, 0.35) transparent;
+    }
+    .pw-code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .pw-title {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 2.4vw, 36px);
+      font-weight: 600;
+      line-height: 1.12;
+      color: #f4fbff;
+    }
+    .pw-sub { color: #b9cad8; font-size: 14px; margin-bottom: 20px; }
+    .pw-body p {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #d3e2ee;
+    }
+    .pw-body h3 {
+      margin: 22px 0 8px;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+    }
+    #planet-window .about-tags { margin-top: 18px; }
+    #planet-window .about-tools { margin: 18px 0 0; }
+    @media (max-width: 980px) {
+      #planet-window {
+        left: 16px; right: 16px; top: auto; bottom: 16px;
+        width: auto;
+        max-height: 52vh;
+        transform: translateY(30px);
+      }
+      #planet-window.open { transform: none; }
+    }
+
     @media (max-width: 640px) {
       .hud-top-right { display: none; }
       #holo-panel { padding: 24px 20px 20px; }
       .social-dock { bottom: 14px; }
       #planet-labels { display: none; }
+    }
+
+    /* Farewell: UI powers down, the frame becomes cinema */
+    body.farewell .stage, body.farewell .hud-frame, body.farewell .hud-top-right, body.farewell .social-dock,
+    body.farewell #player, body.farewell #planet-window, body.farewell #planet-labels, body.farewell .tool-label {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.farewell { cursor: none; }
+    #fw-bars { position: fixed; inset: 0; z-index: 24; pointer-events: none; opacity: 0; }
+    #fw-bars::before, #fw-bars::after {
+      content: "";
+      position: absolute; left: 0; right: 0;
+      height: max(0px, calc((100vh - 100vw / 2.39) / 2));
+      background: #000;
+    }
+    #fw-bars::before { top: 0; }
+    #fw-bars::after { bottom: 0; }
+    #fw-card {
+      position: fixed; left: 50%; top: 50%; z-index: 21;
+      transform: translate(-50%, -50%);
+      text-align: center; white-space: nowrap;
+      pointer-events: none; opacity: 0;
+      font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #fw-card h2 {
+      margin: 0;
+      font-weight: 200;
+      font-size: clamp(20px, 3.4vw, 52px);
+      letter-spacing: 0.38em;
+      padding-left: 0.38em;
+      color: #f3ede2;
+      text-shadow: 0 0 24px rgba(255, 170, 90, 0.35);
+    }
+    #fw-card p {
+      margin: 1.3em 0 0;
+      font-size: clamp(11px, 1.15vw, 17px);
+      font-weight: 300;
+      letter-spacing: 0.24em;
+      color: #b9b1a4;
+    }
+    #fw-flash, #fw-black { position: fixed; inset: 0; z-index: 22; pointer-events: none; opacity: 0; }
+    #fw-flash { background: radial-gradient(circle at 50% 50%, #ffffff 0%, #eaf4ff 45%, #cfe3ff 100%); }
+    #fw-black { background: #000; z-index: 23; }
+    #fw-note {
+      position: fixed; left: 50%; top: 50%; z-index: 25;
+      transform: translate(-50%, -50%);
+      text-align: center; white-space: nowrap;
+      pointer-events: none; opacity: 0;
+      font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #fw-note h2 {
+      margin: 0;
+      font-weight: 200;
+      font-size: clamp(11px, 1.9vw, 30px);
+      letter-spacing: 0.38em;
+      padding-left: 0.38em;
+      color: #f3ede2;
+      text-shadow: 0 0 24px rgba(255, 170, 90, 0.35);
+    }
+    #fw-note p {
+      margin: 1.3em 0 0;
+      font-size: clamp(10px, 1.0vw, 15px);
+      font-weight: 300;
+      letter-spacing: 0.24em;
+      color: #8f887d;
     }
   </style>
 </head>
@@ -632,19 +841,54 @@
 
   <div class="tool-label" id="tool-label" aria-hidden="true"></div>
 
-  <section id="player" aria-label="A Little Weight player" aria-hidden="true">
+  <section id="player" aria-label="Music player" aria-hidden="true">
     <h2 class="player-credit">Made with <span class="studio">Reat's Music Studio</span></h2>
+    <p class="player-about">
+      The music was composed in <strong>Reat's Music Studio</strong>, my own generative AI music studio.
+      The visuals were made by <strong id="player-model">Gemini Hydrogen</strong>, working from the audio alone: it transcribed the lyrics,
+      analyzed the music and built the entire animation on its own. What you see is not a video but a scene
+      rendered in real time with <strong>Three.js</strong>.
+    </p>
     <div class="player-bar">
-      <span>MOD 01 // AUDIO-VISUAL &nbsp;<span class="player-title">A LITTLE WEIGHT</span></span>
+      <span><span id="player-mod">MOD 01</span> // AUDIO-VISUAL &nbsp;<span class="player-title" id="player-title">A LITTLE WEIGHT</span></span>
       <span class="player-actions">
-        <a href="./a-little-weight/" target="_blank" rel="noopener">OPEN FULL ↗</a>
+        <a id="player-open" href="./a-little-weight/" target="_blank" rel="noopener">OPEN FULL ↗</a>
         <button type="button" id="btn-player-close">✕ CLOSE</button>
       </span>
     </div>
     <div class="player-screen">
-      <iframe id="player-frame" title="A Little Weight" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <iframe id="player-frame" title="Music visual" allow="autoplay; fullscreen" allowfullscreen></iframe>
     </div>
   </section>
+
+  <section id="planet-window" aria-label="Planet details" aria-hidden="true">
+    <div class="pw-bar">
+      <button type="button" id="pw-back">← SOLAR MAP</button>
+      <span class="pw-nav">
+        <button type="button" id="pw-prev" aria-label="Previous planet">◀ PREV</button>
+        <button type="button" id="pw-next" aria-label="Next planet">NEXT ▶</button>
+      </span>
+    </div>
+    <div class="pw-scroll" id="pw-scroll">
+      <div class="pw-code" id="pw-code"></div>
+      <h2 class="pw-title" id="pw-title"></h2>
+      <div class="pw-sub" id="pw-sub"></div>
+      <div class="pw-body" id="pw-body"></div>
+      <div class="about-tags" id="pw-tags"></div>
+      <div class="about-tools" id="pw-tools"></div>
+    </div>
+  </section>
+
+  <div id="fw-bars" aria-hidden="true"></div>
+  <div id="fw-card" aria-hidden="true">
+    <h2>THANK YOU FOR BEING HERE</h2>
+    <p>It truly means something to me.</p>
+  </div>
+  <div id="fw-flash" aria-hidden="true"></div>
+  <div id="fw-black" aria-hidden="true"></div>
+  <div id="fw-note" aria-hidden="true">
+    <h2>REFRESH IF YOU WANT TO STAY ON THE PAGE</h2>
+  </div>
 
   <div class="hud-frame">
     <div class="hud-corner tl"></div>
@@ -710,9 +954,17 @@
             <span class="link-meta">LAUNCH →</span>
           </a>
 
+          <a class="holo-link" id="link-tm" href="./twenty-minutes/">
+            <div class="link-left">
+              <span class="link-idx">MOD 02 // AUDIO-VISUAL</span>
+              <span class="link-title">Twenty Minutes (Music)</span>
+            </div>
+            <span class="link-meta">LAUNCH →</span>
+          </a>
+
           <div class="holo-link disabled" aria-disabled="true" tabindex="-1">
             <div class="link-left">
-              <span class="link-idx">MOD 02 // GENERATIVE LAB</span>
+              <span class="link-idx">MOD 03 // GENERATIVE LAB</span>
               <span class="link-title">Reat's Video Studio</span>
             </div>
             <span class="link-meta soon">COMING SOON</span>
@@ -720,11 +972,19 @@
 
           <a class="holo-link" id="gateway-link" href="https://github.com/trontronicent/trontronicent/blob/main/contact.md" target="_blank" rel="noopener">
             <div class="link-left">
-              <span class="link-idx">MOD 03 // UPLINK</span>
+              <span class="link-idx">MOD 04 // UPLINK</span>
               <span class="link-title">The Gateway</span>
             </div>
             <span class="link-meta amber" id="gateway-status">RESOLVING</span>
           </a>
+
+          <button class="holo-link" id="btn-farewell" type="button" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">
+            <div class="link-left">
+              <span class="link-idx">MOD 05 // SIGN OFF</span>
+              <span class="link-title">Farewell</span>
+            </div>
+            <span class="link-meta">ENGAGE &rarr;</span>
+          </button>
         </nav>
       </div>
 
@@ -735,6 +995,7 @@
         <div class="about-sub" id="about-sub">.NET, Windows &amp; Automation</div>
         <p class="about-body" id="about-body"></p>
         <div class="about-tags" id="about-tags"></div>
+        <button class="orbit-btn" id="btn-orbit" type="button">ENTER ORBIT · READ MORE →</button>
         <div class="about-tools" id="about-tools"></div>
         <div class="planet-pills" id="planet-pills"></div>
       </div>

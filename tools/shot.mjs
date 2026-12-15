@@ -24,7 +24,8 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'],
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+const [vw, vh] = (process.env.VIEW || '1440x810').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width: vw, height: vh } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -34,8 +35,10 @@ if (hide === '1') {
   await page.addStyleTag({ content: '#holo-panel,.hud-frame,.bottom-dock,#planet-labels,header,footer{opacity:0!important}' });
 }
 for (const w of when.split(',')) {
-  if (w === 'player') { await page.evaluate(() => window.__setPlayer(true, true)); await page.waitForTimeout(6000); await page.evaluate(() => window.__seek(20)); }
+  if (w === 'player:tm') { await page.evaluate(() => window.__setPlayer(true, true, 'tm')); await page.waitForTimeout(8000); await page.evaluate(() => window.__seek(20)); }
+  else if (w === 'player') { await page.evaluate(() => window.__setPlayer(true, true)); await page.waitForTimeout(6000); await page.evaluate(() => window.__seek(20)); }
   else if (w.startsWith('intro:')) await page.evaluate((p) => window.__introAt(p), Number(w.slice(6)));
+  else if (w.startsWith('orbit:')) { await page.evaluate((i) => window.__setOrbit(i), Number(w.slice(6))); await page.waitForTimeout(2400); }
   else if (w.startsWith('solar:')) await page.evaluate((i) => window.__setSolar(true, i), Number(w.slice(6)));
   else await page.evaluate((t) => window.__seek(t), Number(w));
   const file = path.join(outDir, `look_${name}_${w.replace(':', '')}.png`);

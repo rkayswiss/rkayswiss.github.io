@@ -8,6 +8,7 @@ import { ABOUT_CHAPTERS, createSolarSystem } from './solar.js';
 import { createSpaceEnvironment } from './env.js';
 import BAKED_TOOLS from './tools.json';
 import { createAmbience } from './ambience.js';
+import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from './farewell.js';
 
 const canvas = document.getElementById('bg-canvas');
 const holoPanel = document.getElementById('holo-panel');
@@ -27,6 +28,15 @@ const planetPills = document.getElementById('planet-pills');
 const planetLabelsEl = document.getElementById('planet-labels');
 const aboutTools = document.getElementById('about-tools');
 const toolLabel = document.getElementById('tool-label');
+const btnOrbit = document.getElementById('btn-orbit');
+const planetWindow = document.getElementById('planet-window');
+const pwScroll = document.getElementById('pw-scroll');
+const pwCode = document.getElementById('pw-code');
+const pwTitle = document.getElementById('pw-title');
+const pwSub = document.getElementById('pw-sub');
+const pwBody = document.getElementById('pw-body');
+const pwTags = document.getElementById('pw-tags');
+const pwTools = document.getElementById('pw-tools');
 
 // Resolve live Gateway URL from ./gateway.json (maintained by The Gateway), fallback to contact.md
 (async () => {
@@ -128,6 +138,10 @@ let hoverTool = -1;
 let solarBlend = 0;
 let activePlanetIdx = 0;
 let hoverPlanetIdx = -1;
+// Orbit view: the camera parks beside one planet and its full story opens in its own window
+let isOrbit = false;
+let orbitBlend = 0;
+let orbitPrimed = false;
 
 const pillBtns = [];
 const calloutEls = [];
@@ -141,6 +155,7 @@ function selectPlanet(idx) {
   aboutBody.textContent = ch.body;
   aboutTags.innerHTML = ch.tags.map((t) => `<span class="about-tag">${t}</span>`).join('');
   renderToolList();
+  if (isOrbit) renderPlanetWindow();
   pillBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
   calloutEls.forEach((c, i) => c.classList.toggle('active', i === idx));
 }
@@ -158,7 +173,7 @@ ABOUT_CHAPTERS.forEach((ch, idx) => {
   callout.type = 'button';
   callout.className = 'planet-callout';
   callout.innerHTML = `<span class="planet-dot" style="color:${ch.color};background:${ch.color}"></span><span>0${idx + 1} // ${ch.title}</span>`;
-  callout.addEventListener('click', () => selectPlanet(idx));
+  callout.addEventListener('click', () => { selectPlanet(idx); setOrbit(true); });
   callout.addEventListener('mouseenter', () => { hoverPlanetIdx = idx; });
   callout.addEventListener('mouseleave', () => { if (hoverPlanetIdx === idx) hoverPlanetIdx = -1; });
   planetLabelsEl.appendChild(callout);
@@ -188,17 +203,51 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 const prettyName = (n) => n.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const toolDesc = (t) => t.description || (t.language ? `${t.language} project` : 'Tool');
 
-function renderToolList() {
+function fillToolList(el) {
   const ch = ABOUT_CHAPTERS[activePlanetIdx];
   const show = ch && ch.id === 'legacy' && tools.length > 0;
-  aboutTools.classList.toggle('visible', show);
+  el.classList.toggle('visible', show);
   if (!show) return;
-  aboutTools.innerHTML = `<div class="about-tools-head">TOOLS IN ORBIT // ${String(tools.length).padStart(2, '0')}</div>` +
+  el.innerHTML = `<div class="about-tools-head">TOOLS IN ORBIT // ${String(tools.length).padStart(2, '0')}</div>` +
     tools.map((t, i) => `<a class="about-tool" data-tool="${i}" href="${escapeHtml(t.url)}" target="_blank" rel="noopener"><span>${escapeHtml(prettyName(t.name))}</span><span class="tool-desc">${escapeHtml(toolDesc(t))}</span></a>`).join('');
-  aboutTools.querySelectorAll('.about-tool').forEach((el) => {
-    el.addEventListener('mouseenter', () => { hoverTool = Number(el.dataset.tool); });
-    el.addEventListener('mouseleave', () => { hoverTool = -1; });
+  el.querySelectorAll('.about-tool').forEach((a) => {
+    a.addEventListener('mouseenter', () => { hoverTool = Number(a.dataset.tool); });
+    a.addEventListener('mouseleave', () => { hoverTool = -1; });
   });
+}
+
+function renderToolList() {
+  fillToolList(aboutTools);
+  if (isOrbit) fillToolList(pwTools);
+}
+
+// Long form text: `details` holds paragraphs, `{ h: '...' }` entries become small headings
+function renderPlanetWindow() {
+  const ch = ABOUT_CHAPTERS[activePlanetIdx];
+  planetWindow.style.setProperty('--accent', ch.color);
+  pwCode.textContent = ch.code;
+  pwTitle.textContent = ch.title;
+  pwSub.textContent = ch.subtitle;
+  const blocks = ch.details && ch.details.length ? ch.details : [ch.body];
+  pwBody.innerHTML = blocks.map((b) => (typeof b === 'string' ? `<p>${escapeHtml(b)}</p>` : `<h3>${escapeHtml(b.h)}</h3>`)).join('');
+  pwTags.innerHTML = ch.tags.map((t) => `<span class="about-tag">${escapeHtml(t)}</span>`).join('');
+  fillToolList(pwTools);
+  pwScroll.scrollTop = 0;
+}
+
+function setOrbit(on) {
+  if (on && !isSolarMode) setSolarMode(true);
+  if (on === isOrbit) return;
+  isOrbit = on;
+  if (on) renderPlanetWindow();
+  document.body.classList.toggle('orbit-active', on);
+  planetWindow.classList.toggle('open', on);
+  planetWindow.setAttribute('aria-hidden', on ? 'false' : 'true');
+}
+
+function stepPlanet(d) {
+  const n = ABOUT_CHAPTERS.length;
+  selectPlanet((activePlanetIdx + d + n) % n);
 }
 
 function setToolList(list) {
@@ -210,6 +259,7 @@ function setToolList(list) {
 
 function setSolarMode(on) {
   if (on && isPlayerMode) setPlayerMode(false);
+  if (!on && isOrbit) setOrbit(false);
   isSolarMode = on;
   holoPanel.classList.toggle('solar-active', on);
   planetLabelsEl.classList.toggle('visible', on);
@@ -219,8 +269,16 @@ function setSolarMode(on) {
 // piece plays on a holographic screen beside the menu
 const playerEl = document.getElementById('player');
 const playerFrame = document.getElementById('player-frame');
-const linkAlw = document.getElementById('link-alw');
-const PLAYER_SRC = './a-little-weight/';
+const playerTitle = document.getElementById('player-title');
+const playerMod = document.getElementById('player-mod');
+const playerOpen = document.getElementById('player-open');
+const playerModel = document.getElementById('player-model');
+// The music pieces that play in the in-page player
+const PIECES = {
+  alw: { src: './a-little-weight/', title: 'A LITTLE WEIGHT', mod: 'MOD 01', model: 'Gemini Hydrogen', link: document.getElementById('link-alw') },
+  tm: { src: './twenty-minutes/', title: 'TWENTY MINUTES', mod: 'MOD 02', model: 'Claude Opus 5.5', link: document.getElementById('link-tm') },
+};
+let currentPiece = 'alw';
 let isPlayerMode = false;
 let playerBlend = 0;
 let playerUnloadTimer = 0;
@@ -247,13 +305,20 @@ window.addEventListener('message', (e) => {
   music.lastMsg = performance.now();
 });
 
-function setPlayerMode(on) {
-  if (on === isPlayerMode) return;
+function setPlayerMode(on, key = currentPiece) {
+  const switching = on && isPlayerMode && key !== currentPiece;
+  if (on === isPlayerMode && !switching) return;
   if (on && isSolarMode) setSolarMode(false);
   isPlayerMode = on;
   clearTimeout(playerUnloadTimer);
   if (on) {
-    if (!playerFrame.getAttribute('src')) playerFrame.setAttribute('src', PLAYER_SRC);
+    const piece = PIECES[key];
+    currentPiece = key;
+    playerTitle.textContent = piece.title;
+    playerMod.textContent = piece.mod;
+    playerOpen.href = piece.src;
+    playerModel.textContent = piece.model;
+    if (playerFrame.getAttribute('src') !== piece.src) playerFrame.setAttribute('src', piece.src);
   } else {
     // Unload after the fade so audio and the second WebGL context stop
     playerUnloadTimer = setTimeout(() => playerFrame.removeAttribute('src'), 700);
@@ -261,21 +326,33 @@ function setPlayerMode(on) {
   playerEl.classList.toggle('open', on);
   playerEl.setAttribute('aria-hidden', on ? 'false' : 'true');
   ambience.setDucked(on);
-  linkAlw.classList.toggle('active', on);
+  for (const [k, piece] of Object.entries(PIECES)) piece.link.classList.toggle('active', on && k === currentPiece);
 }
 
-linkAlw.addEventListener('click', (e) => {
-  // Narrow screens and modified clicks keep the normal link behaviour
-  if (window.innerWidth <= 980 || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-  e.preventDefault();
-  setPlayerMode(!isPlayerMode);
-});
+for (const [key, piece] of Object.entries(PIECES)) {
+  piece.link.addEventListener('click', (e) => {
+    // Narrow screens and modified clicks keep the normal link behaviour
+    if (window.innerWidth <= 980 || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setPlayerMode(!(isPlayerMode && currentPiece === key), key);
+  });
+}
 document.getElementById('btn-player-close').addEventListener('click', () => setPlayerMode(false));
 
 btnAbout.addEventListener('click', () => setSolarMode(true));
 btnBack.addEventListener('click', () => setSolarMode(false));
+btnOrbit.addEventListener('click', () => setOrbit(true));
+document.getElementById('pw-back').addEventListener('click', () => setOrbit(false));
+document.getElementById('pw-prev').addEventListener('click', () => stepPlanet(-1));
+document.getElementById('pw-next').addEventListener('click', () => stepPlanet(1));
 window.addEventListener('keydown', (e) => {
+  if (isOrbit && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    stepPlanet(e.key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   if (e.key !== 'Escape') return;
+  if (fw.running) { abortFarewell(); return; }
+  if (isOrbit) { setOrbit(false); return; }
   if (isSolarMode) setSolarMode(false);
   if (isPlayerMode) setPlayerMode(false);
 });
@@ -290,16 +367,94 @@ for (let i = 0; i < moteCount; i++) {
 }
 const moteGeo = new THREE.BufferGeometry();
 moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-const moteMat = new THREE.PointsMaterial({
-  color: 0x9ce2ff,
-  size: 0.08,
+// Round, soft motes with a capped screen size: a mote drifting right past the
+// lens fades away instead of filling the frame as a square
+const moteMat = new THREE.ShaderMaterial({
   transparent: true,
-  opacity: 0.45,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
+  uniforms: {
+    uColor: { value: new THREE.Color(0x9ce2ff) },
+    uOpacity: { value: 0.45 },
+    uScale: { value: 400 },
+  },
+  vertexShader: /* glsl */`
+    uniform float uScale;
+    varying float vFade;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      float dist = -mv.z;
+      vFade = smoothstep(1.5, 5.0, dist);
+      gl_PointSize = clamp(0.08 * uScale / max(dist, 0.001), 1.0, 5.0);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    varying float vFade;
+    void main() {
+      vec2 c = gl_PointCoord - 0.5;
+      float a = smoothstep(0.5, 0.1, length(c));
+      gl_FragColor = vec4(uColor * a * uOpacity * vFade, a * uOpacity * vFade);
+    }
+  `,
 });
 const motes = new THREE.Points(moteGeo, moteMat);
 scene.add(motes);
+
+// ---- Farewell: UI off, cinema bars, a thank you, then a flight into warp ----
+scene.add(camera);
+const fwFx = createFarewellFX(camera);
+scene.add(fwFx.sunGroup);
+const fwBars = document.getElementById('fw-bars');
+const fwCard = document.getElementById('fw-card');
+const fwFlash = document.getElementById('fw-flash');
+const fwBlack = document.getElementById('fw-black');
+const fwNote = document.getElementById('fw-note');
+// Where the station waits at the start of the route, and the home world's size meanwhile
+const FW_STATION_AT = new THREE.Vector3(5.0, -1.5, -16.0);
+const FW_HOME_SCALE = 0.55;
+const fw = { running: false, t: 0, planetPos: new THREE.Vector3(), sounded: false };
+const fwPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(), fov: 42, speed: 0, phase: 'text', lap: 0 };
+let fwPath = null;
+
+function startFarewell() {
+  if (fw.running) return;
+  if (isPlayerMode) setPlayerMode(false);
+  if (isOrbit) setOrbit(false);
+  if (isSolarMode) setSolarMode(false);
+  // Find where the home world must sit so its station waits at FW_STATION_AT
+  const saveP = planet.group.position.clone();
+  const saveS = planet.group.scale.x;
+  planet.group.position.set(0, 0, 0);
+  planet.group.scale.setScalar(FW_HOME_SCALE);
+  planet.group.updateMatrixWorld(true);
+  const off = station.root.getWorldPosition(new THREE.Vector3());
+  planet.group.position.copy(saveP);
+  planet.group.scale.setScalar(saveS);
+  planet.group.updateMatrixWorld(true);
+  fw.planetPos.copy(FW_STATION_AT).sub(off);
+  const fwd = camera.getWorldDirection(new THREE.Vector3());
+  fwPath = buildFarewellPath({
+    start: camera.position.clone(),
+    startLook: camera.position.clone().addScaledVector(fwd, 30),
+    startFov: camera.fov,
+    stationPos: FW_STATION_AT.clone(),
+    // keep clear of the home world
+    obstacles: [{ pos: fw.planetPos.clone(), r: 38 * FW_HOME_SCALE * 1.12 }],
+  });
+  fw.running = true;
+  fw.t = 0;
+  fw.sounded = false;
+  document.body.classList.add('farewell');
+}
+
+// Escape cuts straight to the dark ending
+function abortFarewell() {
+  if (fw.running && fw.t < FW.T_BLACK) fw.t = FW.T_BLACK + 0.05;
+}
+document.getElementById('btn-farewell').addEventListener('click', startFarewell);
 
 // Post chain
 let post = null;
@@ -314,6 +469,7 @@ function handleResize() {
     h = Math.floor(h * s);
   }
   renderer.setSize(w, h, false);
+  moteMat.uniforms.uScale.value = h / 2;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   if (!post) post = createSpacePostChain(renderer, w, h);
@@ -376,6 +532,7 @@ window.addEventListener('click', (e) => {
   const hits = raycaster.intersectObjects(solar.planetMeshes, false);
   if (hits.length > 0) {
     selectPlanet(hits[0].object.userData.chapterIndex);
+    setOrbit(true);
   }
 });
 
@@ -395,6 +552,14 @@ const tmpCamPos = new THREE.Vector3();
 const tmpLookAt = new THREE.Vector3();
 const tmpProj = new THREE.Vector3();
 const tmpSun = new THREE.Vector3();
+const orbitFocus = new THREE.Vector3();
+const orbitGoal = new THREE.Vector3();
+const orbitCam = new THREE.Vector3();
+const orbitLook = new THREE.Vector3();
+const orbitDir = new THREE.Vector3();
+const orbitRight = new THREE.Vector3();
+const orbitUpV = new THREE.Vector3(0, 1, 0);
+let orbitRadius = 3;
 
 // Opening flight: from deep space past the sun's glare down to the station.
 // Plays on every page load, skippable. With reduced motion it runs shorter and without the roll.
@@ -436,6 +601,19 @@ function quadBezier(out, p0, p1, p2, t) {
 
 function updateScene(t, dt) {
   simT = t;
+  if (fw.running && !manualSeek) fw.t += dt;
+  // Once the screen is black the page stays dark: no more rendering, only the last line
+  if (fw.running && fw.t > FW.T_BLACK + 0.2) {
+    const ov = overlayAt(fw.t);
+    fwBlack.style.opacity = '1';
+    fwFlash.style.opacity = '0';
+    fwNote.style.opacity = ov.note.toFixed(3);
+    if (!fw.quiet) { fw.quiet = true; ambience.setDucked(true); }
+    return;
+  }
+  // The farewell owns the scene until then
+  const fwScene = fw.running;
+  if (fwScene) fwPath.sample(fw.t, fwPose);
   mx += (targetMx - mx) * 0.06;
   my += (targetMy - my) * 0.06;
 
@@ -445,7 +623,10 @@ function updateScene(t, dt) {
     solarBlend = Math.max(0, Math.min(1, solarBlend + (dir * dt) / FLIGHT_DUR));
     const pdir = isPlayerMode ? 1 : -1;
     playerBlend = Math.max(0, Math.min(1, playerBlend + (pdir * dt) / (FLIGHT_DUR * 0.85)));
+    const odir = isOrbit && solarBlend > 0.6 ? 1 : -1;
+    orbitBlend = Math.max(0, Math.min(1, orbitBlend + (odir * dt) / (FLIGHT_DUR * 0.8)));
   }
+  const ob = smootherstep(orbitBlend);
   const pb = smootherstep(playerBlend);
   if (!manualSeek && introP < 1) introP = Math.min(1, introP + (dt * introSpeed) / INTRO_DUR);
   if (introP > 0.72) endIntro();
@@ -455,8 +636,8 @@ function updateScene(t, dt) {
 
   // Focus nudge toward selected planet when in solar mode
   const activeCh = ABOUT_CHAPTERS[activePlanetIdx];
-  const focusShiftX = eb * (activeCh.pos.x - 18.0) * 0.14;
-  const focusShiftY = eb * (activeCh.pos.y) * 0.12;
+  const focusShiftX = eb * (1 - ob) * (activeCh.pos.x - 18.0) * 0.14;
+  const focusShiftY = eb * (1 - ob) * (activeCh.pos.y) * 0.12;
 
   // Curved first-person spaceflight trajectory + subtle shuttle bank/roll mid-flight
   quadBezier(tmpCamPos, baseCamPos, solarMidPos, solarCamPos, eb);
@@ -474,13 +655,39 @@ function updateScene(t, dt) {
     tmpLookAt.lerp(playerLookAt, pb);
   }
 
-  camera.fov = 42 + eb * 6 + midBell * 3.5 - pb * 4 + Math.sin(pb * Math.PI) * 2.5 + (1 - ip) * 10;
+  if (orbitBlend > 0) {
+    // Park beside the selected planet, seen from the lit side, with the planet left of centre
+    // so the story window on the right never covers it. The focus eases between planets.
+    const item = solar.planetItems[activePlanetIdx];
+    item.pGroup.getWorldPosition(orbitGoal);
+    const goalR = activeCh.radius * item.pGroup.scale.x * (activeCh.palette.ring ? 1.75 : 1.0);
+    if (!orbitPrimed) { orbitFocus.copy(orbitGoal); orbitRadius = goalR; orbitPrimed = true; }
+    const k = manualSeek ? 1 : Math.min(1, dt * 2.2);
+    orbitFocus.lerp(orbitGoal, k);
+    orbitRadius += (goalR - orbitRadius) * k;
+    const narrow = window.innerWidth <= 980;
+    const dist = orbitRadius * (narrow ? 6.2 : 5.0);
+    const sway = reducedMotion ? 0 : Math.sin(t * 0.07) * 0.32;
+    orbitDir.copy(solarCamPos).sub(orbitFocus).normalize().applyAxisAngle(orbitUpV, -0.38 + sway);
+    orbitCam.copy(orbitFocus).addScaledVector(orbitDir, dist);
+    orbitCam.y += orbitRadius * 0.35;
+    orbitRight.crossVectors(orbitUpV, orbitDir).normalize();
+    const halfH = Math.tan(THREE.MathUtils.degToRad(20)) * dist;
+    orbitLook.copy(orbitFocus);
+    if (narrow) orbitLook.y -= halfH * 0.42;
+    else orbitLook.addScaledVector(orbitRight, halfH * camera.aspect * 0.42);
+    tmpCamPos.lerp(orbitCam, ob);
+    tmpCamPos.y += Math.sin(ob * Math.PI) * 2.0;
+    tmpLookAt.lerp(orbitLook, ob);
+  } else orbitPrimed = false;
+
+  camera.fov = 42 + eb * 6 - ob * 8 + midBell * 3.5 - pb * 4 + Math.sin(pb * Math.PI) * 2.5 + (1 - ip) * 10;
   camera.updateProjectionMatrix();
 
   // Weightless zero-G orbital camera drift + parallax
   camera.position.set(
-    tmpCamPos.x + Math.sin(t * 0.14) * 0.65 + mx * (0.85 + eb * 0.6),
-    tmpCamPos.y + Math.cos(t * 0.11) * 0.35 - my * (0.45 + eb * 0.4),
+    tmpCamPos.x + Math.sin(t * 0.14) * 0.65 * (1 - ob * 0.6) + mx * (0.85 + eb * 0.6) * (1 - ob * 0.55),
+    tmpCamPos.y + Math.cos(t * 0.11) * 0.35 * (1 - ob * 0.6) - my * (0.45 + eb * 0.4) * (1 - ob * 0.55),
     tmpCamPos.z
   );
   const bank = (isSolarMode ? -1 : 1) * midBell * 0.075 + Math.sin(pb * Math.PI) * 0.05 + (reducedMotion ? 0 : (1 - ip) * (1 - ip) * 0.22);
@@ -490,6 +697,15 @@ function updateScene(t, dt) {
     tmpLookAt.y + focusShiftY - my * 0.3,
     tmpLookAt.z
   );
+  if (fwScene) {
+    camera.position.copy(fwPose.pos);
+    camera.up.copy(fwPose.up);
+    camera.lookAt(fwPose.look);
+    camera.fov = fwPose.fov;
+    camera.updateProjectionMatrix();
+  }
+  // The sky is at infinity: keep it centred on the camera
+  backdrop.mesh.position.copy(camera.position);
 
   // Subtle 3D Stark holographic tilt
   holoPanel.style.transform = `perspective(1200px) rotateY(${mx * 4.5}deg) rotateX(${-my * 3.2}deg)`;
@@ -502,18 +718,28 @@ function updateScene(t, dt) {
   );
   const homeScale = 1.0 - eb * 0.45;
   planet.group.scale.setScalar(homeScale);
+  if (fwScene) {
+    const k = smootherstep(fw.t / 5.5);
+    planet.group.position.lerp(fw.planetPos, k);
+    planet.group.scale.setScalar(homeScale + (FW_HOME_SCALE - homeScale) * k);
+  }
 
   backdrop.mat.uniforms.uTime.value = t;
   planet.planetMat.uniforms.uTime.value = t;
   planet.auroraMat.uniforms.uFade.value = (1 - eb) * smootherstep((ip - 0.75) / 0.25) * (1 + music.pulse * 2.5 + music.kickEnv * 3);
   // Smooth the music signal; fade to zero when the player is closed or silent
-  const live = isPlayerMode && performance.now() - music.lastMsg < 500;
-  music.pulse += ((live ? Math.min(1, music.level * 2.2) : 0) - music.pulse) * Math.min(1, dt * 6);
-  music.kickEnv = Math.max(live ? Math.min(1, music.kick) : 0, music.kickEnv * Math.exp(-dt * 7));
+  if (reelMusic) {
+    music.pulse = reelMusic.pulse;
+    music.kickEnv = reelMusic.kick;
+  } else {
+    const live = isPlayerMode && performance.now() - music.lastMsg < 500;
+    music.pulse += ((live ? Math.min(1, music.level * 2.2) : 0) - music.pulse) * Math.min(1, dt * 6);
+    music.kickEnv = Math.max(live ? Math.min(1, music.kick) : 0, music.kickEnv * Math.exp(-dt * 7));
+  }
   music.kick = 0;
   station.update(t, music.pulse, music.kickEnv);
   // Traffic and the comet belong to the orbit view; keep them out of the solar map
-  const trafficOn = eb < 0.35;
+  const trafficOn = eb < 0.35 && !fwScene;
   ships.root.visible = trafficOn;
   const warpEv = trafficOn ? ships.update(t) : null;
   if (warpEv && warpEv.events && !manualSeek) {
@@ -524,7 +750,29 @@ function updateScene(t, dt) {
   }
   const cometActive = comet.update(t, camera) && trafficOn;
   if (!trafficOn) comet.root.visible = false;
-  solar.update(t, eb, activePlanetIdx, hoverPlanetIdx, camera, hoverTool);
+  if (fwScene) {
+    // no planets on the way out: only the station, the sun and the dark
+    solar.update(t, eb, activePlanetIdx, -1, camera, -1, 1);
+  } else {
+    solar.update(t, eb, activePlanetIdx, hoverPlanetIdx, camera, hoverTool, ob);
+  }
+  // Farewell effects: the real sun, warp streaks, overlays and the whoosh
+  const fwSun = fwScene ? smootherstep((fw.t - 2.0) / 4.0) : 0;
+  fwFx.setSun(fwSun, t);
+  backdrop.mat.uniforms.uSunGain.value = 1 - fwSun;
+  if (fwScene) {
+    // Streaks only once the last lap is done and the slingshot fires
+    const op = fwPose.phase === 'warp' || fwPose.phase === 'black' ? smootherstep((fw.t - FW.T_WARP) / 0.6) : 0;
+    fwFx.updateStreaks(fwPose.speed, dt, op);
+    if (fw.t > FW.T_WARP + 2.2 && !fw.sounded) { fw.sounded = true; ambience.warp(0, true); }
+  } else fwFx.updateStreaks(0, dt, 0);
+  if (fw.running) {
+    const ov = overlayAt(fw.t);
+    fwBars.style.opacity = ov.bars.toFixed(3);
+    fwCard.style.opacity = ov.card.toFixed(3);
+    fwFlash.style.opacity = ov.white.toFixed(3);
+    fwBlack.style.opacity = ov.black.toFixed(3);
+  }
 
   // Floating label for the hovered tool satellite
   const sat = hoverTool >= 0 && eb > 0.5 ? solar.satellites[hoverTool] : null;
@@ -556,7 +804,10 @@ function updateScene(t, dt) {
   // Reactive HUD telemetry sensor
   if (isPlayerMode) {
     sensorPill.classList.remove('alert');
-    sensorText.textContent = 'DESCENT // A LITTLE WEIGHT';
+    sensorText.textContent = `DESCENT // ${PIECES[currentPiece].title}`;
+  } else if (isOrbit) {
+    sensorPill.classList.remove('alert');
+    sensorText.textContent = `ORBIT LOCK // ${activeCh.code}`;
   } else if (isSolarMode) {
     sensorPill.classList.remove('alert');
     sensorText.textContent = `SOLAR MAP // ${activeCh.code}`;
@@ -576,7 +827,8 @@ function updateScene(t, dt) {
   hudClock.textContent = `SYS.TIME ${now.toISOString().slice(11, 19)} UTC`;
 
   // Sun screen position for god rays and lens flare
-  tmpSun.copy(SUN_DIR).multiplyScalar(400).add(camera.position).project(camera);
+  if (fwSun > 0.5) tmpSun.copy(SUN_CENTER).project(camera);
+  else tmpSun.copy(SUN_DIR).multiplyScalar(400).add(camera.position).project(camera);
   const inFront = tmpSun.z < 1.0;
   sunInfo.uv.set(tmpSun.x * 0.5 + 0.5, tmpSun.y * 0.5 + 0.5);
   const edge = Math.max(Math.abs(tmpSun.x), Math.abs(tmpSun.y));
@@ -596,11 +848,26 @@ window.__introAt = (p) => {
   introP = p;
   updateScene(simT, 0.041667);
 };
-window.__setPlayer = (on, load = false) => {
+// Offline video capture: one deterministic frame with intro progress, music
+// energy and a horizontal view shift for portrait framing.
+let reelMusic = null;
+window.__frame = (o) => {
+  manualSeek = true;
+  introP = o.intro;
+  reelMusic = { pulse: o.pulse || 0, kick: o.kick || 0 };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const z = o.zoom || 1;
+  if (o.shiftX || o.shiftY || z !== 1) {
+    camera.setViewOffset(w, h, (o.shiftX || 0) * w + (w * (1 - z)) / 2, (o.shiftY || 0) * h + (h * (1 - z)) / 2, w * z, h * z);
+  } else camera.clearViewOffset();
+  updateScene(o.t, o.dt);
+};
+window.__setPlayer = (on, load = false, key = 'alw') => {
   manualSeek = true;
   introP = 1;
   endIntro();
-  if (load) setPlayerMode(on);
+  if (load) setPlayerMode(on, key);
   else { isPlayerMode = on; playerEl.classList.toggle('open', on); }
   playerBlend = on ? 1.0 : 0.0;
   updateScene(simT, 0.041667);
@@ -613,6 +880,25 @@ window.__setSolar = (on, idx = 0) => {
   solarBlend = on ? 1.0 : 0.0;
   selectPlanet(idx);
   updateScene(simT, 0.041667);
+};
+window.__farewellAt = (sec, dt = 0.041667, reps = 3) => {
+  manualSeek = true;
+  introP = 1;
+  endIntro();
+  if (!fw.running) startFarewell();
+  fw.t = sec;
+  for (let i = 0; i < reps; i++) updateScene(simT + dt, dt);
+};
+window.__setOrbit = (idx) => {
+  manualSeek = true;
+  introP = 1;
+  endIntro();
+  setSolarMode(true);
+  solarBlend = 1.0;
+  selectPlanet(idx);
+  setOrbit(idx >= 0);
+  orbitBlend = idx >= 0 ? 1.0 : 0.0;
+  for (let i = 0; i < 40; i++) updateScene(simT, 0.041667);
 };
 
 function animate(now) {
