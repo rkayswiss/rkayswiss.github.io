@@ -9,6 +9,8 @@ import { createSpaceEnvironment } from './env.js';
 import BAKED_TOOLS from './tools.json';
 import { createAmbience } from './ambience.js';
 import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from './farewell.js';
+import { createHangar, DOORS } from './hangar.js';
+import { createStudioUI } from './studio-ui.js';
 
 const canvas = document.getElementById('bg-canvas');
 const holoPanel = document.getElementById('holo-panel');
@@ -83,6 +85,9 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setClearColor(0x020408, 1);
 renderer.autoClear = false;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+// Only the hangar casts shadows; the orbit scene has no shadow lights, so this costs nothing there
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 // Scene & Camera
 const scene = new THREE.Scene();
@@ -352,6 +357,13 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key !== 'Escape') return;
+  if (studio.stage === 'inside') {
+    if (studioUI.lightboxOpen) studioUI.closeLightbox();
+    else if (studioUI.holoFocused) studioUI.unfocusHolo();
+    else if (hangar.stage === 'room') backToHangar();
+    else if (hangar.stage === 'hangar') undock();
+    return;
+  }
   if (fw.running) { abortFarewell(); return; }
   if (isOrbit) { setOrbit(false); return; }
   if (isSolarMode) setSolarMode(false);
@@ -421,7 +433,7 @@ const fwPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new TH
 let fwPath = null;
 
 function startFarewell() {
-  if (fw.running) return;
+  if (fw.running || studio.stage !== 'off') return;
   if (isPlayerMode) setPlayerMode(false);
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
@@ -458,6 +470,113 @@ function abortFarewell() {
 }
 document.getElementById('btn-farewell').addEventListener('click', startFarewell);
 
+// ---- Reat's Video Studio: dock with the station and walk through its hangar ----
+// stage: off -> dock (flight into the bay mouth) -> inside (hangar scene) -> undock (flight back out)
+const studio = { stage: 'off', p: 0, flash: 0, leaveT: -1, hover: -1, pendingRoom: null };
+const calmMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DOCK_DUR = calmMotion ? 2.2 : 3.6;
+const UNDOCK_DUR = calmMotion ? 2.0 : 3.0;
+const dockFlash = document.getElementById('dock-flash');
+const btnStudio = document.getElementById('btn-studio');
+const stageEl = document.querySelector('.stage');
+let hangar = null;
+function ensureHangar() {
+  if (hangar) return hangar;
+  hangar = createHangar(renderer);
+  hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  return hangar;
+}
+const studioUI = createStudioUI({
+  onDoor: (i) => openDoor(i),
+  onBack: () => backToHangar(),
+  onUndock: () => undock(),
+  onGoto: (key) => {
+    // from one room straight into the other: back through the hangar, then the other door
+    const i = DOORS.findIndex((d) => d.key === key);
+    if (i >= 0) backToHangar(() => openDoor(i));
+  },
+  // a reel with sound is playing: duck the ambience under it
+  onMedia: (on) => ambience.setDucked(on || isPlayerMode),
+  holo: {
+    step: (i, dir) => hangar.holoStep(i, dir),
+    info: (i) => hangar.holoInfo(i),
+    sound: (on) => hangar.setHoloSound(on),
+    hold: (on) => hangar.holdHoloVideo(on),
+    focus: (i) => hangar.focusHolo(i),
+    unfocus: () => hangar.unfocusHolo(),
+    get muted() { return hangar.holoMuted; },
+  },
+});
+
+function setStudioHash(h) {
+  try { history.replaceState(null, '', h ? `#${h}` : `${location.pathname}${location.search}`); } catch { /* file:// */ }
+}
+
+function startDock(instant = false) {
+  if (studio.stage !== 'off' || fw.running) return;
+  if (isPlayerMode) setPlayerMode(false);
+  if (isOrbit) setOrbit(false);
+  if (isSolarMode) setSolarMode(false);
+  ensureHangar();
+  introP = 1;
+  endIntro();
+  // the menu is invisible while docked: keep it from taking clicks and focus
+  stageEl.inert = true;
+  document.body.classList.add('studio-active');
+  btnStudio.classList.add('active');
+  if (instant) {
+    studio.stage = 'inside';
+    studio.p = 1;
+    hangar.enter(true);
+    enteredHangar();
+    return;
+  }
+  studio.stage = 'dock';
+  studio.p = 0;
+  setStudioHash('studio');
+}
+
+function enteredHangar() {
+  document.body.classList.add('studio-inside');
+  studioUI.showHud(true);
+  studioUI.showDoors(true);
+  setStudioHash('studio');
+}
+
+function openDoor(i) {
+  if (studio.stage !== 'inside' || !hangar || hangar.stage !== 'hangar') return;
+  const d = DOORS[i];
+  if (d.locked) {
+    studioUI.say('BAY 03 // SEALED FOR NOW');
+    ambience.warp(0, false);
+    return;
+  }
+  studioUI.showDoors(false);
+  hangar.goRoom(i, false, () => studioUI.openRoom(d.key));
+  setStudioHash(`studio/${d.key}`);
+}
+
+function backToHangar(then) {
+  if (!hangar || hangar.stage !== 'room') return;
+  studioUI.closeRoom();
+  hangar.goHangar(() => {
+    studioUI.showDoors(true);
+    if (then) then();
+  });
+  setStudioHash('studio');
+}
+
+function undock() {
+  if (studio.stage !== 'inside' || studio.leaveT >= 0) return;
+  studioUI.closeRoom();
+  studioUI.showDoors(false);
+  studioUI.showHud(false);
+  hangar.leave();
+  studio.leaveT = 0;
+}
+
+btnStudio.addEventListener('click', () => startDock(false));
+
 // Post chain
 let post = null;
 function handleResize() {
@@ -476,6 +595,7 @@ function handleResize() {
   camera.updateProjectionMatrix();
   if (!post) post = createSpacePostChain(renderer, w, h);
   else post.resize(w, h);
+  if (hangar) hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
 }
 window.addEventListener('resize', handleResize);
 handleResize();
@@ -495,6 +615,17 @@ window.addEventListener('mousemove', (e) => {
   targetMx = (e.clientX / window.innerWidth) * 2 - 1;
   targetMy = (e.clientY / window.innerHeight) * 2 - 1;
   pointerNDC.set(targetMx, -targetMy);
+
+  if (studio.stage === 'inside') {
+    studio.hover = -1;
+    if (hangar.stage === 'hangar' && e.target === canvas) {
+      raycaster.setFromCamera(pointerNDC, hangar.camera);
+      const hit = raycaster.intersectObjects(hangar.hits, false)[0];
+      if (hit) studio.hover = hit.object.userData.door;
+    }
+    document.body.style.cursor = studio.hover >= 0 ? (DOORS[studio.hover].locked ? 'not-allowed' : 'pointer') : '';
+    return;
+  }
 
   if (isSolarMode && solarBlend > 0.5) {
     raycaster.setFromCamera(pointerNDC, camera);
@@ -521,6 +652,14 @@ window.addEventListener('mousemove', (e) => {
 });
 
 window.addEventListener('click', (e) => {
+  if (studio.stage === 'inside') {
+    if (e.target !== canvas || !hangar || hangar.stage !== 'hangar') return;
+    pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+    raycaster.setFromCamera(pointerNDC, hangar.camera);
+    const hit = raycaster.intersectObjects(hangar.hits, false)[0];
+    if (hit) openDoor(hit.object.userData.door);
+    return;
+  }
   if (!isSolarMode || solarBlend < 0.5) return;
   if (e.target !== canvas) return;
   pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
@@ -670,6 +809,102 @@ function quadBezier(out, p0, p1, p2, t) {
   return out;
 }
 
+// Flight between the live orbit pose and the bay mouth on the station's hub.
+// The path is a cubic bezier along the dock axis, the roll settles onto the station's up.
+const liveLook = new THREE.Vector3();
+const dockPos = new THREE.Vector3();
+const dockN = new THREE.Vector3();
+const dockUp = new THREE.Vector3();
+const dockA = new THREE.Vector3();
+const dockB = new THREE.Vector3();
+const dockC = new THREE.Vector3();
+const dockLook = new THREE.Vector3();
+const dockStartPos = new THREE.Vector3();
+const dockStartLook = new THREE.Vector3();
+function cubicBezier(out, p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return out.set(
+    a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+    a * p0.y + b * p1.y + c * p2.y + d * p3.y,
+    a * p0.z + b * p1.z + c * p2.z + d * p3.z
+  );
+}
+function dockFlight(dt) {
+  if (!manualSeek) {
+    if (studio.stage === 'dock') studio.p = Math.min(1, studio.p + dt / DOCK_DUR);
+    else studio.p = Math.max(0, studio.p - dt / UNDOCK_DUR);
+  }
+  const p = studio.p;
+  // eases in, then keeps its speed into the mouth so the cut lands mid motion
+  const s = p * p * (2 - p);
+  station.root.updateMatrixWorld(true);
+  station.dockAnchor.getWorldPosition(dockPos);
+  dockN.set(0, 0, 1).transformDirection(station.dockAnchor.matrixWorld);
+  dockUp.set(0, 1, 0).transformDirection(station.dockAnchor.matrixWorld);
+  dockStartPos.copy(camera.position);
+  dockStartLook.copy(liveLook);
+  dockA.copy(dockPos).addScaledVector(dockN, 9).addScaledVector(dockUp, 1.4);
+  dockB.copy(dockPos).addScaledVector(dockN, 2.6);
+  dockC.copy(dockPos).addScaledVector(dockN, -0.35);
+  cubicBezier(tmpCamPos, dockStartPos, dockA, dockB, dockC, s);
+  // look: from the live target to the mouth, then down the dock axis
+  dockLook.copy(dockPos).addScaledVector(dockN, -6);
+  const kl = smootherstep(p / 0.55);
+  tmpLookAt.copy(dockStartLook).lerp(dockLook, kl);
+  camera.position.copy(tmpCamPos);
+  const roll = smootherstep((p - 0.25) / 0.6) * (calmMotion ? 0.5 : 0.85);
+  camera.up.set(0, 1, 0).lerp(dockUp, roll).normalize();
+  camera.lookAt(tmpLookAt);
+  camera.fov = camera.fov + (46 - camera.fov) * smootherstep(p / 0.5) + smootherstep((p - 0.82) / 0.18) * 22;
+  camera.updateProjectionMatrix();
+  // white out right before the bay mouth fills the frame
+  studio.flash = smootherstep((p - 0.84) / 0.16);
+  dockFlash.style.opacity = studio.flash.toFixed(3);
+  if (studio.stage === 'dock' && p >= 1) {
+    studio.stage = 'inside';
+    hangar.enter(false);
+    enteredHangar();
+  } else if (studio.stage === 'undock' && p <= 0) {
+    studio.stage = 'off';
+    dockFlash.style.opacity = '0';
+    document.body.classList.remove('studio-active');
+    btnStudio.classList.remove('active');
+    stageEl.inert = false;
+    setStudioHash('');
+  }
+}
+
+// One frame inside the hangar: its own scene through the same post chain
+const doorProject = (i, w, h, out) => hangar.doorScreen(i, w, h, out);
+const holoProject = (i, w, h, out) => hangar.holoScreen(i, w, h, out);
+function studioFrame(t, dt) {
+  mx += (targetMx - mx) * 0.06;
+  my += (targetMy - my) * 0.06;
+  hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton });
+  // the flash from the cut fades as the bay opens up; on the way out it builds again
+  if (studio.leaveT >= 0) {
+    studio.leaveT += dt;
+    studio.flash = smootherstep(studio.leaveT / 1.1);
+    if (studio.leaveT >= 1.15) {
+      studio.leaveT = -1;
+      document.body.classList.remove('studio-inside');
+      studio.stage = 'undock';
+      studio.p = 1;
+    }
+  } else {
+    studio.flash = Math.max(0, studio.flash - dt / 0.9);
+  }
+  dockFlash.style.opacity = studio.flash.toFixed(3);
+  studioUI.placeDoors(doorProject, studio.hover);
+  studioUI.placeHolo(holoProject);
+  const room = hangar.stage === 'room' || hangar.stage === 'toRoom' ? DOORS[hangar.room] : null;
+  sensorPill.classList.remove('alert');
+  sensorText.textContent = room ? `${room.code}` : 'DOCKED // HANGAR 03';
+  hudClock.textContent = `SYS.TIME ${new Date().toISOString().slice(11, 19)} UTC`;
+  post.render(hangar.scene, hangar.camera, t, dt, null);
+}
+
 function updateScene(t, dt) {
   simT = t;
   if (fw.running && !manualSeek) fw.t += dt;
@@ -682,6 +917,7 @@ function updateScene(t, dt) {
     if (!fw.quiet) { fw.quiet = true; ambience.setDucked(true); }
     return;
   }
+  if (studio.stage === 'inside') { studioFrame(t, dt); return; }
   // The farewell owns the scene until then
   const fwScene = fw.running;
   if (fwScene) fwPath.sample(fw.t, fwPose);
@@ -767,11 +1003,13 @@ function updateScene(t, dt) {
   );
   const bank = (isSolarMode ? -1 : 1) * midBell * 0.075 + Math.sin(pb * Math.PI) * 0.05 + (reducedMotion ? 0 : (1 - ip) * (1 - ip) * 0.22);
   camera.up.set(Math.sin(bank), Math.cos(bank), 0);
-  camera.lookAt(
+  liveLook.set(
     tmpLookAt.x + focusShiftX + mx * 0.5,
     tmpLookAt.y + focusShiftY - my * 0.3,
     tmpLookAt.z
   );
+  camera.lookAt(liveLook);
+  if (studio.stage === 'dock' || studio.stage === 'undock') dockFlight(dt);
   if (fwScene) {
     camera.position.copy(fwPose.pos);
     camera.up.copy(fwPose.up);
@@ -817,7 +1055,7 @@ function updateScene(t, dt) {
     music.kickEnv = Math.max(live ? Math.min(1, music.kick) : 0, music.kickEnv * Math.exp(-dt * 7));
   }
   music.kick = 0;
-  station.update(t, music.pulse, music.kickEnv);
+  station.update(t, music.pulse, music.kickEnv, studio.stage === 'off' ? 0 : smootherstep(studio.p));
   // Traffic and the comet belong to the orbit view; keep them out of the solar map
   const trafficOn = eb < 0.35 && !fwScene;
   ships.root.visible = trafficOn;
@@ -882,7 +1120,10 @@ function updateScene(t, dt) {
   }
 
   // Reactive HUD telemetry sensor
-  if (isPlayerMode) {
+  if (studio.stage === 'dock' || studio.stage === 'undock') {
+    sensorPill.classList.add('alert');
+    sensorText.textContent = studio.stage === 'dock' ? 'DOCKING // HANGAR 03' : 'UNDOCKING // HANGAR 03';
+  } else if (isPlayerMode) {
     sensorPill.classList.remove('alert');
     sensorText.textContent = `DESCENT // ${PIECES[currentPiece].title}`;
   } else if (isOrbit) {
@@ -980,6 +1221,62 @@ window.__setOrbit = (idx) => {
   orbitBlend = idx >= 0 ? 1.0 : 0.0;
   for (let i = 0; i < 40; i++) updateScene(simT, 0.041667);
 };
+
+// Look dev hook: dock:<0..1>, hangar, hover:<door>, what, devlog
+window.__setHangar = (what) => {
+  manualSeek = true;
+  introP = 1;
+  endIntro();
+  const [kind, arg] = String(what).split(':');
+  if (kind === 'dock') {
+    if (studio.stage === 'off') startDock(false);
+    studio.p = Number(arg);
+    for (let i = 0; i < 3; i++) updateScene(simT, 0.041667);
+    return;
+  }
+  if (studio.stage !== 'inside') { studio.stage = 'off'; startDock(true); }
+  studio.flash = 0;
+  if (kind === 'hover') studio.hover = Number(arg);
+  if (kind === 'what' || kind === 'devlog') {
+    const i = DOORS.findIndex((d) => d.key === kind);
+    if (hangar.room !== i) { hangar.goRoom(i, true); studioUI.showDoors(false); studioUI.openRoom(kind); }
+  }
+  for (let i = 0; i < 40; i++) updateScene(simT + i * 0.041667, 0.041667);
+};
+
+// Deep links: #studio, #studio/what, #studio/devlog skip the intro and open the hangar
+(() => {
+  const m = location.hash.match(/^#studio(?:\/(what|devlog))?$/);
+  if (!m) return;
+  introP = 1;
+  endIntro();
+  startDock(true);
+  if (m[1]) {
+    const i = DOORS.findIndex((d) => d.key === m[1]);
+    hangar.goRoom(i, true, () => { studioUI.showDoors(false); studioUI.openRoom(m[1]); });
+    setStudioHash(`studio/${m[1]}`);
+  }
+})();
+
+// Build and compile the hangar ahead of time so docking never stalls on shaders:
+// as soon as the pointer or focus reaches the menu entry, or once the intro is over and the page idles
+let hangarWarm = false;
+function warmHangar() {
+  if (hangarWarm) return;
+  hangarWarm = true;
+  ensureHangar();
+  if (renderer.compileAsync) renderer.compileAsync(hangar.scene, hangar.camera).catch(() => {});
+}
+btnStudio.addEventListener('pointerenter', warmHangar);
+btnStudio.addEventListener('focus', warmHangar);
+(function idleWarm() {
+  if (hangarWarm) return;
+  if (introP < 1) { setTimeout(idleWarm, 1000); return; }
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => setTimeout(warmHangar, 3000));
+})();
+window.addEventListener('hashchange', () => {
+  if (/^#studio/.test(location.hash) && studio.stage === 'off') startDock(false);
+});
 
 function animate(now) {
   requestAnimationFrame(animate);

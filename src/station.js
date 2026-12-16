@@ -329,17 +329,74 @@ export function createOrbitalStation() {
   dockCone.rotation.x = Math.PI / 2;
   dockCone.position.z = 1.55;
   hub.add(dockCone);
-  const dockRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 10, 32), hullMat);
-  dockRing.position.z = 1.92;
-  hub.add(dockRing);
-  // Docking port light ring (emissive)
+  // Hangar bay module on the dock: the camera flies into its lit mouth
   const portBase = new THREE.Color(0x7ad8ff).multiplyScalar(4);
-  const portLight = new THREE.Mesh(
-    new THREE.TorusGeometry(0.3, 0.018, 6, 40),
-    new THREE.MeshBasicMaterial({ color: portBase.clone() })
+  const portMat = new THREE.MeshBasicMaterial({ color: portBase.clone() });
+  const BAY_Z0 = 1.85;
+  const BAY_D = 1.35;
+  const BAY_W = 1.8;
+  const BAY_H = 1.05;
+  const OPEN_W = 1.25;
+  const OPEN_H = 0.62;
+  const bayFront = BAY_Z0 + BAY_D;
+  const bayParts = [
+    // sides, roof and floor of the module around the mouth
+    [-(OPEN_W / 2 + (BAY_W - OPEN_W) / 4), 0, (BAY_W - OPEN_W) / 2, BAY_H],
+    [OPEN_W / 2 + (BAY_W - OPEN_W) / 4, 0, (BAY_W - OPEN_W) / 2, BAY_H],
+    [0, OPEN_H / 2 + (BAY_H - OPEN_H) / 4, OPEN_W, (BAY_H - OPEN_H) / 2],
+    [0, -(OPEN_H / 2 + (BAY_H - OPEN_H) / 4), OPEN_W, (BAY_H - OPEN_H) / 2],
+  ];
+  for (const [x, y, w, h] of bayParts) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, BAY_D), hullMat);
+    m.position.set(x, y, BAY_Z0 + BAY_D / 2);
+    hub.add(m);
+  }
+  // armoured lip around the mouth
+  for (const [x, y, w, h] of [[0, OPEN_H / 2 + 0.04, OPEN_W + 0.16, 0.08], [0, -OPEN_H / 2 - 0.04, OPEN_W + 0.16, 0.08], [-OPEN_W / 2 - 0.04, 0, 0.08, OPEN_H], [OPEN_W / 2 + 0.04, 0, 0.08, OPEN_H]]) {
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), darkMat);
+    lip.position.set(x, y, bayFront + 0.03);
+    hub.add(lip);
+  }
+  // lit interior seen through the mouth: warm bay light and a floor strip
+  const bayInner = new THREE.Mesh(
+    new THREE.PlaneGeometry(OPEN_W, OPEN_H),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb070).multiplyScalar(1.6) })
   );
-  portLight.position.z = 1.96;
-  hub.add(portLight);
+  bayInner.position.z = BAY_Z0 + 0.12;
+  hub.add(bayInner);
+  const bayInnerMat = bayInner.material;
+  for (const s of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(BAY_D - 0.12, OPEN_H), darkMat);
+    wall.rotation.y = -s * Math.PI / 2;
+    wall.position.set(s * OPEN_W / 2, 0, BAY_Z0 + 0.06 + (BAY_D - 0.12) / 2);
+    hub.add(wall);
+  }
+  // force field across the mouth and the light lining that pulses with the music
+  const field = new THREE.Mesh(
+    new THREE.PlaneGeometry(OPEN_W, OPEN_H),
+    new THREE.MeshBasicMaterial({ color: 0x2a6a9a, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  field.position.z = bayFront - 0.02;
+  hub.add(field);
+  for (const [x, y, w, h] of [[0, OPEN_H / 2, OPEN_W, 0.018], [0, -OPEN_H / 2, OPEN_W, 0.018], [-OPEN_W / 2, 0, 0.018, OPEN_H], [OPEN_W / 2, 0, 0.018, OPEN_H]]) {
+    const ln = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), portMat);
+    ln.position.set(x, y, bayFront + 0.1);
+    hub.add(ln);
+  }
+  // chaser lights running up both sides of the mouth
+  const approach = [];
+  for (let k = 0; k < 4; k++) {
+    for (const s of [-1, 1]) {
+      const sp = makeGlowSprite(new THREE.Color(0xffa040), 0.16);
+      sp.position.set(s * (OPEN_W / 2 + 0.16), -OPEN_H / 2 + k * (OPEN_H / 3), bayFront + 0.1);
+      hub.add(sp);
+      approach.push({ sp, k });
+    }
+  }
+  // where the camera aims when it docks
+  const dockAnchor = new THREE.Object3D();
+  dockAnchor.position.set(0, 0, bayFront + 0.12);
+  hub.add(dockAnchor);
   root.add(hub);
 
   // ---- Truss spine behind the hub carrying solar wings and radiators ----
@@ -421,7 +478,7 @@ export function createOrbitalStation() {
   // ---- Navigation strobes & beacons (sprites read as real light sources) ----
   const beacons = [];
   const beaconDefs = [
-    { parent: hub, pos: [0, 0, 2.05], col: 0xffffff, phase: 0.0, rate: 0.9, size: 0.9, strobe: true },
+    { parent: hub, pos: [0, BAY_H / 2 + 0.12, bayFront - 0.2], col: 0xffffff, phase: 0.0, rate: 0.9, size: 0.9, strobe: true },
     { parent: root, pos: [0, 0, -9.95], col: 0xff4a3a, phase: 0.45, rate: 0.9, size: 0.7, strobe: true },
     { parent: ringGroup, pos: [R + 0.5, 0, 0], col: 0xff5a3c, phase: 0.2, rate: 0.6, size: 0.55 },
     { parent: ringGroup, pos: [-R - 0.5, 0, 0], col: 0x48ff9a, phase: 0.7, rate: 0.6, size: 0.55 },
@@ -439,13 +496,20 @@ export function createOrbitalStation() {
 
   // Warm interior glow bleeding out of the hub (gives the core a light source of its own)
   const hubGlow = new THREE.PointLight(0x9fdcff, 6, 9, 2);
-  hubGlow.position.set(0, 0, 2.4);
+  hubGlow.position.set(0, 0, bayFront + 0.6);
   hub.add(hubGlow);
 
   // pulse: 0..1 music energy from the embedded player (0 when silent)
-  function update(t, pulse = 0, kick = 0) {
+  function update(t, pulse = 0, kick = 0, dockGlow = 0) {
     torusMat.emissiveIntensity = 3.2 + pulse * 4.0 + kick * 7.0;
-    portLight.material.color.copy(portBase).multiplyScalar(1 + pulse * 1.5 + kick * 4);
+    portMat.color.copy(portBase).multiplyScalar(1 + pulse * 1.5 + kick * 4);
+    bayInnerMat.color.setRGB(1.0, 0.69, 0.44).multiplyScalar(1.6 + pulse * 0.8 + dockGlow * 2.5);
+    for (const a of approach) {
+      const ph = (t * 1.2 - a.k * 0.18) % 1;
+      const k = Math.exp(-Math.max(0, ph) * 9) * 2.4 + 0.15 + dockGlow;
+      a.sp.material.color.setRGB(1.0, 0.63, 0.25).multiplyScalar(k);
+      a.sp.material.opacity = Math.min(1, k);
+    }
     hubGlow.intensity = 6 + kick * 26;
     ringGroup.rotation.z = t * 0.06;
     root.position.y = baseY + Math.sin(t * 0.25) * 0.14;
@@ -464,5 +528,5 @@ export function createOrbitalStation() {
     }
   }
 
-  return { root, update };
+  return { root, update, dockAnchor };
 }

@@ -66,7 +66,9 @@ export function createSpacePostChain(renderer, width, height) {
       }
 
       vec3 safeCol(vec3 c) {
-        return mix(c, vec3(0.0), bvec3(isnan(c.r), isnan(c.g), isnan(c.b)));
+        // NaN goes to black and infinite half float pixels are capped so they cannot spread
+        c = mix(c, vec3(0.0), bvec3(isnan(c.r), isnan(c.g), isnan(c.b)));
+        return min(c, vec3(65000.0));
       }
 
       void main() {

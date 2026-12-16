@@ -1,0 +1,155 @@
+// Content for the Reat's Video Studio hangar. Images live in ./studio/img and load only when a room opens.
+// Reels (vertical MP4 with sound plus a .webp poster of the same name) live in ./studio/reels.
+// Facts come from the studio's README, CHANGELOG and commit history. No dashes as punctuation in the copy.
+
+export const WHAT_IS = {
+  code: 'BAY 01 // BRIEFING',
+  title: "What is Reat's Video Studio?",
+  sub: 'A local studio for AI video and images, built on ComfyUI and LTX 2.3',
+  lead:
+    'Reat\'s Video Studio is a web app that runs entirely on your own computer: no account, no cloud, no upload. ' +
+    'It should let anyone make truly custom videos for their own music, as flexible as possible, instead of relying on ' +
+    'music video generators where everyone gets the same building blocks.',
+  sections: [
+    {
+      h: 'Video Studio',
+      p: 'Text to video, image to video, first and last frame, continuing a clip, audio to video and upscaling. ' +
+        'In audio to video the studio finds loopable parts of a song on its beat grid, so a clip can be cut to the music before it is even generated.',
+      img: 'audio-to-video', cap: 'Audio to video: pick a song, let the detector find loops on the beat grid, generate.',
+    },
+    {
+      h: 'Takes and comparing',
+      p: 'Every generation lands as a take. Takes can be kept or rejected, compared side by side in a grid and continued from their last frame.',
+      img: 'four-takes', cap: 'Four takes of the same prompt in the compare view.',
+    },
+    {
+      h: 'Editor',
+      p: 'A timeline editor with video and audio tracks, titles, transitions, markers and a curve editor with bezier handles. ' +
+        'A beat grid follows live recordings including tempo changes, so cuts snap to bars and beats. Finished edits export to MP4.',
+      img: 'editor', cap: 'The editor with a title, three clips, transitions and the beat markers.',
+      reels: [
+        { id: 'editor-audio-sync', title: 'Generated to a song, zero manual syncing', dur: '0:14' },
+        { id: 'editor-range-a2v', title: 'Mark a beat, generate the shot from its own sound', dur: '0:13' },
+      ],
+    },
+    {
+      h: 'Keyframes and curves',
+      p: 'Opacity, scale and position can be animated per clip. The curve editor shapes the motion between keyframes.',
+      img: 'curves', cap: 'The curve editor with bezier handles.',
+      reels: [
+        { id: 'editor-curves', title: 'Smooth bezier curves, right in the timeline', dur: '0:14' },
+      ],
+    },
+    {
+      h: 'Media library and origin',
+      p: 'Every video, image and sound is kept with its origin: prompt, settings and the clips it was made from. ' +
+        '"Made from" and "used in" cards link everything back, so any result can be traced and made again.',
+      img: 'video-detail', cap: 'A video in the library with its settings, actions and SeedVR2 upscaling.',
+    },
+    {
+      h: 'Pose control and Image Studio',
+      p: 'A pose editor with presets, hands, several figures and keyframes. Videos can follow a pose or the motion of another video. ' +
+        'The Image Studio makes and edits images with FLUX.2 Klein and adds face swap with face restoration.',
+      img: 'pose', cap: 'An image made with pose control.',
+      reels: [
+        { id: 'pose-editor', title: 'One pose, two worlds: the pose editor', dur: '0:33' },
+      ],
+    },
+    {
+      h: 'Installer',
+      p: 'A visual installer sets everything up in the browser: system check, Python environment, ComfyUI, models, output folder and ports. ' +
+        'It finds models already on the disk, shows the source and license of every model and repairs broken environments. ' +
+        'The studio runs on Windows and Linux, and in a Google Colab GPU runtime.',
+      img: 'installer', cap: 'The installer welcome screen with the guided and the expert mode.',
+    },
+  ],
+  specs: [
+    ['STATUS', 'Beta 0.9.1'],
+    ['SYSTEM', 'Windows 10/11, Linux x86_64'],
+    ['GPU', 'NVIDIA, 12 GB VRAM or more'],
+    ['RAM', '32 GB, 64 GB recommended'],
+    ['MODEL', 'LTX 2.3 via ComfyUI'],
+    ['LIMIT', '1280x704 up to 16 s with 24 GB VRAM'],
+  ],
+};
+
+// Newest first
+export const DEVLOG = [
+  {
+    date: '2026-12-15', tag: 'RELEASE', title: '0.9.1: Colab, headless profiles and UI fixes',
+    body: [
+      'The installer now exports a profile token on its completion screen. The token holds no secrets and repeats the same setup headlessly, which made a Google Colab notebook possible: install and run the studio in a Colab GPU runtime, with an L4, A100 or G4 and high RAM for LTX 2.3.',
+      'Smaller things: queue badges show what a job is made from (for example video from image plus pose), the lineage strip opens saved poses straight in the pose editor, and out of memory hints now tell video and image jobs apart.',
+    ],
+  },
+  {
+    date: '2026-12-14', tag: 'PLATFORM', title: 'The studio runs on Linux',
+    body: [
+      'A small platform module keeps the Windows behaviour as it was and covers venv layout, process groups, signals, mount points and the GPU query under WSL. install.sh does what install.bat does: it fetches its own Python when needed and never uses sudo.',
+      'Tested on Ubuntu 24.04 under WSL2, first without a GPU and then on a GPU with 24 GB VRAM: fresh install, venv repair to CUDA PyTorch, LTX 2.3 videos with sound, the editor export and the full test suite. A few fixes found on the way help on Windows too, for example large packages no longer restart from zero on a slow line.',
+    ],
+  },
+  {
+    date: '2026-12-13', tag: 'BETA', title: '0.8.5: manual, diagnostics and browser tests',
+    body: [
+      'An in app manual in German and English (F1), a diagnostics export and a UI state that survives a browser change. The Limit Tester feeds its measured failures into the size advisor, which only ever gets more cautious.',
+      'A new browser suite starts its own throwaway copy of the studio with tiny test media, opens every tab in both languages at three window sizes and looks for raw translation keys, controls that stick out of the window and icon buttons without a label.',
+    ],
+  },
+  {
+    date: '2026-12-06', tag: 'HARDENING', title: 'Settings page, studio trash and a safer server',
+    body: [
+      'A settings page with cleanup rules for unused uploads, history, editor proxies and a new studio trash. A rule change that would delete files lists them first and moves them into the trash, where they can be restored.',
+      'The server only answers its own pages, .env changes are shown with their consequences before anything is written, and the HuggingFace token never reaches the page.',
+    ],
+  },
+  {
+    date: '2026-12-05', tag: 'EDITOR', title: 'Beat grid, tiles and origin links',
+    img: 'timeline-menu',
+    body: [
+      'The beat grid follows live recordings, tempo changes and drift included. The ruler counts bars and beats, snapping goes from whole bars down to sixteenths and triplets, and the grid editor offers tap tempo, meter, downbeat and a metronome.',
+      'Several clips can share one picture as tiles with animated crop and rotation. Video details list every keyframe, image, pose and sound, and link everything back to its origin.',
+    ],
+  },
+  {
+    date: '2026-12-04', tag: 'FEATURE', title: 'Pose control for videos and images',
+    img: 'pose',
+    body: [
+      'A pose editor with presets, hands, several figures, keyframes and tracing. It reads pose pictures and OpenPose JSON and finds poses in photos.',
+      'Videos follow a pose, a pose picture or the motion of another video through the LTX 2.3 union control LoRA. With the Head switch in audio to video, face and lips follow the sound while the arms follow the pose. For images the skeleton goes to FLUX.2 Klein as an extra reference.',
+    ],
+  },
+  {
+    date: '2026-12-03', tag: 'FEATURE', title: 'A video editor and a visual installer',
+    img: 'editor',
+    body: [
+      'The editor arrived with video and audio tracks, titles, transitions, markers, gapless loop playback and a curve editor. Pick a range on the timeline and the studio generates a clip from its own sound, then puts it back in place.',
+      'On the same day install.bat learned to set up its own small Python and open a wizard in the browser. It only ever replaces real venvs and restores the old one if something fails.',
+    ],
+  },
+  {
+    date: '2026-12-01', tag: 'LIBRARY', title: 'Audio joins the media library',
+    img: 'library',
+    body: [
+      'Audio gets its own store next to videos and images, so cleaning up drafts never touches it. Files are deduplicated, waveforms are cached, sound can be pulled out of a video, loops can be saved and the BPM is analysed.',
+    ],
+  },
+  {
+    date: '2026-11-30', tag: 'START', title: 'Starting point: loops for audio to video',
+    img: 'loops',
+    body: [
+      'The first day. Besides the base of the studio, a detector that looks for loopable parts of a song on its beat grid and lists them. Click one to use it, and set how long a loop may be at most.',
+    ],
+  },
+];
+
+// What the two holo screens in Bay 01 cycle through: every screenshot once, then every reel
+export const HOLO_SHOTS = (() => {
+  const seen = new Set();
+  const out = [];
+  const add = (img, cap) => { if (img && !seen.has(img)) { seen.add(img); out.push({ img, cap }); } };
+  for (const s of WHAT_IS.sections) add(s.img, s.cap);
+  for (const e of DEVLOG) add(e.img, e.title);
+  return out;
+})();
+export const HOLO_REELS = WHAT_IS.sections.flatMap((s) => s.reels || []);

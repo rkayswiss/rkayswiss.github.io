@@ -1,0 +1,55 @@
+  <!-- back-link: way home when the piece is opened on its own (not inside the main page's player) -->
+  <style>
+    #home-back {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 2147483000;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 13px 7px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      background: rgba(10, 13, 20, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e6ebf3;
+      font: 500 13px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      opacity: 1;
+      transition: opacity 0.6s ease, background 0.2s, border-color 0.2s;
+    }
+    #home-back:hover, #home-back:focus-visible { background: rgba(30, 36, 50, 0.85); border-color: rgba(255, 255, 255, 0.45); outline: none; }
+    #home-back.idle { opacity: 0; pointer-events: none; }
+    #home-back svg { width: 14px; height: 14px; }
+  </style>
+  <script>
+    (() => {
+      if (window.parent !== window) return;
+      const a = document.createElement('a');
+      a.id = 'home-back';
+      a.href = '../';
+      a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back';
+      a.setAttribute('aria-label', 'Back to the main page');
+      // came from the main page: step back in history so it is not stacked twice
+      a.addEventListener('click', (e) => {
+        try {
+          if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+            e.preventDefault();
+            history.back();
+          }
+        } catch { /* keep the plain link */ }
+      });
+      const show = () => {
+        a.classList.remove('idle');
+        clearTimeout(show.t);
+        show.t = setTimeout(() => { if (document.activeElement !== a) a.classList.add('idle'); }, 3000);
+      };
+      const add = () => {
+        document.body.appendChild(a);
+        show();
+        for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, show, { passive: true });
+      };
+      if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+    })();
+  </script>

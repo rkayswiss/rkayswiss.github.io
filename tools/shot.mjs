@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   let fp = path.join(root, clean === '/' ? 'index.html' : clean);
   if (fs.existsSync(fp) && fs.statSync(fp).isDirectory()) fp = path.join(fp, 'index.html');
   if (!fs.existsSync(fp)) { res.writeHead(404); res.end(); return; }
-  const types = { '.html': 'text/html', '.json': 'application/json', '.flac': 'audio/flac' };
+  const types = { '.html': 'text/html', '.json': 'application/json', '.flac': 'audio/flac', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
   res.writeHead(200, { 'Content-Type': types[path.extname(fp)] || 'application/octet-stream' });
   fs.createReadStream(fp).pipe(res);
 });
@@ -37,11 +37,12 @@ if (hide === '1') {
 for (const w of when.split(',')) {
   if (w === 'player:tm') { await page.evaluate(() => window.__setPlayer(true, true, 'tm')); await page.waitForTimeout(8000); await page.evaluate(() => window.__seek(20)); }
   else if (w === 'player') { await page.evaluate(() => window.__setPlayer(true, true)); await page.waitForTimeout(6000); await page.evaluate(() => window.__seek(20)); }
+  else if (w.startsWith('hangar:')) { const a = w.slice(7); await page.evaluate((x) => window.__setHangar(x), a); await page.waitForTimeout(2500); await page.evaluate((x) => window.__setHangar(x), a); }
   else if (w.startsWith('intro:')) await page.evaluate((p) => window.__introAt(p), Number(w.slice(6)));
   else if (w.startsWith('orbit:')) { await page.evaluate((i) => window.__setOrbit(i), Number(w.slice(6))); await page.waitForTimeout(2400); }
   else if (w.startsWith('solar:')) await page.evaluate((i) => window.__setSolar(true, i), Number(w.slice(6)));
   else await page.evaluate((t) => window.__seek(t), Number(w));
-  const file = path.join(outDir, `look_${name}_${w.replace(':', '')}.png`);
+  const file = path.join(outDir, `look_${name}_${w.replace(/[:.]/g, '')}.png`);
   await page.screenshot({ path: file, timeout: 90000 });
   console.log(file);
 }

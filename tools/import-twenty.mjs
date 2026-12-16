@@ -4,6 +4,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { addBackLink } from './add-back-link.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const srcDir = process.argv[2];
@@ -30,6 +31,7 @@ try {
 }
 html = html.slice(0, im) + `<script type="module">\n${js}\n</script>` + html.slice(me + 9);
 html = html.replace('</head>', () => `${tap}\n</head>`);
+html = addBackLink(html);
 
 const outDir = path.join(root, 'twenty-minutes');
 fs.mkdirSync(outDir, { recursive: true });
