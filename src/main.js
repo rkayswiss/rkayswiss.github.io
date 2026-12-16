@@ -11,6 +11,8 @@ import { createAmbience } from './ambience.js';
 import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from './farewell.js';
 import { createHangar, DOORS } from './hangar.js';
 import { createStudioUI } from './studio-ui.js';
+import { createComm } from './comm.js';
+import { createEggHunt, BUILDERS } from './eggs.js';
 
 const canvas = document.getElementById('bg-canvas');
 const holoPanel = document.getElementById('holo-panel');
@@ -291,6 +293,85 @@ let playerUnloadTimer = 0;
 
 // ---- Ambient sound (off by default, browsers need a click anyway) ----
 const ambience = createAmbience();
+// Welcome hologram: offered once the opening flight is over
+const comm = createComm({
+  canShow: () => studio.stage === 'off' && !fw.running && !isPlayerMode,
+  onAudio: (on) => ambience.setDucked(on || isPlayerMode),
+});
+
+// ---- Easter eggs: five small homages hidden around the station ----
+const eggs = createEggHunt({
+  onFinalOpen: () => { comm.dismiss(); ambience.setDucked(true); },
+  onFinalClose: () => ambience.setDucked(isPlayerMode),
+});
+const inOrbitView = () => studio.stage === 'off' && !isSolarMode && solarBlend < 0.05 && !fw.running && !isPlayerMode && introP >= 1;
+const inSolarMap = () => studio.stage === 'off' && isSolarMode && solarBlend > 0.9 && !fw.running;
+// a servo skull drifting in front of the station
+const eggSkull = BUILDERS.skull();
+eggSkull.scale.setScalar(0.42);
+scene.add(eggSkull);
+eggs.add('skull', eggSkull, { hitRadius: 1.6, active: inOrbitView, camera: () => camera });
+// the Enterprise on a slow patrol through the solar map
+const eggShip = BUILDERS.enterprise();
+eggShip.scale.setScalar(2.0);
+eggShip.visible = false;
+scene.add(eggShip);
+eggs.add('enterprise', eggShip, { hitRadius: 1.9, active: inSolarMap, camera: () => camera });
+// a record circling the music planet like a small moon
+const musicItem = solar.planetItems.find((it) => it.ch.id === 'music');
+const eggRecord = BUILDERS.record();
+eggRecord.scale.setScalar(1.6);
+musicItem.pGroup.add(eggRecord);
+eggs.add('record', eggRecord, { hitRadius: 0.9, active: inSolarMap, camera: () => camera });
+let eggFalcon = null;
+let eggRing = null;
+function placeHangarEggs(h) {
+  // the Falcon parked between the cargo and the tanks
+  eggFalcon = BUILDERS.falcon();
+  eggFalcon.scale.setScalar(1.15);
+  eggFalcon.position.set(8.3, 0.52, 1.2);
+  eggFalcon.rotation.y = 0.45;
+  h.scene.add(eggFalcon);
+  eggs.add('falcon', eggFalcon, { hitRadius: 1.3, active: () => studio.stage === 'inside' && h.stage === 'hangar', camera: () => h.camera });
+  // the One Ring on a chain, hanging from the corner of the dev log terminal
+  eggRing = BUILDERS.ring();
+  eggRing.position.set(DOORS[1].x + 1.5, 3.12, -16 - 10.1);
+  eggRing.rotation.x = -Math.PI / 2;
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 5), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.3 }));
+  chain.rotation.x = Math.PI / 2;
+  chain.position.z = 0.15 + 0.18;
+  eggRing.add(chain);
+  h.scene.add(eggRing);
+  eggs.add('ring', eggRing, { hitRadius: 0.4, active: () => studio.stage === 'inside' && h.stage === 'room' && h.room === 1, camera: () => h.camera });
+}
+function updateEggs(t, dt, eb) {
+  eggs.update(dt);
+  const drift = reducedMotion ? 0 : 1;
+  if (!eggs.isFound('skull')) {
+    eggSkull.visible = eb < 0.25 && !fw.running && playerBlend < 0.3;
+    eggSkull.position.set(3.95 + Math.sin(t * 0.13) * 0.35 * drift, 1.05 + Math.sin(t * 0.41) * 0.12 * drift, -1.5 + Math.cos(t * 0.11) * 0.4 * drift);
+    eggSkull.rotation.set(Math.sin(t * 0.3) * 0.12 * drift, -0.55 + Math.sin(t * 0.17) * 0.5 * drift, Math.sin(t * 0.23) * 0.08 * drift);
+    const lens = eggSkull.userData.lens;
+    lens.visible = (t % 7) > 0.18;
+  }
+  if (!eggs.isFound('enterprise')) {
+    eggShip.visible = eb > 0.2 && !fw.running;
+    const a = t * 0.045;
+    eggShip.position.set(28 + Math.cos(a) * 25, 3.5 + Math.sin(a * 2) * 2.5, -46 + Math.sin(a) * 11);
+    const dx = -Math.sin(a) * 25, dz = Math.cos(a) * 11;
+    eggShip.rotation.set(0, Math.atan2(dx, dz), -0.12);
+  }
+  if (!eggs.isFound('record')) {
+    const a = t * 0.16 + 1.2;
+    const r = musicItem.ch.radius * 1.75;
+    eggRecord.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.22 + 0.9, Math.sin(a) * r);
+    eggRecord.rotation.set(0.5, t * 3.5, 0.35);
+  }
+  if (eggRing && !eggs.isFound('ring')) {
+    eggRing.userData.halo.material.opacity = 0.4 + Math.sin(t * 1.7) * 0.2;
+    eggRing.rotation.y = reducedMotion ? 0 : Math.sin(t * 0.9) * 0.06;
+  }
+}
 const btnSound = document.getElementById('btn-sound');
 const soundLabel = document.getElementById('sound-label');
 btnSound.addEventListener('click', (e) => {
@@ -316,6 +397,7 @@ function setPlayerMode(on, key = currentPiece) {
   if (on === isPlayerMode && !switching) return;
   if (on && isSolarMode) setSolarMode(false);
   isPlayerMode = on;
+  if (on) comm.dismiss();
   clearTimeout(playerUnloadTimer);
   if (on) {
     const piece = PIECES[key];
@@ -434,6 +516,7 @@ let fwPath = null;
 
 function startFarewell() {
   if (fw.running || studio.stage !== 'off') return;
+  comm.dismiss();
   if (isPlayerMode) setPlayerMode(false);
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
@@ -484,6 +567,7 @@ function ensureHangar() {
   if (hangar) return hangar;
   hangar = createHangar(renderer);
   hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  placeHangarEggs(hangar);
   return hangar;
 }
 const studioUI = createStudioUI({
@@ -514,6 +598,7 @@ function setStudioHash(h) {
 
 function startDock(instant = false) {
   if (studio.stage !== 'off' || fw.running) return;
+  comm.dismiss();
   if (isPlayerMode) setPlayerMode(false);
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
@@ -652,6 +737,11 @@ window.addEventListener('mousemove', (e) => {
 });
 
 window.addEventListener('click', (e) => {
+  if (e.target === canvas && !eggs.busy) {
+    pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+    const egg = eggs.pick(pointerNDC);
+    if (egg) { eggs.collect(egg); return; }
+  }
   if (studio.stage === 'inside') {
     if (e.target !== canvas || !hangar || hangar.stage !== 'hangar') return;
     pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
@@ -675,6 +765,11 @@ window.addEventListener('click', (e) => {
     selectPlanet(hits[0].object.userData.chapterIndex);
     setOrbit(true);
   }
+});
+
+// eggs under the pointer win the cursor over whatever the scene handler chose
+window.addEventListener('mousemove', (e) => {
+  if (e.target === canvas && !eggs.busy && eggs.pick(pointerNDC)) document.body.style.cursor = 'pointer';
 });
 
 let simT = 0;
@@ -786,6 +881,7 @@ let introSpeed = 1;
 function endIntro() {
   if (!document.body.classList.contains('intro')) return;
   document.body.classList.remove('intro');
+  comm.offer();
 }
 if (introP >= 1) endIntro();
 const skipIntro = () => { if (introP < 1) introSpeed = 5; };
@@ -917,7 +1013,7 @@ function updateScene(t, dt) {
     if (!fw.quiet) { fw.quiet = true; ambience.setDucked(true); }
     return;
   }
-  if (studio.stage === 'inside') { studioFrame(t, dt); return; }
+  if (studio.stage === 'inside') { eggs.update(dt); studioFrame(t, dt); return; }
   // The farewell owns the scene until then
   const fwScene = fw.running;
   if (fwScene) fwPath.sample(fw.t, fwPose);
@@ -1074,6 +1170,7 @@ function updateScene(t, dt) {
   } else {
     solar.update(t, eb, activePlanetIdx, hoverPlanetIdx, camera, hoverTool, ob);
   }
+  updateEggs(t, dt, eb);
   // Farewell effects: the real sun, warp streaks, overlays and the whoosh
   const fwSun = fwScene ? smootherstep((fw.t - 2.0) / 4.0) : 0;
   fwFx.setSun(fwSun, t);

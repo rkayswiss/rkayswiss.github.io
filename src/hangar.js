@@ -530,10 +530,23 @@ function buildShuttle(hullMat, darkMat, accentMat, glassMat) {
     wing.position.set(side * 0.6, -0.12, -0.6);
     wing.castShadow = true;
     ship.add(wing);
-    // accent stripe along the leading edge
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 3.1), accentMat);
-    stripe.position.set(side * 2.4, -0.02, 0.15);
-    stripe.rotation.y = side * 0.97;
+    // accent stripe along the leading edge, derived from the wing shape so it lies on the
+    // top skin just behind the edge: shape (0, 1.6) to (3.6, -0.9), moved by the wing's position
+    const ax = side * 0.6, az = 1.6 - 0.6;
+    const bx = side * (0.6 + 3.6), bz = -0.9 - 0.6;
+    const ex = bx - ax, ez = bz - az;
+    const edgeLen = Math.hypot(ex, ez);
+    const dx = ex / edgeLen, dz = ez / edgeLen;
+    const nx = -side * Math.abs(dz), nz = -Math.abs(dx); // points into the wing
+    const stripeLen = edgeLen - 0.25;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, stripeLen), accentMat);
+    // top skin sits at -0.08 (wing at -0.12 plus bevel); keep the stripe just on it
+    stripe.position.set(
+      (ax + bx) / 2 + nx * 0.09 - dx * 0.1,
+      -0.063,
+      (az + bz) / 2 + nz * 0.09 - dz * 0.1,
+    );
+    stripe.rotation.y = Math.atan2(dx, dz);
     ship.add(stripe);
     // wingtip lights
     const tip = makeGlowSprite(side < 0 ? new THREE.Color(0xff4a3a) : new THREE.Color(0x48ff9a), 0.7);
@@ -1374,13 +1387,12 @@ export function createHangar(renderer) {
     }
     for (let i = 0; i < screens.length; i++) {
       const s = screens[i];
-      s.g.position.y = s.baseY + Math.sin(t * 0.6 + i * 1.3) * 0.06;
-      // a short holo flicker when the picture changes, then a faint shimmer
+      // a calm fade when the picture changes, then the screen holds still so it can be read
       s.flick = Math.min(1, s.flick + dt * 3.2);
-      const on = s.flick < 1 ? (Math.sin(s.flick * 46) > -0.2 ? s.flick : s.flick * 0.25) : 1;
-      s.mat.opacity = on * (0.98 + Math.sin(t * 7.3 + i) * 0.02);
-      s.plane.scale.y = s.h * (0.9 + 0.1 * smoother(s.flick));
-      s.frame.material.opacity = 0.4 + 0.15 * on + Math.sin(t * 2.1 + i) * 0.05;
+      const on = smoother(s.flick);
+      s.mat.opacity = on;
+      s.plane.scale.y = s.h * (0.9 + 0.1 * on);
+      s.frame.material.opacity = 0.4 + 0.15 * on;
       s.halo.material.opacity = 0.03 + 0.04 * on;
     }
     // the reel only runs while someone is in the briefing room

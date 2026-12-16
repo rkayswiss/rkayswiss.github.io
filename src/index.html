@@ -1095,6 +1095,306 @@
       #fw-card p { font-size: 12px; }
       #fw-note h2 { font-size: 13px; letter-spacing: 0.28em; padding-left: 0.28em; line-height: 1.9; }
     }
+
+    /* Welcome transmission: a call comes in after the opening flight, the hologram plays on accept */
+    #comm {
+      position: fixed;
+      right: clamp(24px, 5vw, 80px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      color: var(--cyan);
+      pointer-events: none;
+    }
+    #comm button {
+      appearance: none;
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    .comm-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      margin-right: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      vertical-align: middle;
+      position: relative; top: -1px;
+    }
+    .comm-call, .comm-screen {
+      background: linear-gradient(145deg, rgba(6, 20, 36, 0.78), rgba(3, 11, 22, 0.66));
+      border: 1px solid rgba(92, 225, 255, 0.32);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 0 42px rgba(40, 165, 225, 0.14), inset 0 0 28px rgba(92, 225, 255, 0.06);
+    }
+
+    /* the ringing call */
+    .comm-call {
+      display: none;
+      padding: 16px 18px 14px;
+      min-width: 260px;
+      pointer-events: auto;
+      animation: commCallIn 0.5s ease both;
+    }
+    #comm[data-state="ringing"] .comm-call { display: block; }
+    .comm-head {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--amber);
+    }
+    .comm-head .comm-dot { animation: commBlink 0.9s steps(2, start) infinite; }
+    .comm-from {
+      margin: 8px 0 14px;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+    }
+    .comm-actions { display: flex; gap: 10px; }
+    #comm .comm-actions button {
+      padding: 7px 13px;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      border: 1px solid rgba(92, 225, 255, 0.45) !important;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #comm #comm-accept { color: #04111c; background: var(--cyan); box-shadow: 0 0 18px rgba(92, 225, 255, 0.35); }
+    #comm #comm-accept:hover, #comm #comm-accept:focus-visible { background: #a6f0ff; }
+    #comm #comm-decline { color: var(--muted); }
+    #comm #comm-decline:hover, #comm #comm-decline:focus-visible { color: var(--text); border-color: rgba(92, 225, 255, 0.8) !important; }
+
+    /* the open channel */
+    .comm-screen {
+      display: none;
+      position: relative;
+      padding: 0 0 12px;
+      pointer-events: auto;
+      transform-origin: 50% 50%;
+    }
+    #comm[data-state="live"] .comm-screen { display: block; animation: commOpen 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    #comm[data-state="closing"] .comm-screen { display: block; animation: commShut 0.5s ease-in both; }
+    .comm-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 9px 12px 9px 14px;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      border-bottom: 1px solid rgba(92, 225, 255, 0.16);
+    }
+    .comm-bar > span:first-child .comm-dot { color: #ff5c6c; animation: commBlink 1.4s steps(2, start) infinite; }
+    .comm-bar-right { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); }
+    #comm #comm-close { padding: 2px 4px; color: var(--muted); font-size: 12px; }
+    #comm #comm-close:hover, #comm #comm-close:focus-visible { color: var(--text); }
+    .comm-view {
+      position: relative;
+      height: min(56vh, 540px);
+      aspect-ratio: 832 / 1088;
+      isolation: isolate;
+      background: radial-gradient(ellipse at 50% 60%, rgba(8, 26, 44, 0.9), rgba(2, 5, 10, 0.96) 70%);
+      overflow: hidden;
+    }
+    #comm-video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      /* the clip is light on black: screen drops the black and keeps the glow */
+      mix-blend-mode: screen;
+    }
+    .comm-pedestal {
+      position: absolute;
+      left: 31.01%;
+      top: 86.31%;
+      width: 38.10%;
+      height: auto;
+      pointer-events: none;
+    }
+    /* scanlines over the whole view */
+    .comm-view::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(92, 225, 255, 0.04) 0 1px, transparent 1px 3px);
+      pointer-events: none;
+    }
+    .comm-caption {
+      margin: 11px 14px 0;
+      max-width: calc(min(56vh, 540px) * 832 / 1088 - 28px);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(234, 246, 255, 0.82);
+    }
+    @keyframes commCallIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes commBlink { to { visibility: hidden; } }
+    @keyframes commOpen {
+      0% { transform: scale(0.5, 0.006); opacity: 0; filter: brightness(3); }
+      35% { transform: scale(1, 0.006); opacity: 1; filter: brightness(3); }
+      100% { transform: none; opacity: 1; filter: none; }
+    }
+    @keyframes commShut {
+      0% { transform: none; opacity: 1; filter: none; }
+      55% { transform: scale(1, 0.006); opacity: 1; filter: brightness(3); }
+      100% { transform: scale(0.3, 0.006); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .comm-call, #comm[data-state="live"] .comm-screen, #comm[data-state="closing"] .comm-screen,
+      .comm-dot { animation: none !important; }
+      #comm[data-state="closing"] .comm-screen { opacity: 0; transition: opacity 0.4s; }
+    }
+    @media (max-width: 980px) {
+      #comm {
+        right: auto; left: 50%; top: auto;
+        bottom: 92px;
+        transform: translateX(-50%);
+        align-items: center;
+      }
+      .comm-view { height: min(50vh, 440px); }
+      .comm-caption { max-width: calc(min(50vh, 440px) * 832 / 1088 - 28px); }
+    }
+
+    /* ---- easter eggs: counter, found card, last transmission ---- */
+    #egg-counter {
+      position: fixed;
+      top: 92px; right: 36px;
+      z-index: 6;
+      appearance: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 11px;
+      font: 10px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+      letter-spacing: 0.18em;
+      color: rgba(138, 180, 204, 0.85);
+      background: rgba(4, 14, 26, 0.5);
+      border: 1px solid rgba(92, 225, 255, 0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: default;
+      transition: opacity 0.6s ease, color 0.3s, border-color 0.3s;
+    }
+    #egg-counter b { font-weight: 600; color: var(--cyan); letter-spacing: 0.12em; }
+    #egg-counter .egg-glyph { width: 7px; height: 9px; border: 1px solid currentColor; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+    #egg-counter.complete { color: var(--amber); border-color: rgba(255, 179, 92, 0.6); cursor: pointer; }
+    #egg-counter.complete b { color: var(--amber); }
+    #egg-counter.bump { animation: eggBump 0.9s ease; }
+    body.studio-active #egg-counter { top: 84px; }
+    body.intro #egg-counter, body.farewell #egg-counter { opacity: 0; pointer-events: none; }
+    @keyframes eggBump {
+      0% { box-shadow: 0 0 0 rgba(255, 179, 92, 0); }
+      25% { box-shadow: 0 0 22px rgba(255, 179, 92, 0.55); color: var(--amber); border-color: var(--amber); }
+      100% { box-shadow: 0 0 0 rgba(255, 179, 92, 0); }
+    }
+
+    #egg-card {
+      position: fixed;
+      right: clamp(24px, 5vw, 80px); bottom: 96px;
+      z-index: 9;
+      width: min(400px, calc(100vw - 32px));
+      padding: 14px 18px 16px;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      color: var(--amber);
+      background: linear-gradient(145deg, rgba(30, 20, 8, 0.82), rgba(12, 9, 4, 0.74));
+      border: 1px solid rgba(255, 179, 92, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 0 46px rgba(255, 150, 60, 0.18), inset 0 0 26px rgba(255, 179, 92, 0.06);
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #egg-card.open { opacity: 1; transform: none; pointer-events: auto; }
+    .egg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 10px; letter-spacing: 0.2em; }
+    #egg-card-close, #egg-final-close {
+      appearance: none; background: none; border: 0; cursor: pointer;
+      font: 12px ui-monospace, "Cascadia Code", Consolas, monospace;
+      color: var(--muted); padding: 2px 4px;
+    }
+    #egg-card-close:hover, #egg-final-close:hover, #egg-card-close:focus-visible, #egg-final-close:focus-visible { color: var(--text); }
+    #egg-card-tag { margin-top: 10px; font-size: 10px; letter-spacing: 0.24em; color: rgba(255, 179, 92, 0.7); }
+    #egg-card-title { margin: 3px 0 8px; font: 600 18px/1.25 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; color: #fff1de; }
+    #egg-card-text { margin: 0; font: 13px/1.55 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; color: rgba(255, 241, 222, 0.84); }
+
+    #egg-final {
+      position: fixed; inset: 0;
+      z-index: 12;
+      display: grid; place-items: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at 50% 50%, rgba(2, 10, 20, 0.55), rgba(0, 4, 10, 0.86));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    #egg-final.open { opacity: 1; pointer-events: auto; }
+    .egg-final-box {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto min(360px, 42vw);
+      align-items: center;
+      gap: 8px 28px;
+      max-width: 820px;
+      padding: 0 30px 0 10px;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      color: var(--cyan);
+      background: linear-gradient(145deg, rgba(6, 20, 36, 0.9), rgba(3, 11, 22, 0.84));
+      border: 1px solid rgba(92, 225, 255, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 0 60px rgba(40, 165, 225, 0.2), inset 0 0 30px rgba(92, 225, 255, 0.06);
+      transform: scale(0.96);
+      transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #egg-final.open .egg-final-box { transform: none; }
+    .egg-final-bar {
+      grid-column: 1 / -1;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      margin: 0 -30px 0 -10px;
+      padding: 9px 12px 9px 14px;
+      font-size: 10px; letter-spacing: 0.2em;
+      border-bottom: 1px solid rgba(92, 225, 255, 0.16);
+    }
+    .egg-final-bar .comm-dot { color: var(--amber); }
+    #egg-final-img {
+      display: block;
+      width: auto;
+      height: min(62vh, 520px);
+      aspect-ratio: 600 / 800;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(92, 225, 255, 0.25));
+    }
+    #egg-final-text { padding: 18px 0 22px; font: 15px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; color: rgba(234, 246, 255, 0.88); }
+    #egg-final-text p { margin: 0 0 12px; }
+    #egg-final-text p:first-child { font-size: 20px; font-weight: 600; color: #fff; }
+    #egg-final-text .egg-sign { margin-top: 18px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px; letter-spacing: 0.24em; color: var(--cyan); }
+    @media (prefers-reduced-motion: reduce) {
+      #egg-counter.bump { animation: none; }
+      #egg-card, .egg-final-box { transition: opacity 0.3s; transform: none; }
+    }
+    @media (max-width: 980px) {
+      #egg-card { right: auto; left: 50%; transform: translate(-50%, 18px); }
+      #egg-card.open { transform: translate(-50%, 0); }
+    }
+    @media (max-width: 760px) {
+      .egg-final-box { grid-template-columns: 1fr; justify-items: center; padding: 0 18px; max-height: calc(100vh - 32px); overflow: auto; }
+      .egg-final-bar { margin: 0 -18px; align-self: stretch; }
+      #egg-final-img { height: min(38vh, 320px); }
+      #egg-final-text { padding: 0 0 18px; font-size: 14px; }
+      #egg-final-text p:first-child { font-size: 18px; }
+    }
+    @media (max-width: 640px) {
+      #egg-counter { top: 14px; right: 14px; }
+      body.studio-active #egg-counter { top: 64px; }
+      #egg-card { bottom: 84px; }
+    }
   </style>
 </head>
 <body class="intro">
@@ -1151,6 +1451,55 @@
   <div id="fw-note" aria-hidden="true">
     <h2>REFRESH IF YOU WANT TO STAY ON THE PAGE</h2>
   </div>
+
+  <section id="comm" aria-label="Incoming transmission" aria-hidden="true">
+    <div class="comm-call">
+      <div class="comm-head"><span class="comm-dot"></span>INCOMING TRANSMISSION</div>
+      <div class="comm-from">R. KAY // HOLO RELAY 01</div>
+      <div class="comm-actions">
+        <button type="button" id="comm-accept">ACCEPT ▸</button>
+        <button type="button" id="comm-decline">IGNORE</button>
+      </div>
+    </div>
+    <div class="comm-screen">
+      <div class="hud-corner tl"></div>
+      <div class="hud-corner tr"></div>
+      <div class="hud-corner bl"></div>
+      <div class="hud-corner br"></div>
+      <div class="comm-bar">
+        <span><span class="comm-dot"></span>CH 01 // R. KAY</span>
+        <span class="comm-bar-right">
+          <span id="comm-status">LIVE</span>
+          <button type="button" id="comm-close" aria-label="Close transmission">✕</button>
+        </span>
+      </div>
+      <div class="comm-view">
+        <video id="comm-video" src="./studio/welcome/hologram.mp4" playsinline preload="none" aria-describedby="comm-caption"></video>
+        <img class="comm-pedestal" src="./studio/welcome/hologram-pedestal.png" alt="" width="317" height="120">
+      </div>
+      <p class="comm-caption" id="comm-caption">“Hey there, I’m Reat, a software engineer who never quite stopped playing with things.”</p>
+    </div>
+  </section>
+
+  <button type="button" id="egg-counter" aria-live="polite"><span class="egg-glyph" aria-hidden="true"></span>EASTER EGGS <b id="egg-count">0/5</b></button>
+
+  <aside id="egg-card" aria-hidden="true" aria-live="polite">
+    <div class="egg-card-top"><span id="egg-card-code">ARTIFACT RECOVERED</span><button type="button" id="egg-card-close" aria-label="Close">✕</button></div>
+    <div id="egg-card-tag"></div>
+    <h3 id="egg-card-title"></h3>
+    <p id="egg-card-text"></p>
+  </aside>
+
+  <section id="egg-final" aria-hidden="true" aria-label="A message for whoever found everything">
+    <div class="egg-final-box">
+      <div class="egg-final-bar">
+        <span><span class="comm-dot"></span>PRIORITY TRANSMISSION // R. KAY</span>
+        <button type="button" id="egg-final-close" aria-label="Close message">✕</button>
+      </div>
+      <img id="egg-final-img" data-src="./studio/welcome/hologram-still.webp" alt="Reat as a hologram on a projector pad" width="600" height="800">
+      <div id="egg-final-text"></div>
+    </div>
+  </section>
 
   <div class="hud-frame">
     <div class="hud-corner tl"></div>
