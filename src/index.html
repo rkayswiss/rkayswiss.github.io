@@ -534,107 +534,6 @@
     .tool-label.visible { opacity: 1; }
     .tool-label small { display: block; color: #b9a988; font-size: 10px; letter-spacing: 0.04em; margin-top: 2px; }
 
-    /* In-page holographic player for the music pieces (MOD 01, MOD 02) */
-    #player {
-      position: fixed;
-      left: calc(clamp(24px, 5vw, 72px) + min(520px, 90vw) + 40px);
-      right: clamp(24px, 4vw, 64px);
-      top: 50%;
-      z-index: 5;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-46%) scale(0.96);
-      transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    #player.open {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(-50%) scale(1);
-      transition-delay: 0.9s;
-    }
-    .player-credit {
-      font-size: clamp(26px, 2.9vw, 44px);
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      line-height: 1.1;
-      color: #f4fbff;
-      text-shadow: 0 0 26px rgba(92, 225, 255, 0.30), 0 2px 18px rgba(0, 0, 0, 0.6);
-      margin-bottom: 0;
-    }
-    .player-about {
-      max-width: 72ch;
-      margin: 0 0 6px;
-      font-size: clamp(13px, 1.05vw, 15px);
-      line-height: 1.6;
-      color: #c9dbe8;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
-    }
-    .player-about strong { color: #f4fbff; font-weight: 600; }
-    .player-credit .studio {
-      color: var(--amber);
-      text-shadow: 0 0 26px rgba(255, 179, 92, 0.35), 0 2px 18px rgba(0, 0, 0, 0.6);
-    }
-    .player-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-      font-size: 10px;
-      letter-spacing: 0.18em;
-      color: var(--cyan);
-    }
-    .player-bar .player-title { color: #e8f6ff; }
-    .player-actions { display: flex; gap: 8px; }
-    .player-actions a, .player-actions button {
-      appearance: none;
-      padding: 5px 10px;
-      border: 1px solid rgba(92, 225, 255, 0.35);
-      background: rgba(4, 14, 26, 0.6);
-      color: var(--cyan);
-      font: inherit;
-      letter-spacing: 0.16em;
-      text-decoration: none;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s, color 0.2s;
-    }
-    .player-actions a:hover, .player-actions button:hover {
-      border-color: var(--cyan);
-      background: rgba(14, 48, 76, 0.7);
-      color: #fff;
-    }
-    .player-screen {
-      position: relative;
-      width: 100%;
-      max-height: 72vh;
-      aspect-ratio: 21 / 9;
-      border: 1px solid rgba(92, 225, 255, 0.38);
-      background: #03060c;
-      box-shadow: 0 0 60px rgba(40, 165, 225, 0.18), 0 30px 90px rgba(0, 0, 0, 0.7);
-    }
-    .player-screen::before, .player-screen::after {
-      content: "";
-      position: absolute;
-      width: 18px; height: 18px;
-      border: 2px solid var(--cyan);
-      pointer-events: none;
-      z-index: 2;
-    }
-    .player-screen::before { left: -7px; top: -7px; border-right: 0; border-bottom: 0; }
-    .player-screen::after { right: -7px; bottom: -7px; border-left: 0; border-top: 0; }
-    .player-screen iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-    @media (max-width: 980px) {
-      #player { display: none; }
-    }
-
     /* Planet orbit: the camera parks beside one planet, its story opens on the right */
     #holo-panel, #planet-labels { transition: opacity 0.6s ease; }
     body.orbit-active #holo-panel { opacity: 0; pointer-events: none; }
@@ -777,7 +676,7 @@
       position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0;
       background: radial-gradient(circle at 50% 50%, #fff6ea 0%, #ffe2bd 40%, #ffb978 100%);
     }
-    body.studio-active .stage, body.studio-active #planet-labels, body.studio-active #player,
+    body.studio-active .stage, body.studio-active #planet-labels,
     body.studio-active #planet-window, body.studio-active .tool-label {
       opacity: 0 !important;
       pointer-events: none !important;
@@ -1021,9 +920,170 @@
       .studio-toast { white-space: normal; width: 86vw; text-align: center; bottom: 210px; }
     }
 
+    /* Lift and decks: the deck picker, the Media Bay screen and the deck panels */
+    body.studio-away #studio-undock, body.studio-lift #studio-undock { visibility: hidden; }
+    .studio-door.lift-btn { border-color: rgba(255, 196, 90, 0.6); }
+    .studio-door.lift-btn .sd-meta { color: #ffd27a; }
+    .deck-lift {
+      position: fixed; right: clamp(24px, 4vw, 64px); top: 50%; z-index: 6;
+      width: min(360px, 40vw);
+      background: linear-gradient(145deg, rgba(24, 14, 6, 0.78), rgba(8, 6, 4, 0.66));
+      border: 1px solid rgba(255, 170, 90, 0.36);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 0 52px rgba(255, 140, 40, 0.14), 0 30px 90px rgba(0, 0, 0, 0.6);
+      opacity: 0; pointer-events: none;
+      transform: translate(30px, -50%);
+      transition: opacity 0.45s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .deck-lift.open { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+    .dlf-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px 10px 14px; border-bottom: 1px solid rgba(255, 170, 90, 0.18);
+      font-family: ui-monospace, Consolas, monospace; font-size: 10px; letter-spacing: 0.2em; color: rgba(255, 190, 130, 0.85);
+    }
+    .dlf-dot { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #ffb35c; box-shadow: 0 0 8px #ffb35c; vertical-align: 1px; }
+    .dlf-back {
+      appearance: none; padding: 5px 9px; border: 1px solid rgba(255, 170, 90, 0.4); background: rgba(26, 14, 6, 0.6);
+      color: var(--amber); font: inherit; letter-spacing: 0.14em; cursor: pointer;
+    }
+    .dlf-back:hover, .dlf-back:focus-visible { border-color: var(--amber); background: rgba(70, 36, 12, 0.75); color: #fff; outline: none; }
+    .dlf-list { display: flex; flex-direction: column; padding: 8px; gap: 6px; }
+    .dlf-stop {
+      appearance: none; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px;
+      padding: 11px 12px; border: 1px solid rgba(255, 170, 90, 0.26); background: rgba(255, 150, 50, 0.04);
+      color: #fff3e6; font: inherit; text-align: left; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .dlf-stop:hover, .dlf-stop:focus-visible { outline: none; border-color: #ffb35c; background: rgba(255, 150, 50, 0.16); box-shadow: 0 0 22px rgba(255, 150, 50, 0.22); }
+    .dlf-num { font-family: ui-monospace, Consolas, monospace; font-size: 18px; color: #ffb35c; }
+    .dlf-name { font-size: 15px; font-weight: 600; }
+    .dlf-meta { font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: 0.18em; color: rgba(255, 190, 130, 0.7); }
+    .dlf-stop.building .dlf-meta { color: #e8b82a; }
+    .dlf-stop[aria-current] { cursor: default; border-color: rgba(92, 225, 255, 0.55); background: rgba(92, 225, 255, 0.08); box-shadow: none; }
+    .dlf-stop[aria-current] .dlf-meta { color: var(--cyan); }
+
+    .deck-screen {
+      position: fixed; left: 0; top: 0; z-index: 4; width: 0; height: 0;
+      background: #03060c;
+      box-shadow: 0 0 70px rgba(80, 190, 255, 0.22);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+    }
+    .deck-screen.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.9s ease 0.15s, visibility 0s; }
+    .deck-screen iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .deck-screen::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(120, 210, 255, 0.035) 0 1px, transparent 1px 3px);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45);
+    }
+    .deck-media {
+      position: fixed; left: 0; top: 0; z-index: 5;
+      display: flex; flex-direction: column; gap: 8px;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+    }
+    .deck-media.open.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.7s ease 0.3s, visibility 0s; }
+    .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .dm-tabs, .dm-actions { display: flex; gap: 6px; }
+    .dm-tab, .dm-btn {
+      appearance: none; padding: 7px 12px;
+      border: 1px solid rgba(92, 225, 255, 0.35); background: rgba(4, 14, 26, 0.7);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: var(--cyan); font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 10.5px; letter-spacing: 0.16em;
+      text-transform: uppercase; text-decoration: none; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .dm-tab:hover, .dm-btn:hover, .dm-tab:focus-visible, .dm-btn:focus-visible { outline: none; border-color: var(--cyan); background: rgba(14, 48, 76, 0.8); color: #fff; }
+    .dm-tab[aria-selected="true"] { color: #04111c; background: var(--cyan); border-color: var(--cyan); }
+    .dm-lift { color: var(--amber); border-color: rgba(255, 170, 90, 0.45); background: rgba(26, 14, 6, 0.7); }
+    .dm-lift:hover, .dm-lift:focus-visible { border-color: var(--amber); background: rgba(70, 36, 12, 0.8); }
+    .dm-credit { margin: 0; max-width: 92ch; font-size: 12.5px; line-height: 1.55; color: #b9cfdd; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+    .dm-credit b { color: #eaf6ff; font-weight: 600; }
+
+    .deck-panel {
+      --accent: #ff5cd2;
+      position: fixed; right: clamp(24px, 4vw, 64px); top: 50%; z-index: 6;
+      width: min(420px, 40vw);
+      background: linear-gradient(145deg, rgba(26, 8, 28, 0.78), rgba(8, 4, 12, 0.66));
+      border: 1px solid rgba(255, 92, 210, 0.34);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 0 60px rgba(255, 60, 200, 0.14), 0 30px 90px rgba(0, 0, 0, 0.6);
+      opacity: 0; pointer-events: none;
+      transform: translate(30px, -50%);
+      transition: opacity 0.5s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .deck-panel.open { opacity: 1; pointer-events: auto; transform: translate(0, -50%); transition-delay: 0.2s; }
+    .deck-panel::before, .deck-panel::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--accent); pointer-events: none; }
+    .deck-panel::before { left: -7px; top: -7px; border-right: 0; border-bottom: 0; }
+    .deck-panel::after { right: -7px; bottom: -7px; border-left: 0; border-top: 0; }
+    .dp-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: ui-monospace, Consolas, monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--accent);
+    }
+    .dp-lift {
+      appearance: none; padding: 5px 10px; border: 1px solid rgba(255, 170, 90, 0.45); background: rgba(26, 14, 6, 0.6);
+      color: var(--amber); font: inherit; letter-spacing: 0.14em; cursor: pointer;
+    }
+    .dp-lift:hover, .dp-lift:focus-visible { border-color: var(--amber); background: rgba(70, 36, 12, 0.75); color: #fff; outline: none; }
+    .dp-body { padding: 18px 20px 20px; }
+    .dp-title { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); color: #fff0fb; }
+    .dp-text { margin: 0 0 16px; font-size: 14.5px; line-height: 1.65; color: #e2cfe0; }
+    .dp-embed { min-height: 352px; border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.35); }
+    .dp-embed iframe { display: block; width: 100%; height: 352px; border: 0; }
+    .dp-link {
+      display: inline-block; margin-top: 12px; padding: 6px 11px;
+      border: 1px solid rgba(255, 92, 210, 0.45); color: var(--accent); text-decoration: none;
+      font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; letter-spacing: 0.16em;
+    }
+    .dp-link:hover, .dp-link:focus-visible { border-color: var(--accent); color: #fff; outline: none; background: rgba(255, 92, 210, 0.12); }
+    .deck-site {
+      --accent: #e8b82a;
+      width: min(380px, 36vw);
+      background: linear-gradient(145deg, rgba(28, 22, 6, 0.8), rgba(10, 8, 4, 0.68));
+      border-color: rgba(232, 184, 42, 0.4);
+      box-shadow: 0 0 50px rgba(232, 184, 42, 0.12), 0 30px 90px rgba(0, 0, 0, 0.6);
+    }
+    .deck-site .dp-title { color: #fff4d6; }
+    .deck-site .dp-text { color: #e4d8bc; margin: 0; }
+    .ds-tag {
+      display: inline-block; margin-bottom: 12px; padding: 4px 10px;
+      background: #e8b82a; border-left: 10px solid #141414; box-shadow: inset 4px 0 0 #e8b82a;
+      color: #141414; font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+    }
+    @media (max-width: 980px) {
+      .deck-lift, .deck-panel {
+        left: 16px; right: 16px; top: auto; bottom: 16px; width: auto;
+        max-height: 64vh; overflow-y: auto;
+        transform: translateY(30px);
+      }
+      .deck-lift.open, .deck-panel.open { transform: none; }
+      .dlf-stop { padding: 9px 10px; }
+      .dp-body { padding: 14px 16px 16px; }
+      .dp-embed, .dp-embed iframe { min-height: 152px; height: 152px; }
+      .dm-credit { display: none; }
+    }
+    @media (max-width: 640px) {
+      .deck-lift, .deck-panel { left: 10px; right: 10px; bottom: 10px; }
+      .dp-text { font-size: 13.5px; margin-bottom: 12px; }
+    }
+
+    /* Big screens: the info windows grow with the resolution instead of staying phone sized */
+    .dm-tab, .dm-btn { font-size: clamp(10.5px, 0.62vw, 15px); }
+    .dm-credit { font-size: clamp(12.5px, 0.78vw, 18px); }
+    @media (min-width: 1700px) {
+      .deck-lift, .deck-panel, .studio-room, .studio-hud { zoom: 1.2; }
+    }
+    @media (min-width: 2200px) {
+      .deck-lift, .deck-panel, .studio-room, .studio-hud { zoom: 1.45; }
+    }
+    @media (min-width: 2900px) {
+      .deck-lift, .deck-panel, .studio-room, .studio-hud { zoom: 1.8; }
+    }
+
     /* Farewell: UI powers down, the frame becomes cinema */
     body.farewell .stage, body.farewell .hud-frame, body.farewell .hud-top-right, body.farewell .social-dock,
-    body.farewell #player, body.farewell #planet-window, body.farewell #planet-labels, body.farewell .tool-label {
+    body.farewell #planet-window, body.farewell #planet-labels, body.farewell .tool-label {
       opacity: 0 !important;
       pointer-events: none !important;
     }
@@ -1412,25 +1472,6 @@
 
   <div class="tool-label" id="tool-label" aria-hidden="true"></div>
 
-  <section id="player" aria-label="Music player" aria-hidden="true">
-    <h2 class="player-credit">Made with <span class="studio">Reat's Music Studio</span></h2>
-    <p class="player-about">
-      The music was composed in <strong>Reat's Music Studio</strong>, my own generative AI music studio.
-      The visuals were made by <strong id="player-model">Gemini Hydrogen</strong>, working from the audio alone: it transcribed the lyrics,
-      analyzed the music and built the entire animation on its own. What you see is not a video but a scene
-      rendered in real time with <strong>Three.js</strong>.
-    </p>
-    <div class="player-bar">
-      <span><span id="player-mod">MOD 01</span> // AUDIO-VISUAL &nbsp;<span class="player-title" id="player-title">A LITTLE WEIGHT</span></span>
-      <span class="player-actions">
-        <a id="player-open" href="./a-little-weight/" target="_blank" rel="noopener">OPEN FULL ↗</a>
-        <button type="button" id="btn-player-close">✕ CLOSE</button>
-      </span>
-    </div>
-    <div class="player-screen">
-      <iframe id="player-frame" title="Music visual" allow="autoplay; fullscreen" allowfullscreen></iframe>
-    </div>
-  </section>
 
   <section id="planet-window" aria-label="Planet details" aria-hidden="true">
     <div class="pw-bar">
@@ -1567,33 +1608,17 @@
             <span class="link-meta">SOLAR VIEW →</span>
           </button>
 
-          <a class="holo-link" id="link-alw" href="./a-little-weight/">
-            <div class="link-left">
-              <span class="link-idx">MOD 01 // AUDIO-VISUAL</span>
-              <span class="link-title">A Little Weight (Music)</span>
-            </div>
-            <span class="link-meta">LAUNCH →</span>
-          </a>
-
-          <a class="holo-link" id="link-tm" href="./twenty-minutes/">
-            <div class="link-left">
-              <span class="link-idx">MOD 02 // AUDIO-VISUAL</span>
-              <span class="link-title">Twenty Minutes (Music)</span>
-            </div>
-            <span class="link-meta">LAUNCH →</span>
-          </a>
-
           <button class="holo-link" id="btn-studio" type="button" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">
             <div class="link-left">
-              <span class="link-idx">MOD 03 // GENERATIVE LAB</span>
-              <span class="link-title">Reat's Video Studio</span>
+              <span class="link-idx">MOD 01 // HANGAR 03</span>
+              <span class="link-title">Projects &amp; Showcases</span>
             </div>
             <span class="link-meta amber">DOCK &rarr;</span>
           </button>
 
           <a class="holo-link" id="gateway-link" href="https://github.com/trontronicent/trontronicent/blob/main/contact.md" target="_blank" rel="noopener">
             <div class="link-left">
-              <span class="link-idx">MOD 04 // UPLINK</span>
+              <span class="link-idx">MOD 02 // UPLINK</span>
               <span class="link-title">The Gateway</span>
             </div>
             <span class="link-meta amber" id="gateway-status">RESOLVING</span>
@@ -1601,7 +1626,7 @@
 
           <button class="holo-link" id="btn-farewell" type="button" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">
             <div class="link-left">
-              <span class="link-idx">MOD 05 // SIGN OFF</span>
+              <span class="link-idx">MOD 03 // SIGN OFF</span>
               <span class="link-title">Farewell</span>
             </div>
             <span class="link-meta">ENGAGE &rarr;</span>

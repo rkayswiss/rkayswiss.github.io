@@ -67,11 +67,6 @@ for (let i = 0; i < 4; i++) {
 }
 
 await page.evaluate(() => window.__setSolar(false, 0));
-await page.evaluate(() => window.__setPlayer(true, true));
-await page.waitForTimeout(6000);
-await page.evaluate(() => window.__seek(20));
-await page.screenshot({ path: path.join(outDir, 'shot_player.png'), timeout: 60000 });
-console.log('Captured shot_player.png');
 
 await browser.close();
 server.close();

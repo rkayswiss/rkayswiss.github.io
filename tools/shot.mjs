@@ -35,9 +35,7 @@ if (hide === '1') {
   await page.addStyleTag({ content: '#holo-panel,.hud-frame,.bottom-dock,#planet-labels,header,footer{opacity:0!important}' });
 }
 for (const w of when.split(',')) {
-  if (w === 'player:tm') { await page.evaluate(() => window.__setPlayer(true, true, 'tm')); await page.waitForTimeout(8000); await page.evaluate(() => window.__seek(20)); }
-  else if (w === 'player') { await page.evaluate(() => window.__setPlayer(true, true)); await page.waitForTimeout(6000); await page.evaluate(() => window.__seek(20)); }
-  else if (w.startsWith('hangar:')) { const a = w.slice(7); await page.evaluate((x) => window.__setHangar(x), a); await page.waitForTimeout(2500); await page.evaluate((x) => window.__setHangar(x), a); }
+  if (w.startsWith('hangar:')) { const a = w.slice(7); await page.evaluate((x) => window.__setHangar(x), a); await page.waitForTimeout(2500); await page.evaluate((x) => window.__setHangar(x), a); }
   else if (w.startsWith('intro:')) await page.evaluate((p) => window.__introAt(p), Number(w.slice(6)));
   else if (w.startsWith('orbit:')) { await page.evaluate((i) => window.__setOrbit(i), Number(w.slice(6))); await page.waitForTimeout(2400); }
   else if (w.startsWith('solar:')) await page.evaluate((i) => window.__setSolar(true, i), Number(w.slice(6)));

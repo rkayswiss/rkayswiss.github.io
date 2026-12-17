@@ -11,6 +11,8 @@ import { createAmbience } from './ambience.js';
 import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from './farewell.js';
 import { createHangar, DOORS } from './hangar.js';
 import { createStudioUI } from './studio-ui.js';
+import { createDecks, DECKS, deckLevel } from './decks.js';
+import { createDeckUI } from './deck-ui.js';
 import { createComm } from './comm.js';
 import { createEggHunt, BUILDERS } from './eggs.js';
 
@@ -265,7 +267,6 @@ function setToolList(list) {
 }
 
 function setSolarMode(on) {
-  if (on && isPlayerMode) setPlayerMode(false);
   if (!on && isOrbit) setOrbit(false);
   isSolarMode = on;
   holoPanel.classList.toggle('solar-active', on);
@@ -273,38 +274,20 @@ function setSolarMode(on) {
   planetLabelsEl.classList.toggle('visible', on);
 }
 
-// In-page player for MOD 01: the camera dives toward the home planet while the
-// piece plays on a holographic screen beside the menu
-const playerEl = document.getElementById('player');
-const playerFrame = document.getElementById('player-frame');
-const playerTitle = document.getElementById('player-title');
-const playerMod = document.getElementById('player-mod');
-const playerOpen = document.getElementById('player-open');
-const playerModel = document.getElementById('player-model');
-// The music pieces that play in the in-page player
-const PIECES = {
-  alw: { src: './a-little-weight/', title: 'A LITTLE WEIGHT', mod: 'MOD 01', model: 'Gemini Hydrogen', link: document.getElementById('link-alw') },
-  tm: { src: './twenty-minutes/', title: 'TWENTY MINUTES', mod: 'MOD 02', model: 'Claude Opus 5.5', link: document.getElementById('link-tm') },
-};
-let currentPiece = 'alw';
-let isPlayerMode = false;
-let playerBlend = 0;
-let playerUnloadTimer = 0;
-
 // ---- Ambient sound (off by default, browsers need a click anyway) ----
 const ambience = createAmbience();
 // Welcome hologram: offered once the opening flight is over
 const comm = createComm({
-  canShow: () => studio.stage === 'off' && !fw.running && !isPlayerMode,
-  onAudio: (on) => ambience.setDucked(on || isPlayerMode),
+  canShow: () => studio.stage === 'off' && !fw.running,
+  onAudio: (on) => ambience.setDucked(on),
 });
 
 // ---- Easter eggs: five small homages hidden around the station ----
 const eggs = createEggHunt({
   onFinalOpen: () => { comm.dismiss(); ambience.setDucked(true); },
-  onFinalClose: () => ambience.setDucked(isPlayerMode),
+  onFinalClose: () => ambience.setDucked(false),
 });
-const inOrbitView = () => studio.stage === 'off' && !isSolarMode && solarBlend < 0.05 && !fw.running && !isPlayerMode && introP >= 1;
+const inOrbitView = () => studio.stage === 'off' && !isSolarMode && solarBlend < 0.05 && !fw.running && introP >= 1;
 const inSolarMap = () => studio.stage === 'off' && isSolarMode && solarBlend > 0.9 && !fw.running;
 // a servo skull drifting in front of the station
 const eggSkull = BUILDERS.skull();
@@ -332,7 +315,7 @@ function placeHangarEggs(h) {
   eggFalcon.position.set(8.3, 0.52, 1.2);
   eggFalcon.rotation.y = 0.45;
   h.scene.add(eggFalcon);
-  eggs.add('falcon', eggFalcon, { hitRadius: 1.3, active: () => studio.stage === 'inside' && h.stage === 'hangar', camera: () => h.camera });
+  eggs.add('falcon', eggFalcon, { hitRadius: 1.3, active: () => studio.stage === 'inside' && studio.where === 'hangar' && h.stage === 'hangar', camera: () => h.camera });
   // the One Ring on a chain, hanging from the corner of the dev log terminal
   eggRing = BUILDERS.ring();
   eggRing.position.set(DOORS[1].x + 1.5, 3.12, -16 - 10.1);
@@ -342,13 +325,13 @@ function placeHangarEggs(h) {
   chain.position.z = 0.15 + 0.18;
   eggRing.add(chain);
   h.scene.add(eggRing);
-  eggs.add('ring', eggRing, { hitRadius: 0.4, active: () => studio.stage === 'inside' && h.stage === 'room' && h.room === 1, camera: () => h.camera });
+  eggs.add('ring', eggRing, { hitRadius: 0.4, active: () => studio.stage === 'inside' && studio.where === 'hangar' && h.stage === 'room' && h.room === 1, camera: () => h.camera });
 }
 function updateEggs(t, dt, eb) {
   eggs.update(dt);
   const drift = reducedMotion ? 0 : 1;
   if (!eggs.isFound('skull')) {
-    eggSkull.visible = eb < 0.25 && !fw.running && playerBlend < 0.3;
+    eggSkull.visible = eb < 0.25 && !fw.running;
     eggSkull.position.set(3.95 + Math.sin(t * 0.13) * 0.35 * drift, 1.05 + Math.sin(t * 0.41) * 0.12 * drift, -1.5 + Math.cos(t * 0.11) * 0.4 * drift);
     eggSkull.rotation.set(Math.sin(t * 0.3) * 0.12 * drift, -0.55 + Math.sin(t * 0.17) * 0.5 * drift, Math.sin(t * 0.23) * 0.08 * drift);
     const lens = eggSkull.userData.lens;
@@ -382,50 +365,8 @@ btnSound.addEventListener('click', (e) => {
   soundLabel.textContent = on ? 'Sound on' : 'Sound off';
 });
 
-// Music energy reported by the embedded player (see a-little-weight/index.html)
-const music = { level: 0, bass: 0, kick: 0, lastMsg: -1e9, pulse: 0, kickEnv: 0 };
-window.addEventListener('message', (e) => {
-  if (e.source !== playerFrame.contentWindow || !e.data || e.data.type !== 'alw-audio') return;
-  music.level = +e.data.level || 0;
-  music.bass = +e.data.bass || 0;
-  music.kick = Math.max(music.kick, +e.data.kick || 0);
-  music.lastMsg = performance.now();
-});
-
-function setPlayerMode(on, key = currentPiece) {
-  const switching = on && isPlayerMode && key !== currentPiece;
-  if (on === isPlayerMode && !switching) return;
-  if (on && isSolarMode) setSolarMode(false);
-  isPlayerMode = on;
-  if (on) comm.dismiss();
-  clearTimeout(playerUnloadTimer);
-  if (on) {
-    const piece = PIECES[key];
-    currentPiece = key;
-    playerTitle.textContent = piece.title;
-    playerMod.textContent = piece.mod;
-    playerOpen.href = piece.src;
-    playerModel.textContent = piece.model;
-    if (playerFrame.getAttribute('src') !== piece.src) playerFrame.setAttribute('src', piece.src);
-  } else {
-    // Unload after the fade so audio and the second WebGL context stop
-    playerUnloadTimer = setTimeout(() => playerFrame.removeAttribute('src'), 700);
-  }
-  playerEl.classList.toggle('open', on);
-  playerEl.setAttribute('aria-hidden', on ? 'false' : 'true');
-  ambience.setDucked(on);
-  for (const [k, piece] of Object.entries(PIECES)) piece.link.classList.toggle('active', on && k === currentPiece);
-}
-
-for (const [key, piece] of Object.entries(PIECES)) {
-  piece.link.addEventListener('click', (e) => {
-    // Narrow screens and modified clicks keep the normal link behaviour
-    if (window.innerWidth <= 980 || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    setPlayerMode(!(isPlayerMode && currentPiece === key), key);
-  });
-}
-document.getElementById('btn-player-close').addEventListener('click', () => setPlayerMode(false));
+// Music energy for the offline reel capture (see window.__frame)
+const music = { kick: 0, pulse: 0, kickEnv: 0 };
 
 btnAbout.addEventListener('click', () => setSolarMode(true));
 btnBack.addEventListener('click', () => setSolarMode(false));
@@ -440,16 +381,22 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key !== 'Escape') return;
   if (studio.stage === 'inside') {
+    if (studio.cutT >= 0) return;
+    if (studio.where === 'deck') {
+      if (decks.stage === 'deck') deckToLift();
+      else if (decks.stage === 'lift') pickDeck(decks.key);
+      return;
+    }
     if (studioUI.lightboxOpen) studioUI.closeLightbox();
     else if (studioUI.holoFocused) studioUI.unfocusHolo();
     else if (hangar.stage === 'room') backToHangar();
+    else if (hangar.stage === 'lift') stepOffLift();
     else if (hangar.stage === 'hangar') undock();
     return;
   }
   if (fw.running) { abortFarewell(); return; }
   if (isOrbit) { setOrbit(false); return; }
   if (isSolarMode) setSolarMode(false);
-  if (isPlayerMode) setPlayerMode(false);
 });
 
 // Subtle zero-G orbital dust motes catching sunlight
@@ -517,7 +464,6 @@ let fwPath = null;
 function startFarewell() {
   if (fw.running || studio.stage !== 'off') return;
   comm.dismiss();
-  if (isPlayerMode) setPlayerMode(false);
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
   // Find where the home world must sit so its station waits at FW_STATION_AT
@@ -555,7 +501,7 @@ document.getElementById('btn-farewell').addEventListener('click', startFarewell)
 
 // ---- Reat's Video Studio: dock with the station and walk through its hangar ----
 // stage: off -> dock (flight into the bay mouth) -> inside (hangar scene) -> undock (flight back out)
-const studio = { stage: 'off', p: 0, flash: 0, leaveT: -1, hover: -1, pendingRoom: null };
+const studio = { stage: 'off', p: 0, flash: 0, leaveT: -1, hover: -1, liftHover: false, pendingRoom: null, where: 'hangar', cutT: -1, cutFn: null };
 const calmMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DOCK_DUR = calmMotion ? 2.2 : 3.6;
 const UNDOCK_DUR = calmMotion ? 2.0 : 3.0;
@@ -572,6 +518,7 @@ function ensureHangar() {
 }
 const studioUI = createStudioUI({
   onDoor: (i) => openDoor(i),
+  onLift: () => openLift(),
   onBack: () => backToHangar(),
   onUndock: () => undock(),
   onGoto: (key) => {
@@ -580,7 +527,7 @@ const studioUI = createStudioUI({
     if (i >= 0) backToHangar(() => openDoor(i));
   },
   // a reel with sound is playing: duck the ambience under it
-  onMedia: (on) => ambience.setDucked(on || isPlayerMode),
+  onMedia: (on) => ambience.setDucked(on),
   holo: {
     step: (i, dir) => hangar.holoStep(i, dir),
     info: (i) => hangar.holoInfo(i),
@@ -599,10 +546,17 @@ function setStudioHash(h) {
 function startDock(instant = false) {
   if (studio.stage !== 'off' || fw.running) return;
   comm.dismiss();
-  if (isPlayerMode) setPlayerMode(false);
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
   ensureHangar();
+  studio.where = 'hangar';
+  studio.cutT = -1;
+  studio.cutFn = null;
+  setAway(false);
+  document.body.classList.remove('studio-lift');
+  deckUI.hideLift();
+  deckUI.closeDeck();
+  studioUI.setLoc('HANGAR 03 // DOCKED');
   introP = 1;
   endIntro();
   // the menu is invisible while docked: keep it from taking clicks and focus
@@ -651,8 +605,102 @@ function backToHangar(then) {
   setStudioHash('studio');
 }
 
+// ---- The lift: from the hangar floor up to the decks, and between them ----
+let decks = null;
+function ensureDecks() {
+  if (decks) return decks;
+  decks = createDecks(renderer);
+  decks.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  return decks;
+}
+const deckUI = createDeckUI({
+  onPick: (key) => pickDeck(key),
+  onStepOff: () => { if (studio.where === 'deck') pickDeck(decks.key); else stepOffLift(); },
+  onToLift: () => deckToLift(),
+  onMedia: (on) => ambience.setDucked(on),
+});
+const deckByKey = (key) => DECKS.find((d) => d.key === key);
+// flash the view white, swap what is behind it, then let it fade
+function cutTo(fn) {
+  studio.cutT = 0;
+  studio.cutFn = fn;
+}
+function setAway(on) {
+  document.body.classList.toggle('studio-away', on);
+}
+
+function openLift() {
+  if (studio.stage !== 'inside' || studio.where !== 'hangar' || !hangar || hangar.stage !== 'hangar') return;
+  studioUI.showDoors(false);
+  document.body.classList.add('studio-lift');
+  studioUI.setLoc('LIFT 03 // PLATFORM');
+  hangar.goLift(() => deckUI.showLift('hangar'));
+  // build the decks now, while the camera walks over
+  const d = ensureDecks();
+  (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => d.prepare());
+}
+function stepOffLift() {
+  if (studio.where !== 'hangar' || hangar.stage !== 'lift') return;
+  deckUI.hideLift();
+  hangar.leaveLift(() => {
+    document.body.classList.remove('studio-lift');
+    studioUI.setLoc('HANGAR 03 // DOCKED');
+    studioUI.showDoors(true);
+  });
+}
+function arriveAt(key, fromAbove, instant = false) {
+  studio.where = 'deck';
+  setAway(true);
+  document.body.classList.remove('studio-lift');
+  const d = deckByKey(key);
+  studioUI.setLoc(d.code);
+  setStudioHash(`studio/${key}`);
+  ensureDecks().arrive(key, fromAbove, () => {
+    deckUI.openDeck(key);
+    // the projector runs hot while a piece is up on the screen
+    if (key === 'media') decks.setLive(true);
+  }, instant);
+}
+function pickDeck(key) {
+  if (studio.stage !== 'inside' || studio.cutT >= 0) return;
+  if (studio.where === 'hangar') {
+    if (hangar.stage !== 'lift' || key === 'hangar') return;
+    deckUI.hideLift();
+    hangar.rise(() => cutTo(() => { hangar.parkLift(); arriveAt(key, false); }));
+    return;
+  }
+  // on a deck, standing on its lift
+  if (decks.stage !== 'lift') return;
+  deckUI.hideLift();
+  const here = decks.key;
+  if (key === here) {
+    decks.backToDeck(() => deckUI.openDeck(here));
+    return;
+  }
+  const up = deckLevel(key) > deckLevel(here);
+  if (key === 'hangar') {
+    decks.depart(false, () => cutTo(() => {
+      decks.leave();
+      studio.where = 'hangar';
+      setAway(false);
+      document.body.classList.add('studio-lift');
+      studioUI.setLoc('LIFT 03 // PLATFORM');
+      setStudioHash('studio');
+      hangar.arriveByLift(() => deckUI.showLift('hangar'));
+    }));
+    return;
+  }
+  decks.depart(up, () => cutTo(() => arriveAt(key, !up)));
+}
+function deckToLift() {
+  if (studio.where !== 'deck' || decks.stage !== 'deck') return;
+  deckUI.closeDeck();
+  decks.setLive(false);
+  decks.toLift(() => deckUI.showLift(decks.key));
+}
+
 function undock() {
-  if (studio.stage !== 'inside' || studio.leaveT >= 0) return;
+  if (studio.stage !== 'inside' || studio.leaveT >= 0 || studio.where !== 'hangar') return;
   studioUI.closeRoom();
   studioUI.showDoors(false);
   studioUI.showHud(false);
@@ -681,6 +729,7 @@ function handleResize() {
   if (!post) post = createSpacePostChain(renderer, w, h);
   else post.resize(w, h);
   if (hangar) hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  if (decks) decks.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
 }
 window.addEventListener('resize', handleResize);
 handleResize();
@@ -703,12 +752,14 @@ window.addEventListener('mousemove', (e) => {
 
   if (studio.stage === 'inside') {
     studio.hover = -1;
-    if (hangar.stage === 'hangar' && e.target === canvas) {
+    studio.liftHover = false;
+    if (studio.where === 'hangar' && hangar.stage === 'hangar' && e.target === canvas) {
       raycaster.setFromCamera(pointerNDC, hangar.camera);
       const hit = raycaster.intersectObjects(hangar.hits, false)[0];
-      if (hit) studio.hover = hit.object.userData.door;
+      if (hit && hit.object.userData.lift) studio.liftHover = true;
+      else if (hit) studio.hover = hit.object.userData.door;
     }
-    document.body.style.cursor = studio.hover >= 0 ? (DOORS[studio.hover].locked ? 'not-allowed' : 'pointer') : '';
+    document.body.style.cursor = studio.liftHover ? 'pointer' : studio.hover >= 0 ? (DOORS[studio.hover].locked ? 'not-allowed' : 'pointer') : '';
     return;
   }
 
@@ -743,11 +794,12 @@ window.addEventListener('click', (e) => {
     if (egg) { eggs.collect(egg); return; }
   }
   if (studio.stage === 'inside') {
-    if (e.target !== canvas || !hangar || hangar.stage !== 'hangar') return;
+    if (e.target !== canvas || !hangar || studio.where !== 'hangar' || hangar.stage !== 'hangar') return;
     pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
     raycaster.setFromCamera(pointerNDC, hangar.camera);
     const hit = raycaster.intersectObjects(hangar.hits, false)[0];
-    if (hit) openDoor(hit.object.userData.door);
+    if (hit && hit.object.userData.lift) openLift();
+    else if (hit) openDoor(hit.object.userData.door);
     return;
   }
   if (!isSolarMode || solarBlend < 0.5) return;
@@ -850,9 +902,6 @@ function fitSolarCamera() {
   solarLookFit.copy(solarLookAt).addScaledVector(dir, -d).addScaledVector(right, fit.sx).addScaledVector(up, fit.sy);
   solarFitSlack = d > 0 || fit.sx !== 0 || fit.sy !== 0 ? 0.25 : 1;
 }
-// Dive toward the home planet for the in-page player
-const playerCamPos = new THREE.Vector3(3.0, -2.5, -4.0);
-const playerLookAt = new THREE.Vector3(17.0, -6.5, -46.0);
 const tmpCamPos = new THREE.Vector3();
 const tmpLookAt = new THREE.Vector3();
 const tmpProj = new THREE.Vector3();
@@ -971,13 +1020,17 @@ function dockFlight(dt) {
   }
 }
 
-// One frame inside the hangar: its own scene through the same post chain
+// One frame inside the hangar or on a deck: their own scenes through the same post chain
 const doorProject = (i, w, h, out) => hangar.doorScreen(i, w, h, out);
 const holoProject = (i, w, h, out) => hangar.holoScreen(i, w, h, out);
+const liftProject = (w, h, out) => hangar.liftScreen(w, h, out);
+const mediaRect = { x: 0, y: 0, w: 0, h: 0, visible: false };
 function studioFrame(t, dt) {
   mx += (targetMx - mx) * 0.06;
   my += (targetMy - my) * 0.06;
-  hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton });
+  const onDeck = studio.where === 'deck';
+  if (onDeck) decks.update(t, dt, { mx, my });
+  else hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton, liftHot: studio.liftHover || studioUI.hoverLift });
   // the flash from the cut fades as the bay opens up; on the way out it builds again
   if (studio.leaveT >= 0) {
     studio.leaveT += dt;
@@ -988,16 +1041,36 @@ function studioFrame(t, dt) {
       studio.stage = 'undock';
       studio.p = 1;
     }
+  } else if (studio.cutT >= 0) {
+    // a lift cut: white out, swap the scene behind the flash, then fade back in
+    studio.cutT += dt;
+    studio.flash = Math.max(studio.flash, smootherstep(studio.cutT / 0.4));
+    if (studio.cutT >= 0.42) {
+      const fn = studio.cutFn;
+      studio.cutT = -1;
+      studio.cutFn = null;
+      if (fn) fn();
+    }
   } else {
     studio.flash = Math.max(0, studio.flash - dt / 0.9);
   }
   dockFlash.style.opacity = studio.flash.toFixed(3);
-  studioUI.placeDoors(doorProject, studio.hover);
+  sensorPill.classList.remove('alert');
+  hudClock.textContent = `SYS.TIME ${new Date().toISOString().slice(11, 19)} UTC`;
+  if (studio.where === 'deck') {
+    // the cut may just have swapped us over: make sure the deck camera has a pose before drawing
+    if (!onDeck) decks.update(t, 0, { mx, my });
+    deckUI.placeMedia(decks.screenRect(window.innerWidth, window.innerHeight, mediaRect));
+    sensorText.textContent = deckByKey(decks.key).code;
+    post.render(decks.scene, decks.camera, t, dt, null);
+    return;
+  }
+  if (onDeck) hangar.update(t, 0, { mx, my, hover: -1, liftHot: false });
+  studioUI.placeDoors(doorProject, studio.hover, liftProject, studio.liftHover);
   studioUI.placeHolo(holoProject);
   const room = hangar.stage === 'room' || hangar.stage === 'toRoom' ? DOORS[hangar.room] : null;
-  sensorPill.classList.remove('alert');
-  sensorText.textContent = room ? `${room.code}` : 'DOCKED // HANGAR 03';
-  hudClock.textContent = `SYS.TIME ${new Date().toISOString().slice(11, 19)} UTC`;
+  const onLift = ['toLift', 'lift', 'rising', 'lowering', 'fromLift'].includes(hangar.stage);
+  sensorText.textContent = room ? `${room.code}` : onLift ? 'LIFT 03 // PLATFORM' : 'DOCKED // HANGAR 03';
   post.render(hangar.scene, hangar.camera, t, dt, null);
 }
 
@@ -1024,13 +1097,10 @@ function updateScene(t, dt) {
   if (!manualSeek) {
     const dir = isSolarMode ? 1 : -1;
     solarBlend = Math.max(0, Math.min(1, solarBlend + (dir * dt) / FLIGHT_DUR));
-    const pdir = isPlayerMode ? 1 : -1;
-    playerBlend = Math.max(0, Math.min(1, playerBlend + (pdir * dt) / (FLIGHT_DUR * 0.85)));
     const odir = isOrbit && solarBlend > 0.6 ? 1 : -1;
     orbitBlend = Math.max(0, Math.min(1, orbitBlend + (odir * dt) / (FLIGHT_DUR * 0.8)));
   }
   const ob = smootherstep(orbitBlend);
-  const pb = smootherstep(playerBlend);
   if (!manualSeek && introP < 1) introP = Math.min(1, introP + (dt * introSpeed) / INTRO_DUR);
   if (introP > 0.72) endIntro();
   const ip = 1 - Math.pow(1 - introP, 3); // ease out: fast arrival, gentle settle
@@ -1052,11 +1122,6 @@ function updateScene(t, dt) {
     quadBezier(tmpIntroB, introLookA, introLookB, tmpLookAt, ip);
     tmpCamPos.copy(tmpIntroA);
     tmpLookAt.copy(tmpIntroB);
-  }
-  if (pb > 0) {
-    tmpCamPos.lerp(playerCamPos, pb);
-    tmpCamPos.y += Math.sin(pb * Math.PI) * 1.2;
-    tmpLookAt.lerp(playerLookAt, pb);
   }
 
   if (orbitBlend > 0) {
@@ -1088,7 +1153,7 @@ function updateScene(t, dt) {
     tmpLookAt.lerp(orbitLook, ob);
   } else orbitPrimed = false;
 
-  camera.fov = 42 + eb * 6 - ob * 8 + midBell * 3.5 - pb * 4 + Math.sin(pb * Math.PI) * 2.5 + (1 - ip) * 10;
+  camera.fov = 42 + eb * 6 - ob * 8 + midBell * 3.5 + (1 - ip) * 10;
   camera.updateProjectionMatrix();
 
   // Weightless zero-G orbital camera drift + parallax
@@ -1097,7 +1162,7 @@ function updateScene(t, dt) {
     tmpCamPos.y + Math.cos(t * 0.11) * 0.35 * (1 - ob * 0.6) - my * (0.45 + eb * 0.4) * (1 - ob * 0.55),
     tmpCamPos.z
   );
-  const bank = (isSolarMode ? -1 : 1) * midBell * 0.075 + Math.sin(pb * Math.PI) * 0.05 + (reducedMotion ? 0 : (1 - ip) * (1 - ip) * 0.22);
+  const bank = (isSolarMode ? -1 : 1) * midBell * 0.075 + (reducedMotion ? 0 : (1 - ip) * (1 - ip) * 0.22);
   camera.up.set(Math.sin(bank), Math.cos(bank), 0);
   liveLook.set(
     tmpLookAt.x + focusShiftX + mx * 0.5,
@@ -1141,14 +1206,13 @@ function updateScene(t, dt) {
   backdrop.mat.uniforms.uTime.value = t;
   planet.planetMat.uniforms.uTime.value = t;
   planet.auroraMat.uniforms.uFade.value = (1 - eb) * smootherstep((ip - 0.75) / 0.25) * (1 + music.pulse * 2.5 + music.kickEnv * 3);
-  // Smooth the music signal; fade to zero when the player is closed or silent
+  // the station only pulses to music in the offline reel capture
   if (reelMusic) {
     music.pulse = reelMusic.pulse;
     music.kickEnv = reelMusic.kick;
   } else {
-    const live = isPlayerMode && performance.now() - music.lastMsg < 500;
-    music.pulse += ((live ? Math.min(1, music.level * 2.2) : 0) - music.pulse) * Math.min(1, dt * 6);
-    music.kickEnv = Math.max(live ? Math.min(1, music.kick) : 0, music.kickEnv * Math.exp(-dt * 7));
+    music.pulse = 0;
+    music.kickEnv = 0;
   }
   music.kick = 0;
   station.update(t, music.pulse, music.kickEnv, studio.stage === 'off' ? 0 : smootherstep(studio.p));
@@ -1220,9 +1284,6 @@ function updateScene(t, dt) {
   if (studio.stage === 'dock' || studio.stage === 'undock') {
     sensorPill.classList.add('alert');
     sensorText.textContent = studio.stage === 'dock' ? 'DOCKING // HANGAR 03' : 'UNDOCKING // HANGAR 03';
-  } else if (isPlayerMode) {
-    sensorPill.classList.remove('alert');
-    sensorText.textContent = `DESCENT // ${PIECES[currentPiece].title}`;
   } else if (isOrbit) {
     sensorPill.classList.remove('alert');
     sensorText.textContent = `ORBIT LOCK // ${activeCh.code}`;
@@ -1281,15 +1342,6 @@ window.__frame = (o) => {
   } else camera.clearViewOffset();
   updateScene(o.t, o.dt);
 };
-window.__setPlayer = (on, load = false, key = 'alw') => {
-  manualSeek = true;
-  introP = 1;
-  endIntro();
-  if (load) setPlayerMode(on, key);
-  else { isPlayerMode = on; playerEl.classList.toggle('open', on); }
-  playerBlend = on ? 1.0 : 0.0;
-  updateScene(simT, 0.041667);
-};
 window.__setSolar = (on, idx = 0) => {
   manualSeek = true;
   introP = 1;
@@ -1341,14 +1393,18 @@ window.__setHangar = (what) => {
   for (let i = 0; i < 40; i++) updateScene(simT + i * 0.041667, 0.041667);
 };
 
-// Deep links: #studio, #studio/what, #studio/devlog skip the intro and open the hangar
+// Deep links: #studio, #studio/what, #studio/devlog and #studio/<deck> skip the intro and open the hangar
 (() => {
-  const m = location.hash.match(/^#studio(?:\/(what|devlog))?$/);
+  const m = location.hash.match(/^#studio(?:\/(what|devlog|media|party|quarters|command))?$/);
   if (!m) return;
   introP = 1;
   endIntro();
   startDock(true);
-  if (m[1]) {
+  if (m[1] && deckByKey(m[1])) {
+    studioUI.showDoors(false);
+    hangar.parkLift();
+    arriveAt(m[1], false, true);
+  } else if (m[1]) {
     const i = DOORS.findIndex((d) => d.key === m[1]);
     hangar.goRoom(i, true, () => { studioUI.showDoors(false); studioUI.openRoom(m[1]); });
     setStudioHash(`studio/${m[1]}`);

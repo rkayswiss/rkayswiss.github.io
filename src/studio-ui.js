@@ -60,14 +60,14 @@ function devlogHtml() {
     ${posts}`;
 }
 
-export function createStudioUI({ onDoor, onBack, onUndock, onGoto, onMedia = () => {}, holo = null }) {
+export function createStudioUI({ onDoor, onLift = () => {}, onBack, onUndock, onGoto, onMedia = () => {}, holo = null }) {
   // HUD: undock button and location
   const hud = el('div', 'studio-hud');
   hud.id = 'studio-hud';
   hud.setAttribute('aria-hidden', 'true');
   hud.innerHTML = `
     <button type="button" class="sh-btn" id="studio-undock">&larr; UNDOCK</button>
-    <div class="sh-loc"><span class="sh-code" id="studio-loc-code">HANGAR 03 // DOCKED</span><span class="sh-name">Reat's <i>Video</i> Studio</span></div>`;
+    <div class="sh-loc"><span class="sh-code" id="studio-loc-code">HANGAR 03 // DOCKED</span><span class="sh-name">Projects <i>&amp;</i> Showcases</span></div>`;
   hud.inert = true;
   document.body.appendChild(hud);
   hud.querySelector('#studio-undock').addEventListener('click', () => onUndock());
@@ -88,6 +88,15 @@ export function createStudioUI({ onDoor, onBack, onUndock, onGoto, onMedia = () 
     return b;
   });
   let hoverBtn = -1;
+  // the lift platform gets a button of its own, projected over the platform
+  const liftBtn = el('button', 'studio-door lift-btn', '<span class="sd-code">LIFT 03 // PLATFORM</span><span class="sd-label">Decks</span><span class="sd-meta">CALL LIFT &#9650;</span>');
+  liftBtn.type = 'button';
+  liftBtn.setAttribute('aria-label', 'Lift to the decks: Media Bay, Party Deck, Living Quarters, Command Deck');
+  liftBtn.addEventListener('click', () => onLift());
+  let hoverLift = false;
+  liftBtn.addEventListener('mouseenter', () => { hoverLift = true; });
+  liftBtn.addEventListener('mouseleave', () => { hoverLift = false; });
+  doorsEl.appendChild(liftBtn);
   doorsEl.inert = true;
   document.body.appendChild(doorsEl);
 
@@ -317,7 +326,8 @@ export function createStudioUI({ onDoor, onBack, onUndock, onGoto, onMedia = () 
     doorsEl.inert = !on;
   }
   const pt = { x: 0, y: 0, visible: false };
-  function placeDoors(project, hover) {
+  const lpt = { x: 0, y: 0, visible: false };
+  function placeDoors(project, hover, liftProject, liftHot) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const stacked = w <= 980;
@@ -330,6 +340,11 @@ export function createStudioUI({ onDoor, onBack, onUndock, onGoto, onMedia = () 
       b.style.left = `${pt.x.toFixed(1)}px`;
       b.style.top = `${pt.y.toFixed(1)}px`;
     }
+    liftBtn.classList.toggle('hot', !!liftHot || hoverLift);
+    if (stacked || !liftProject) { liftBtn.style.left = ''; liftBtn.style.top = ''; return; }
+    liftProject(w, h, lpt);
+    liftBtn.style.left = `${lpt.x.toFixed(1)}px`;
+    liftBtn.style.top = `${lpt.y.toFixed(1)}px`;
   }
   function say(msg) {
     toast.textContent = msg;
@@ -348,6 +363,8 @@ export function createStudioUI({ onDoor, onBack, onUndock, onGoto, onMedia = () 
     openRoom,
     closeRoom,
     say,
+    setLoc(code) { locCode.textContent = code; },
+    get hoverLift() { return hoverLift; },
     closeLightbox,
     get lightboxOpen() { return lb.classList.contains('open'); },
     get hoverButton() { return hoverBtn; },

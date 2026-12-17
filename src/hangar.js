@@ -24,13 +24,15 @@ const DOOR_W = 4.4;
 const SHIP_X = -7.2;
 const SHIP_Z = 3.5;
 const DOOR_H = 5.6;
+// the open lift platform on the right of the bay, and how far it climbs before the cut
+export const LIFT = { x: 5.2, z: 3.0, size: 3.4, rise: 5.0 };
 export const DOORS = [
   { x: -8, key: 'what', label: "WHAT IS REAT'S VIDEO STUDIO", title: "What is Reat's Video Studio", code: 'BAY 01 // BRIEFING', num: '01', locked: false },
   { x: 0, key: 'devlog', label: 'DEV LOG', title: 'Dev Log', code: 'BAY 02 // ARCHIVE', num: '02', locked: false },
   { x: 8, key: 'repo', label: 'GITHUB REPO', title: 'GitHub Repo', code: 'BAY 03 // SEALED', num: '03', locked: true },
 ];
 
-function seeded(seed) {
+export function seeded(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -43,7 +45,7 @@ const smoother = (x) => {
   return t * t * t * (t * (t * 6 - 15) + 10);
 };
 
-function canvasTex(w, h, draw, srgb = true) {
+export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -129,6 +131,40 @@ function makeFloorTextures() {
       }
       g.restore();
     }
+    // lift pit: a dark recess with grating, hazard frame and a painted label
+    {
+      const [lx, ly] = toPx(LIFT.x, LIFT.z);
+      const half = (LIFT.size / 2) * ppm;
+      g.fillStyle = '#0d1014';
+      g.fillRect(lx - half, ly - half, half * 2, half * 2);
+      g.strokeStyle = 'rgba(70,80,92,0.6)';
+      g.lineWidth = 0.04 * ppm;
+      for (let k = -half + 0.25 * ppm; k < half; k += 0.25 * ppm) {
+        g.beginPath(); g.moveTo(lx + k, ly - half); g.lineTo(lx + k, ly + half); g.stroke();
+      }
+      const fw = 0.38 * ppm;
+      g.save();
+      g.beginPath();
+      g.rect(lx - half - fw, ly - half - fw, (half + fw) * 2, (half + fw) * 2);
+      g.rect(lx - half, ly - half, half * 2, half * 2);
+      g.clip('evenodd');
+      g.fillStyle = '#1a1a1a';
+      g.fillRect(lx - half - fw, ly - half - fw, (half + fw) * 2, (half + fw) * 2);
+      g.fillStyle = '#d8a032';
+      for (let k = -4 * half; k < 4 * half; k += 0.6 * ppm) {
+        g.beginPath();
+        g.moveTo(lx + k, ly - half - fw);
+        g.lineTo(lx + k + 0.3 * ppm, ly - half - fw);
+        g.lineTo(lx + k + 0.3 * ppm + 2 * (half + fw), ly + half + fw);
+        g.lineTo(lx + k + 2 * (half + fw), ly + half + fw);
+        g.fill();
+      }
+      g.restore();
+      g.font = `700 ${0.75 * ppm}px "Segoe UI", Arial, sans-serif`;
+      g.fillStyle = 'rgba(225,170,80,0.6)';
+      g.textAlign = 'center';
+      g.fillText('LIFT // DECKS', lx, ly + half + fw + 1.0 * ppm);
+    }
     // painted bay numbers on the floor
     g.font = `700 ${1.6 * ppm}px "Segoe UI", Arial, sans-serif`;
     for (const d of DOORS) {
@@ -153,7 +189,7 @@ function makeFloorTextures() {
 }
 
 // Hangar wall plating: large calm panels with ribs, vents and the odd stencil
-function makeWallTexture() {
+export function makeWallTexture() {
   const r = seeded(21);
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#3c434c';
@@ -350,7 +386,7 @@ function makeTerminal() {
 }
 
 // Additive light cone (volumetric look): bright at the source, fading with distance and at grazing angles
-function makeConeMaterial(color, strength) {
+export function makeConeMaterial(color, strength) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -458,7 +494,7 @@ function makeFieldMaterial() {
   });
 }
 
-function makeStarTexture() {
+export function makeStarTexture() {
   return canvasTex(1024, 512, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#01030a');
@@ -611,6 +647,7 @@ export function createHangar(renderer) {
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+  const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ---- materials ----
   const hull = makeHullTextures();
@@ -1088,6 +1125,105 @@ export function createHangar(renderer) {
     scene.add(ring);
   }
 
+  // ---- the open lift platform: tread deck, railing on three sides, console and rams ----
+  const lift = { y: 0, t: 0, dir: 0, dur: 2.6, hot: 0, cutAt: -1, onCut: null, onDone: null };
+  const liftGrp = new THREE.Group();
+  liftGrp.position.set(LIFT.x, 0, LIFT.z);
+  scene.add(liftGrp);
+  const liftDeck = new THREE.Group();
+  liftGrp.add(liftDeck);
+  {
+    const S = LIFT.size;
+    const treadTex = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#4a525c';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(20,24,30,0.55)';
+      for (let y = 8; y < h; y += 16) for (let x = (y / 16) % 2 ? 4 : 12; x < w; x += 16) g.fillRect(x, y - 2, 8, 3);
+      g.strokeStyle = 'rgba(14,16,20,0.8)';
+      g.lineWidth = 3;
+      g.strokeRect(2, 2, w - 4, h - 4);
+    });
+    treadTex.wrapS = treadTex.wrapT = THREE.RepeatWrapping;
+    treadTex.repeat.set(2, 2);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(S, 0.3, S), steelMat);
+    slab.position.y = 0.15;
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    liftDeck.add(slab);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(S - 0.1, S - 0.1), new THREE.MeshStandardMaterial({ map: treadTex, metalness: 0.6, roughness: 0.5 }));
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 0.302;
+    top.receiveShadow = true;
+    liftDeck.add(top);
+    // amber edge light around the deck
+    lift.stripMat = new THREE.MeshBasicMaterial({ color: AMBER.clone().multiplyScalar(2.4) });
+    for (const [x, z, sx, sz] of [[0, S / 2, S, 0.06], [0, -S / 2, S, 0.06], [S / 2, 0, 0.06, S], [-S / 2, 0, 0.06, S]]) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.05, sz), lift.stripMat);
+      st.position.set(x, 0.31, z);
+      liftDeck.add(st);
+    }
+    // railing on the back and both sides, open toward the bay
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xd8a032, metalness: 0.5, roughness: 0.45 });
+    const posts = [];
+    const r = S / 2 - 0.08;
+    for (const k of [-1, -0.33, 0.33, 1]) posts.push([k * r, -r], [-r, k * r], [r, k * r]);
+    const postGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8);
+    for (const [x, z] of posts) {
+      const pm = new THREE.Mesh(postGeo, railMat);
+      pm.position.set(x, 0.3 + 0.55, z);
+      liftDeck.add(pm);
+    }
+    for (const [x, z, len, ry] of [[0, -r, 2 * r, 0], [-r, 0, 2 * r, Math.PI / 2], [r, 0, 2 * r, Math.PI / 2]]) {
+      for (const y of [1.4, 0.88]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 8), railMat);
+        rail.rotation.z = Math.PI / 2;
+        rail.rotation.y = ry;
+        rail.position.set(x, y, z);
+        liftDeck.add(rail);
+      }
+    }
+    // control console in the back right corner
+    const consoleBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.05, 0.45), darkMat);
+    consoleBody.position.set(r - 0.5, 0.3 + 0.52, -r + 0.4);
+    consoleBody.castShadow = true;
+    liftDeck.add(consoleBody);
+    lift.screenTex = canvasTex(256, 192, (g, w, h) => {
+      g.fillStyle = '#120a04';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffb35c';
+      g.font = '700 22px Consolas, monospace';
+      g.fillText('LIFT 03', 18, 36);
+      g.font = '15px Consolas, monospace';
+      ['04 COMMAND', '03 QUARTERS', '02 PARTY', '01 MEDIA', '00 HANGAR'].forEach((l, i) => {
+        g.fillStyle = i === 4 ? '#ffe2b8' : 'rgba(255,179,92,0.7)';
+        g.fillText(`${i === 4 ? '>' : ' '} ${l}`, 18, 70 + i * 24);
+      });
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshBasicMaterial({ map: lift.screenTex, color: new THREE.Color(1.5, 1.5, 1.5) }));
+    screen.position.set(r - 0.5, 0.3 + 1.1, -r + 0.6);
+    screen.rotation.x = -0.6;
+    liftDeck.add(screen);
+    lift.beacon = makeGlowSprite(AMBER.clone(), 0.9);
+    lift.beacon.position.set(r - 0.5, 0.3 + 1.45, -r + 0.35);
+    liftDeck.add(lift.beacon);
+    // hydraulic rams under the deck, stretched as it climbs
+    lift.rams = [];
+    for (const [x, z] of [[-0.9, -0.9], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9]]) {
+      const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 14), new THREE.MeshStandardMaterial({ color: 0xc8ced6, metalness: 0.95, roughness: 0.18 }));
+      ram.position.set(x, 0, z);
+      ram.visible = false;
+      liftGrp.add(ram);
+      lift.rams.push(ram);
+    }
+    // invisible hit volume for picking
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(S + 0.4, 2.2, S + 0.4), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.1;
+    hit.userData.lift = true;
+    liftGrp.add(hit);
+    lift.hit = hit;
+    hits.push(hit);
+  }
+
   // ---- floating dust in the light ----
   const dustN = 700;
   const dustPos = new Float32Array(dustN * 3);
@@ -1198,6 +1334,7 @@ export function createHangar(renderer) {
   function enter(instant = false) {
     stage = 'entering';
     room = -1;
+    lift.y = 0; lift.t = 0; lift.dir = 0; lift.onCut = null; lift.onDone = null;
     for (const d of doors) { d.target = 0; d.open = 0; }
     const o = overviewPose();
     if (instant) {
@@ -1241,6 +1378,74 @@ export function createHangar(renderer) {
       { to: overviewPose(), dur: 1.5, ease: 'inout' },
     ], () => { stage = 'hangar'; room = -1; if (done) done(); });
   }
+  // ---- the lift: step onto the platform, ride up for the cut, come back down ----
+  function liftPose(y) {
+    const eye = y + 0.3 + 1.68;
+    // stand at the open front left corner, the console stays off to the right
+    if (narrow) return { pos: new THREE.Vector3(LIFT.x - 0.9, eye + 0.2, LIFT.z + 1.45), look: new THREE.Vector3(LIFT.x - 4.2, eye - 1.1 + y * 0.35, Z_BACK + 4), fov: 66 };
+    return { pos: new THREE.Vector3(LIFT.x - 0.8, eye + 0.2, LIFT.z + 1.45), look: new THREE.Vector3(LIFT.x - 7.5, eye - 0.9 + y * 0.35, Z_BACK + 2), fov: 54 };
+  }
+  function liftApproachPose() {
+    return { pos: new THREE.Vector3(LIFT.x + 1.2, 3.0, LIFT.z + 7.0), look: new THREE.Vector3(LIFT.x, 1.0, LIFT.z), fov: 52 };
+  }
+  function goLift(done) {
+    if (stage !== 'hangar') return false;
+    stage = 'toLift';
+    lift.y = 0; lift.t = 0; lift.dir = 0;
+    play([
+      { to: liftApproachPose(), dur: 1.5, ease: 'inout' },
+      { to: liftPose(0), dur: 1.3, ease: 'inout' },
+    ], () => { stage = 'lift'; if (done) done(); });
+    return true;
+  }
+  function leaveLift(done) {
+    if (stage !== 'lift') return;
+    stage = 'fromLift';
+    play([
+      { to: liftApproachPose(), dur: 1.2, ease: 'inout' },
+      { to: overviewPose(), dur: 1.5, ease: 'inout' },
+    ], () => { stage = 'hangar'; if (done) done(); });
+  }
+  // climb; onCut fires late in the climb so the caller can flash over to a deck
+  function rise(onCut) {
+    if (stage !== 'lift') return;
+    stage = 'rising';
+    lift.t = 0; lift.dir = 1; lift.dur = calm ? 1.6 : 2.6;
+    lift.onCut = onCut; lift.cutAt = 0.62;
+  }
+  // back from a deck: the platform comes down with the camera on it
+  function arriveByLift(done) {
+    room = -1; focus = -1;
+    for (const d of doors) { d.target = 0; d.open = 0; }
+    queue = []; seg = null; onArrive = null;
+    stage = 'lowering';
+    lift.t = 1; lift.dir = -1; lift.dur = calm ? 1.4 : 2.2;
+    lift.y = LIFT.rise;
+    lift.onDone = done || null;
+    const p = liftPose(lift.y);
+    pose.pos.copy(p.pos); pose.look.copy(p.look); pose.fov = p.fov;
+  }
+  function stepLift(dt) {
+    if (lift.dir === 0) return;
+    lift.t = Math.max(0, Math.min(1, lift.t + (lift.dir * dt) / lift.dur));
+    lift.y = LIFT.rise * smoother(lift.t);
+    if (lift.dir > 0 && lift.onCut && lift.t >= lift.cutAt) { const cb = lift.onCut; lift.onCut = null; cb(); }
+    if ((lift.dir > 0 && lift.t >= 1) || (lift.dir < 0 && lift.t <= 0)) {
+      const down = lift.dir < 0;
+      lift.dir = 0;
+      if (down) {
+        stage = 'lift';
+        if (lift.onDone) { const cb = lift.onDone; lift.onDone = null; cb(); }
+      }
+    }
+  }
+  // after a cut away the lift waits at the top until someone rides it down again
+  function parkLift() {
+    lift.dir = 0; lift.onCut = null;
+    lift.t = 0; lift.y = 0;
+    stage = 'away';
+  }
+
   function leave() {
     stage = 'leaving';
     play([{ to: { pos: new THREE.Vector3(0, 7.5, Z_FRONT - 0.6), look: new THREE.Vector3(0, 6.5, Z_FRONT + 20), fov: 64 }, dur: 1.4, ease: 'in' }], null);
@@ -1360,6 +1565,22 @@ export function createHangar(renderer) {
         if (!queue.length && onArrive) { const cb = onArrive; onArrive = null; cb(); }
       }
     }
+    // the lift deck, its rams and lights
+    stepLift(dt);
+    liftDeck.position.y = lift.y;
+    for (const ram of lift.rams) {
+      ram.visible = lift.y > 0.05;
+      ram.scale.y = Math.max(0.01, lift.y + 0.1);
+      ram.position.y = (lift.y + 0.1) / 2 - 0.05;
+    }
+    if ((stage === 'lift' || stage === 'rising' || stage === 'lowering') && !seg && !queue.length) {
+      const lp = liftPose(lift.y);
+      pose.pos.copy(lp.pos); pose.look.copy(lp.look); pose.fov = lp.fov;
+    }
+    lift.hot += ((input.liftHot && stage === 'hangar' ? 1 : 0) - lift.hot) * Math.min(1, dt * 6);
+    const moving = lift.dir !== 0;
+    lift.stripMat.color.copy(AMBER).multiplyScalar(2.2 + lift.hot * 1.4 + (moving ? Math.max(0, Math.sin(t * 9)) * 1.2 : 0));
+    lift.beacon.material.opacity = moving ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 7)) : 0.55 + lift.hot * 0.45;
     // doors slide with a heavy ease; the light strip flares while they move
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i];
@@ -1413,7 +1634,7 @@ export function createHangar(renderer) {
 
     // drift and parallax on top of the pose
     // close up on a screen the parallax stays small so the picture holds still
-    const settle = focus >= 0 ? 0.12 : stage === 'hangar' || stage === 'room' ? 1 : 0.3;
+    const settle = focus >= 0 ? 0.12 : stage === 'hangar' || stage === 'room' ? 1 : stage === 'lift' ? 0.5 : 0.3;
     drift.set(
       Math.sin(t * 0.21) * 0.12 + input.mx * 0.55 * settle,
       Math.cos(t * 0.17) * 0.08 - input.my * 0.3 * settle,
@@ -1448,6 +1669,16 @@ export function createHangar(renderer) {
     }
   }
 
+  // screen position of the lift's front edge (for the HTML button)
+  const liftAnchor = new THREE.Vector3();
+  function liftScreen(w, h, out) {
+    liftAnchor.set(LIFT.x, 1.6, LIFT.z + LIFT.size / 2).project(camera);
+    out.x = (liftAnchor.x * 0.5 + 0.5) * w;
+    out.y = (-liftAnchor.y * 0.5 + 0.5) * h;
+    out.visible = liftAnchor.z < 1;
+    return out;
+  }
+
   // screen position of a door (for the HTML buttons)
   const doorAnchor = new THREE.Vector3();
   function doorScreen(i, w, h, out) {
@@ -1469,6 +1700,12 @@ export function createHangar(renderer) {
     update,
     setViewport,
     doorScreen,
+    liftScreen,
+    goLift,
+    leaveLift,
+    rise,
+    arriveByLift,
+    parkLift,
     holoScreen,
     holoStep,
     focusHolo,
