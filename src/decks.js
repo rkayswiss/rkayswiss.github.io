@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { makeGlowSprite } from './station.js';
 import { seeded, canvasTex, makeWallTexture, makeConeMaterial, makeStarTexture } from './hangar.js';
+import { buildGate, drawGlyph, GLYPHS, R_OUT } from './stargate.js';
 
 // ---------------------------------------------------------------------------
 // The decks above Hangar 03. The lift platform in the hangar climbs, the view
@@ -14,6 +15,7 @@ export const DECKS = [
   { key: 'party', num: '02', code: 'DECK 02 // PARTY DECK', title: 'Party Deck', building: false },
   { key: 'quarters', num: '03', code: 'DECK 03 // LIVING QUARTERS', title: 'Living Quarters', building: true },
   { key: 'command', num: '04', code: 'DECK 04 // COMMAND DECK', title: 'Command Deck', building: true },
+  { key: 'gate', num: '05', code: 'DECK 05 // GATE ROOM', title: 'Gate Room', building: false },
 ];
 export const deckLevel = (key) => (key === 'hangar' ? 0 : DECKS.findIndex((d) => d.key === key) + 1);
 
@@ -771,6 +773,240 @@ function buildSite(env, variant) {
   };
 }
 
+// ---- DECK 05: the gate room, a ring on a dais, a ramp and a dialing pedestal ----
+const GATE_Z = -9.5;
+const DAIS = 0.7;
+export const GATE_Y = DAIS + R_OUT + 0.16;
+function buildGateRoom(env) {
+  const W = 24, D = 28, H = 11.5;
+  const scene = newScene(env, 0x060a12, 0.016);
+  const m = baseMaterials(0x46505c, 0x343a42);
+  const pz = buildShell(scene, { w: W, d: D, h: H, wallMat: m.wall, floorMat: m.floor, ceilMat: m.ceil, shaftMat: m.shaft });
+  const lift = buildLift(scene, pz, m);
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // concrete dais with a front step and a long ramp down toward the room
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x5a5e62, map: makeWallTexture(), metalness: 0.15, roughness: 0.85 });
+  const dais = new THREE.Mesh(new THREE.BoxGeometry(10, DAIS, 3.4), concrete);
+  dais.position.set(0, DAIS / 2, GATE_Z);
+  dais.receiveShadow = dais.castShadow = true;
+  scene.add(dais);
+  const rampLen = 6.2;
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, Math.hypot(rampLen, DAIS)), m.steel);
+  ramp.rotation.x = Math.atan2(DAIS, rampLen);
+  ramp.position.set(0, DAIS / 2, GATE_Z + 1.7 + rampLen / 2);
+  ramp.receiveShadow = true;
+  scene.add(ramp);
+  // ramp grating lines and rails
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x2c333c, metalness: 0.85, roughness: 0.3 });
+  for (const sx of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, Math.hypot(rampLen, DAIS), 8), railMat);
+    rail.rotation.x = Math.PI / 2 + Math.atan2(DAIS, rampLen);
+    rail.position.set(sx * 2.05, DAIS / 2 + 1.0, GATE_Z + 1.7 + rampLen / 2);
+    scene.add(rail);
+    for (let k = 0; k <= 3; k++) {
+      const z = GATE_Z + 1.7 + (k / 3) * rampLen;
+      const y = DAIS * (1 - k / 3);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), railMat);
+      post.position.set(sx * 2.05, y + 0.5, z);
+      scene.add(post);
+    }
+  }
+  const gl = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5ab4ff).multiplyScalar(1.6) });
+  for (let k = 0; k < 7; k++) {
+    for (const sx of [-1, 1]) {
+      const z = GATE_Z + 2.2 + k * 0.82;
+      const y = DAIS * (1 - (z - GATE_Z - 1.7) / rampLen) + 0.08;
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.3), gl);
+      l.position.set(sx * 1.85, y, z);
+      l.rotation.x = Math.atan2(DAIS, rampLen);
+      scene.add(l);
+    }
+  }
+
+  // the gate itself on two heavy feet
+  const gate = buildGate({ reduced });
+  gate.group.position.set(0, GATE_Y, GATE_Z);
+  scene.add(gate.group);
+  for (const sx of [-1, 1]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 1.2), m.dark);
+    foot.position.set(sx * 1.6, DAIS + 0.25, GATE_Z);
+    foot.castShadow = true;
+    scene.add(foot);
+  }
+
+  // blast door panels and a back wall frame behind the gate
+  const backPlate = new THREE.Mesh(new THREE.BoxGeometry(12, 9.5, 0.3), m.dark);
+  backPlate.position.set(0, 4.75, -D / 2 + 0.2);
+  scene.add(backPlate);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, metalness: 0.7, roughness: 0.4 });
+  for (let x = -W / 2 + 1.2; x <= W / 2 - 1.2; x += 2.4) {
+    if (Math.abs(x) < 6.5) continue;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.5, H, 0.5), ribMat);
+    rib.position.set(x, H / 2, -D / 2 + 0.3);
+    scene.add(rib);
+  }
+  for (const sx of [-1, 1]) {
+    for (let z = -D / 2 + 3; z < pz - 2; z += 3.2) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.5, H, 0.5), ribMat);
+      rib.position.set(sx * (W / 2 - 0.3), H / 2, z);
+      scene.add(rib);
+    }
+  }
+  // overhead pipes
+  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x404850, metalness: 0.8, roughness: 0.35 });
+  for (const [x, y, r] of [[-5, H - 0.6, 0.22], [-4.3, H - 0.9, 0.14], [5.2, H - 0.7, 0.26], [4.4, H - 1.05, 0.12]]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, D, 12), pipeMat);
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(x, y, 0);
+    scene.add(pipe);
+  }
+  // the control room window high on the left wall, lit consoles behind glass
+  const winTex = canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#04070c';
+    g.fillRect(0, 0, w, h);
+    const r = seeded(51);
+    for (let i = 0; i < 9; i++) {
+      const x = 20 + i * 54;
+      g.fillStyle = `rgba(${60 + r() * 60},${150 + r() * 80},255,0.85)`;
+      g.fillRect(x, 70 + r() * 30, 40, 26);
+      g.fillStyle = 'rgba(255,170,80,0.8)';
+      for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 9, 112, 5, 4);
+    }
+    g.fillStyle = 'rgba(120,170,220,0.08)';
+    g.fillRect(0, 0, w, 60);
+  });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), new THREE.MeshBasicMaterial({ map: winTex, color: new THREE.Color(1.6, 1.6, 1.6) }));
+  win.position.set(-W / 2 + 0.02, 7.2, -4);
+  win.rotation.y = Math.PI / 2;
+  scene.add(win);
+  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.0, 9.4), m.dark);
+  winFrame.position.set(-W / 2 + 0.05, 7.2, -4);
+  scene.add(winFrame);
+  const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), new THREE.MeshStandardMaterial({ color: 0x0a1420, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.35 }));
+  winGlass.position.set(-W / 2 + 0.25, 7.2, -4);
+  winGlass.rotation.y = Math.PI / 2;
+  scene.add(winGlass);
+  // floor markings in front of the ramp
+  const markTex = canvasTex(512, 512, (g, w) => {
+    g.clearRect(0, 0, w, w);
+    g.strokeStyle = 'rgba(255,190,90,0.9)';
+    g.lineWidth = 10;
+    g.beginPath(); g.arc(w / 2, w / 2, w * 0.44, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(w / 2, w / 2, w * 0.38, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(255,190,90,0.9)';
+    g.font = '700 30px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText('EMBARKATION', w / 2, w / 2 + 10);
+  });
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, opacity: 0.55 }));
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.set(0, 0.01, GATE_Z + 1.7 + rampLen + 2.6);
+  scene.add(mark);
+
+  // dialing pedestal: a sloped dome with two rings of glyph keys and a red centre
+  const dhd = new THREE.Group();
+  dhd.position.set(3.6, 0, GATE_Z + 1.7 + rampLen + 1.8);
+  dhd.rotation.y = -0.5;
+  scene.add(dhd);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.95, 24), m.dark);
+  ped.position.y = 0.48;
+  ped.castShadow = true;
+  dhd.add(ped);
+  const top = new THREE.Group();
+  top.position.y = 1.0;
+  top.rotation.x = 0.45;
+  dhd.add(top);
+  const topBase = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.8, 0.16, 36), m.steel);
+  top.add(topBase);
+  const keyTex = canvasTex(1024, 1024, (g, w) => {
+    g.fillStyle = '#1a1d22';
+    g.fillRect(0, 0, w, w);
+    const c = w / 2;
+    g.lineWidth = 0.1;
+    for (let i = 0; i < GLYPHS; i++) {
+      const ring = i < 18 ? 0 : 1;
+      const k = i % 18;
+      const a = (k / 18) * Math.PI * 2;
+      const rr = ring ? w * 0.27 : w * 0.41;
+      g.fillStyle = '#2c3038';
+      g.beginPath(); g.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, w * 0.055, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#d8b070';
+      g.fillStyle = '#d8b070';
+      drawGlyph(g, i, c + Math.cos(a) * rr, c + Math.sin(a) * rr, w * 0.07, a + Math.PI / 2);
+    }
+  });
+  const keys = new THREE.Mesh(new THREE.CircleGeometry(0.78, 48), new THREE.MeshStandardMaterial({ map: keyTex, metalness: 0.5, roughness: 0.5, emissive: 0xff8a30, emissiveMap: keyTex, emissiveIntensity: 0 }));
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.y = 0.085;
+  top.add(keys);
+  const domeMat = new THREE.MeshStandardMaterial({ color: 0x5a0a06, emissive: 0xff2a10, emissiveIntensity: 0.15, metalness: 0.2, roughness: 0.25 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+  dome.position.y = 0.08;
+  top.add(dome);
+
+  // light: cool overheads, a warm key over the ramp and shadow casting on the gate
+  scene.add(new THREE.HemisphereLight(0x7f95b5, 0x0d0b08, 0.45));
+  const key = new THREE.SpotLight(0xdfe8ff, 260, 30, 0.55, 0.6, 1.5);
+  key.position.set(-4, H - 0.5, 3);
+  key.target.position.set(0, GATE_Y - 1, GATE_Z);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  scene.add(key, key.target);
+  const rim = new THREE.SpotLight(0xffb070, 90, 26, 0.6, 0.7, 1.6);
+  rim.position.set(6, H - 0.8, GATE_Z + 4);
+  rim.target.position.set(0, GATE_Y, GATE_Z);
+  scene.add(rim, rim.target);
+  for (const sx of [-1, 1]) {
+    const wash = new THREE.SpotLight(0x8fb4ff, 50, 16, 0.5, 0.8, 1.6);
+    wash.position.set(sx * 6.5, 0.3, GATE_Z + 3.5);
+    wash.target.position.set(sx * 2, 7, GATE_Z - 1);
+    scene.add(wash, wash.target);
+  }
+  const cone = makeConeMaterial(0xbfd6ff, 0.05);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(2.6, H - 1, 32, 1, true), cone);
+  beam.position.set(-2, H / 2 - 0.2, GATE_Z + 2.5);
+  beam.rotation.z = -0.32;
+  scene.add(beam);
+
+  let ready = 0;
+  let pressT = 0;
+  return {
+    key: 'gate', scene, lift, pz, still: false, gate,
+    view(aspect, narrow) {
+      if (narrow) return { pos: new THREE.Vector3(0, 2.6, pz - 0.6), look: new THREE.Vector3(0, GATE_Y + 0.6, GATE_Z), fov: 72 };
+      // the dial panel sits on the right: hold the gate a little left of the middle
+      return { pos: new THREE.Vector3(1.2, 2.3, pz - 1.2), look: new THREE.Vector3(2.0, GATE_Y - 0.2, GATE_Z), fov: 54 };
+    },
+    // the walk up the ramp and through the ring
+    walkPath() {
+      return [
+        { to: { pos: new THREE.Vector3(0, DAIS + 1.75, GATE_Z + 3.0), look: new THREE.Vector3(0, GATE_Y - 0.1, GATE_Z), fov: 58 }, dur: reduced ? 1.0 : 2.1, ease: 'inout' },
+        { to: { pos: new THREE.Vector3(0, GATE_Y - 0.4, GATE_Z - 0.6), look: new THREE.Vector3(0, GATE_Y - 0.4, GATE_Z - 8), fov: 86 }, dur: reduced ? 0.6 : 0.9, ease: 'in' },
+      ];
+    },
+    // stepping out of the ring after the trip home
+    exitPose() { return { pos: new THREE.Vector3(0, GATE_Y - 0.4, GATE_Z + 0.4), look: new THREE.Vector3(0, DAIS + 1.4, GATE_Z + 12), fov: 70 }; },
+    exitPath() {
+      return [
+        { to: { pos: new THREE.Vector3(0, DAIS + 1.75, GATE_Z + 4.2), look: new THREE.Vector3(0, 1.4, pz), fov: 60 }, dur: reduced ? 1.0 : 2.2, ease: 'out' },
+      ];
+    },
+    setReady(on) { ready = on ? 1 : 0; },
+    press() { pressT = 1; },
+    update(t, dt) {
+      gate.update(t, dt);
+      cone.uniforms.uTime.value = t;
+      pressT = Math.max(0, pressT - dt * 2.5);
+      keys.material.emissiveIntensity = 0.12 + pressT * 0.9 + gate.locked * 0.04;
+      const want = ready || gate.state === 'open' || gate.state === 'opening' ? 1.6 + Math.sin(t * 4) * 0.4 : 0.15;
+      domeMat.emissiveIntensity += (want - domeMat.emissiveIntensity) * Math.min(1, dt * 5);
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Controller: which deck is showing, where its camera is, and the lift ride
 // ---------------------------------------------------------------------------
@@ -799,7 +1035,7 @@ export function createDecks(renderer) {
         env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
       }
-      built[key] = key === 'media' ? buildMedia(env) : key === 'party' ? buildParty(env) : buildSite(env, key);
+      built[key] = key === 'media' ? buildMedia(env) : key === 'party' ? buildParty(env) : key === 'gate' ? buildGateRoom(env) : buildSite(env, key);
     }
     return built[key];
   }
@@ -859,6 +1095,22 @@ export function createDecks(renderer) {
     lift.onCut = onCut;
     lift.cutAt = 0.62;
   }
+  // gate room: up the ramp and into the horizon; done fires as the camera reaches it
+  function walkIn(done) {
+    if (stage !== 'deck' || !cur.walkPath) return;
+    stage = 'walking';
+    play(cur.walkPath(), done);
+  }
+  // back through the gate: stand in the ring, the gate shuts behind, walk down the ramp
+  function arriveByGate(done) {
+    cur = get('gate');
+    queue = []; seg = null; onArrive = null;
+    lift.onCut = null; lift.onDone = null;
+    lift.y = 0; lift.t = 1;
+    setPose(cur.exitPose());
+    stage = 'walking';
+    play(cur.exitPath().concat([{ to: viewPose(), dur: 1.6, ease: 'inout' }]), () => { stage = 'deck'; if (done) done(); });
+  }
   function leave() {
     stage = 'off';
     lift.onCut = null; lift.onDone = null;
@@ -868,6 +1120,7 @@ export function createDecks(renderer) {
   const ease = {
     inout: smoother,
     out: (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3),
+    in: (x) => Math.pow(Math.max(0, Math.min(1, x)), 2.2),
   };
   const drift = new THREE.Vector3();
   const tmpV = new THREE.Vector3();
@@ -894,7 +1147,8 @@ export function createDecks(renderer) {
       segT += dt / seg.dur;
       const k = ease[seg.ease || 'inout'](segT);
       pose.pos.lerpVectors(from.pos, seg.to.pos, k);
-      pose.pos.y += Math.sin(Math.min(1, segT) * Math.PI) * 0.2;
+      if (stage !== 'walking') pose.pos.y += Math.sin(Math.min(1, segT) * Math.PI) * 0.2;
+      else pose.pos.y += Math.abs(Math.sin(segT * Math.PI * 5)) * 0.035;
       pose.look.lerpVectors(from.look, seg.to.look, k);
       pose.fov = from.fov + (seg.to.fov - from.fov) * k;
       if (segT >= 1) {
@@ -904,7 +1158,7 @@ export function createDecks(renderer) {
     }
     cur.update(t, dt);
     // the Media Bay holds still so the picture on the screen stays put
-    const settle = stage === 'deck' ? (cur.still ? 0 : 0.8) : stage === 'lift' ? 0.4 : 0.2;
+    const settle = stage === 'deck' ? (cur.still ? 0 : 0.8) : stage === 'lift' ? 0.4 : stage === 'walking' ? 0 : 0.2;
     drift.set(
       Math.sin(t * 0.21) * 0.08 * settle + input.mx * 0.4 * settle,
       Math.cos(t * 0.17) * 0.05 * settle - input.my * 0.22 * settle,
@@ -962,6 +1216,9 @@ export function createDecks(renderer) {
     backToDeck,
     depart,
     leave,
+    walkIn,
+    arriveByGate,
+    get gateDeck() { return built.gate || null; },
     update,
     setViewport,
     screenRect,

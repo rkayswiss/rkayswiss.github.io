@@ -181,6 +181,7 @@ export function createSpacePostChain(renderer, width, height) {
       uAspect: { value: W / H },
       uRes:    { value: new THREE.Vector2(W, H) },
       uTime:   { value: 0 },
+      uGrade:  { value: 0 },
     },
     vertexShader: /* glsl */`
       varying vec2 vUv;
@@ -188,6 +189,7 @@ export function createSpacePostChain(renderer, width, height) {
     `,
     fragmentShader: /* glsl */`
       varying vec2 vUv;
+      uniform float uGrade;
       uniform sampler2D tColor;
       uniform sampler2D tBloom0, tBloom1, tBloom2, tBloom3, tStreak, tShaft;
       uniform vec2 uSun;
@@ -286,17 +288,20 @@ export function createSpacePostChain(renderer, width, height) {
         }
 
         // Hable filmic tone mapping (Last Harbor exposure 1.75)
-        col = hableCurve(col * 1.75) / hableCurve(vec3(11.2));
+        col = hableCurve(col * mix(1.75, 1.5, uGrade)) / hableCurve(vec3(11.2));
         col = clamp(col, 0.0, 1.0);
 
         // Last Harbor Night / Deep-Space Grade: crisp black point, cool teal shadows, S-curve
         col = max(col - vec3(0.0022), 0.0) * (1.0 / (1.0 - 0.0022));
         col = pow(max(col, 0.0), vec3(0.92));
         float lg = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col *= mix(vec3(0.84, 1.04, 1.06), vec3(1.04, 1.0, 0.94), smoothstep(0.15, 0.75, lg));
-        col = mix(col, col * col * (3.0 - 2.0 * col), 0.58);
+        // space: cool teal shadows; the jungle grade keeps shadows deep green and lights warm gold
+        vec3 shadowTint = mix(vec3(0.84, 1.04, 1.06), vec3(0.9, 1.02, 0.92), uGrade);
+        vec3 lightTint = mix(vec3(1.04, 1.0, 0.94), vec3(1.08, 1.02, 0.86), uGrade);
+        col *= mix(shadowTint, lightTint, smoothstep(0.15, 0.75, lg));
+        col = mix(col, col * col * (3.0 - 2.0 * col), mix(0.58, 0.42, uGrade));
         float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = max(mix(vec3(luma), col, 1.22), 0.0);
+        col = max(mix(vec3(luma), col, mix(1.22, 1.14, uGrade)), 0.0);
 
         // Subtle optical vignette
         col *= 1.0 - 0.22 * smoothstep(0.45, 1.45, r2);
@@ -331,8 +336,9 @@ export function createSpacePostChain(renderer, width, height) {
     streakMat.uniforms.uTexel.value.set(8 / W, 8 / H);
   }
 
-  function render(scene, camera, t, dt, sun) {
+  function render(scene, camera, t, dt, sun, grade = 0) {
     filmMat.uniforms.uTime.value = t;
+    filmMat.uniforms.uGrade.value = grade;
 
     renderer.setRenderTarget(sceneRT);
     renderer.clear(true, true, false);

@@ -8,6 +8,9 @@ import { ABOUT_CHAPTERS, createSolarSystem } from './solar.js';
 import { createSpaceEnvironment } from './env.js';
 import BAKED_TOOLS from './tools.json';
 import { createAmbience } from './ambience.js';
+import { createSfx } from './sfx.js';
+import { createJungle } from './jungle.js';
+import { createWormhole } from './stargate.js';
 import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from './farewell.js';
 import { createHangar, DOORS } from './hangar.js';
 import { createStudioUI } from './studio-ui.js';
@@ -276,13 +279,14 @@ function setSolarMode(on) {
 
 // ---- Ambient sound (off by default, browsers need a click anyway) ----
 const ambience = createAmbience();
+const sfx = createSfx(() => ambience.enabled);
 // Welcome hologram: offered once the opening flight is over
 const comm = createComm({
   canShow: () => studio.stage === 'off' && !fw.running,
   onAudio: (on) => ambience.setDucked(on),
 });
 
-// ---- Easter eggs: five small homages hidden around the station ----
+// ---- Easter eggs: seven small homages hidden around the station ----
 const eggs = createEggHunt({
   onFinalOpen: () => { comm.dismiss(); ambience.setDucked(true); },
   onFinalClose: () => ambience.setDucked(false),
@@ -361,6 +365,8 @@ btnSound.addEventListener('click', (e) => {
   e.stopPropagation();
   const on = !ambience.enabled;
   ambience.setEnabled(on);
+  if (!on) sfx.stopJungle();
+  else if (studio.where === 'jungle') sfx.startJungle();
   btnSound.setAttribute('aria-pressed', on ? 'true' : 'false');
   soundLabel.textContent = on ? 'Sound on' : 'Sound off';
 });
@@ -382,6 +388,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (studio.stage === 'inside') {
     if (studio.cutT >= 0) return;
+    // in the jungle and in transit Escape only closes cards; the way back is the gate
+    if (studio.where === 'jungle' || studio.where === 'wormhole') return;
     if (studio.where === 'deck') {
       if (decks.stage === 'deck') deckToLift();
       else if (decks.stage === 'lift') pickDeck(decks.key);
@@ -549,6 +557,7 @@ function startDock(instant = false) {
   if (isOrbit) setOrbit(false);
   if (isSolarMode) setSolarMode(false);
   ensureHangar();
+  leaveJungle();
   studio.where = 'hangar';
   studio.cutT = -1;
   studio.cutFn = null;
@@ -618,7 +627,130 @@ const deckUI = createDeckUI({
   onStepOff: () => { if (studio.where === 'deck') pickDeck(decks.key); else stepOffLift(); },
   onToLift: () => deckToLift(),
   onMedia: (on) => ambience.setDucked(on),
+  onDial: (i) => dialGlyph(i),
+  onEngage: (what) => engageGate(what),
+  onThrough: () => stepThrough(),
+  onHome: () => { if (jungle) jungle.dialHome(); },
 });
+
+// ---- The gate on deck 05, the trip through it and the jungle on the other side ----
+const reducedTrip = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+let gateWired = false;
+function gateDeck() { return decks && decks.gateDeck; }
+function wireGate() {
+  const gd = gateDeck();
+  if (!gd || gateWired) return;
+  gateWired = true;
+  gd.gate.on('onSfx', (n, a) => sfx.play(n, a));
+  gd.gate.on('onLock', (n) => {
+    gd.setReady(n >= 7);
+    deckUI.gateState(n >= 7 ? 'ready' : 'idle', n);
+  });
+  gd.gate.on('onOpen', () => deckUI.gateState('open', 7));
+  gd.gate.on('onClosed', () => { gd.setReady(false); deckUI.gateState('idle', 0); });
+}
+function gateIdleOnDeck() {
+  return studio.stage === 'inside' && studio.where === 'deck' && decks && decks.key === 'gate' && decks.stage === 'deck' && studio.cutT < 0;
+}
+function dialGlyph(i) {
+  const gd = gateDeck();
+  if (!gd || !gateIdleOnDeck()) return false;
+  if (!gd.gate.dial(i)) return false;
+  gd.press();
+  deckUI.gateState('spinning', gd.gate.locked);
+  warmJungle();
+  return true;
+}
+function engageGate(what) {
+  const gd = gateDeck();
+  if (!gd || !gateIdleOnDeck()) return;
+  if (what === 'reset') { gd.gate.shutdown(); return; }
+  if (gd.gate.engage()) { gd.setReady(false); deckUI.gateState('opening', 7); warmJungle(); }
+}
+let jungle = null;
+let jungleWarm = false;
+function ensureJungle() {
+  if (jungle) return jungle;
+  const lite = window.innerWidth <= 980 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  jungle = createJungle(renderer, { lite });
+  jungle.setAspect(window.innerWidth / window.innerHeight);
+  jungle.on('sfx', (n, a) => sfx.play(n, a));
+  jungle.on('dialing', () => deckUI.jungleDialing());
+  jungle.on('enter', () => startTravel('gate'));
+  // the last egg: the hat lies somewhere in the clearing
+  eggs.add('hat', jungle.hat, { hitRadius: 0.5, active: () => studio.stage === 'inside' && studio.where === 'jungle' && jungle.state === 'free', camera: () => jungle.camera });
+  return jungle;
+}
+// build the jungle and let the GPU compile it while the visitor dials
+function warmJungle() {
+  if (jungleWarm) return;
+  jungleWarm = true;
+  (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(() => {
+    const j = ensureJungle();
+    j.update(0, 0);
+    if (renderer.compileAsync) renderer.compileAsync(j.scene, j.camera).catch(() => {});
+  });
+}
+let wormhole = null;
+function stepThrough() {
+  const gd = gateDeck();
+  if (!gd || !gateIdleOnDeck() || gd.gate.state !== 'open') return;
+  deckUI.closeDeck();
+  ensureJungle();
+  studioUI.setLoc('DECK 05 // EMBARKATION');
+  decks.walkIn(() => { gd.gate.touch(); startTravel('jungle'); });
+}
+function startTravel(dest) {
+  if (!wormhole) wormhole = createWormhole();
+  wormhole.setAspect(window.innerWidth / window.innerHeight);
+  const dur = reducedTrip ? 1.3 : 2.6;
+  wormhole.start(dur);
+  studio.where = 'wormhole';
+  studio.travelTo = dest;
+  studio.travelDone = false;
+  studio.flash = 1;
+  sfx.play('travel', dur);
+  if (dest === 'gate') { sfx.stopJungle(); deckUI.showJungle(false); }
+  ambience.setDucked(true);
+  studioUI.setLoc('SUBSPACE // IN TRANSIT');
+}
+function finishTravel() {
+  setStudioHash('studio/gate');
+  if (studio.travelTo === 'jungle') {
+    const gd = gateDeck();
+    if (gd) gd.gate.reset();
+    decks.leave();
+    deckUI.closeDeck();
+    studio.where = 'jungle';
+    jungle.setActive(true);
+    jungle.arrive();
+    deckUI.showJungle(true);
+    studioUI.setLoc('P4R 7K2 // UNCHARTED');
+    sfx.startJungle();
+    // the gate counts once someone has really been through it
+    setTimeout(() => { if (studio.where === 'jungle') eggs.award('gate'); }, reducedTrip ? 1200 : 2600);
+    return;
+  }
+  // home again: out of the ring on deck 05, which shuts behind
+  leaveJungle();
+  studio.where = 'deck';
+  ambience.setDucked(false);
+  const d = deckByKey('gate');
+  studioUI.setLoc(d.code);
+  decks.arriveByGate(() => deckUI.openDeck('gate'));
+  wireGate();
+  const gd = gateDeck();
+  gd.gate.reset();
+  gd.gate.openNow();
+  deckUI.gateState('open', 7);
+  setTimeout(() => { if (gd.gate.state === 'open') gd.gate.shutdown(); }, reducedTrip ? 600 : 1500);
+}
+function leaveJungle() {
+  if (!jungle) return;
+  jungle.setActive(false);
+  deckUI.showJungle(false);
+  sfx.stopJungle();
+}
 const deckByKey = (key) => DECKS.find((d) => d.key === key);
 // flash the view white, swap what is behind it, then let it fade
 function cutTo(fn) {
@@ -656,6 +788,11 @@ function arriveAt(key, fromAbove, instant = false) {
   studioUI.setLoc(d.code);
   setStudioHash(`studio/${key}`);
   ensureDecks().arrive(key, fromAbove, () => {
+    if (key === 'gate') {
+      wireGate();
+      gateDeck().gate.reset();
+      deckUI.gateState('idle', 0);
+    }
     deckUI.openDeck(key);
     // the projector runs hot while a piece is up on the screen
     if (key === 'media') decks.setLive(true);
@@ -696,6 +833,7 @@ function deckToLift() {
   if (studio.where !== 'deck' || decks.stage !== 'deck') return;
   deckUI.closeDeck();
   decks.setLive(false);
+  if (decks.key === 'gate' && gateDeck()) gateDeck().gate.shutdown();
   decks.toLift(() => deckUI.showLift(decks.key));
 }
 
@@ -730,6 +868,8 @@ function handleResize() {
   else post.resize(w, h);
   if (hangar) hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
   if (decks) decks.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  if (jungle) jungle.setAspect(window.innerWidth / window.innerHeight);
+  if (wormhole) wormhole.setAspect(window.innerWidth / window.innerHeight);
 }
 window.addEventListener('resize', handleResize);
 handleResize();
@@ -753,6 +893,15 @@ window.addEventListener('mousemove', (e) => {
   if (studio.stage === 'inside') {
     studio.hover = -1;
     studio.liftHover = false;
+    if (studio.where === 'jungle') {
+      if (e.target === canvas && !e.buttons) document.body.style.cursor = jungle.hover(pointerNDC) ? 'pointer' : '';
+      return;
+    }
+    if (studio.where === 'deck' && e.target === canvas && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
+      raycaster.setFromCamera(pointerNDC, decks.camera);
+      document.body.style.cursor = raycaster.intersectObject(gateDeck().gate.aperture, false)[0] ? 'pointer' : '';
+      return;
+    }
     if (studio.where === 'hangar' && hangar.stage === 'hangar' && e.target === canvas) {
       raycaster.setFromCamera(pointerNDC, hangar.camera);
       const hit = raycaster.intersectObjects(hangar.hits, false)[0];
@@ -788,12 +937,25 @@ window.addEventListener('mousemove', (e) => {
 });
 
 window.addEventListener('click', (e) => {
+  // the end of a look around in the jungle is not a click
+  if (studio.stage === 'inside' && studio.where === 'jungle' && jungle.consumeDrag()) return;
   if (e.target === canvas && !eggs.busy) {
     pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
     const egg = eggs.pick(pointerNDC);
     if (egg) { eggs.collect(egg); return; }
   }
   if (studio.stage === 'inside') {
+    if (e.target === canvas && studio.where === 'jungle') {
+      pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+      jungle.tap(pointerNDC);
+      return;
+    }
+    if (e.target === canvas && studio.where === 'deck' && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
+      pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+      raycaster.setFromCamera(pointerNDC, decks.camera);
+      if (raycaster.intersectObject(gateDeck().gate.aperture, false)[0]) stepThrough();
+      return;
+    }
     if (e.target !== canvas || !hangar || studio.where !== 'hangar' || hangar.stage !== 'hangar') return;
     pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
     raycaster.setFromCamera(pointerNDC, hangar.camera);
@@ -1028,9 +1190,10 @@ const mediaRect = { x: 0, y: 0, w: 0, h: 0, visible: false };
 function studioFrame(t, dt) {
   mx += (targetMx - mx) * 0.06;
   my += (targetMy - my) * 0.06;
-  const onDeck = studio.where === 'deck';
+  const was = studio.where;
+  const onDeck = was === 'deck';
   if (onDeck) decks.update(t, dt, { mx, my });
-  else hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton, liftHot: studio.liftHover || studioUI.hoverLift });
+  else if (was === 'hangar') hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton, liftHot: studio.liftHover || studioUI.hoverLift });
   // the flash from the cut fades as the bay opens up; on the way out it builds again
   if (studio.leaveT >= 0) {
     studio.leaveT += dt;
@@ -1057,6 +1220,20 @@ function studioFrame(t, dt) {
   dockFlash.style.opacity = studio.flash.toFixed(3);
   sensorPill.classList.remove('alert');
   hudClock.textContent = `SYS.TIME ${new Date().toISOString().slice(11, 19)} UTC`;
+  if (studio.where === 'wormhole') {
+    const k = wormhole.update(t, was === 'wormhole' ? dt : 0);
+    sensorPill.classList.add('alert');
+    sensorText.textContent = 'SUBSPACE // IN TRANSIT';
+    if (k >= 1 && !studio.travelDone && studio.cutT < 0) { studio.travelDone = true; cutTo(finishTravel); }
+    post.render(wormhole.scene, wormhole.camera, t, dt, null);
+    return;
+  }
+  if (studio.where === 'jungle') {
+    jungle.update(t, was === 'jungle' ? dt : 0);
+    sensorText.textContent = jungle.state === 'dialing' || jungle.state === 'leaving' ? 'GATE ACTIVE // DIALING HOME' : 'P4R 7K2 // UNCHARTED';
+    post.render(jungle.scene, jungle.camera, t, dt, jungle.sunOnScreen(), 1);
+    return;
+  }
   if (studio.where === 'deck') {
     // the cut may just have swapped us over: make sure the deck camera has a pose before drawing
     if (!onDeck) decks.update(t, 0, { mx, my });
@@ -1065,7 +1242,7 @@ function studioFrame(t, dt) {
     post.render(decks.scene, decks.camera, t, dt, null);
     return;
   }
-  if (onDeck) hangar.update(t, 0, { mx, my, hover: -1, liftHot: false });
+  if (was !== 'hangar') hangar.update(t, 0, { mx, my, hover: -1, liftHot: false });
   studioUI.placeDoors(doorProject, studio.hover, liftProject, studio.liftHover);
   studioUI.placeHolo(holoProject);
   const room = hangar.stage === 'room' || hangar.stage === 'toRoom' ? DOORS[hangar.room] : null;
@@ -1393,9 +1570,25 @@ window.__setHangar = (what) => {
   for (let i = 0; i < 40; i++) updateScene(simT + i * 0.041667, 0.041667);
 };
 
+// Look dev hook: straight into the jungle, optionally at a pose (x, z, yaw, pitch)
+window.__jungle = (x, z, yaw, pitch) => {
+  if (studio.stage !== 'inside') { introP = 1; endIntro(); startDock(true); }
+  if (studio.where !== 'jungle') {
+    studioUI.closeRoom();
+    studioUI.showDoors(false);
+    hangar.parkLift();
+    setAway(true);
+    ensureDecks();
+    ensureJungle();
+    studio.travelTo = 'jungle';
+    finishTravel();
+  }
+  if (x != null) jungle.debugPose(x, z, yaw, pitch);
+};
+
 // Deep links: #studio, #studio/what, #studio/devlog and #studio/<deck> skip the intro and open the hangar
 (() => {
-  const m = location.hash.match(/^#studio(?:\/(what|devlog|media|party|quarters|command))?$/);
+  const m = location.hash.match(/^#studio(?:\/(what|devlog|media|party|quarters|command|gate))?$/);
   if (!m) return;
   introP = 1;
   endIntro();

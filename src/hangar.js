@@ -1193,10 +1193,10 @@ export function createHangar(renderer) {
       g.fillStyle = '#ffb35c';
       g.font = '700 22px Consolas, monospace';
       g.fillText('LIFT 03', 18, 36);
-      g.font = '15px Consolas, monospace';
-      ['04 COMMAND', '03 QUARTERS', '02 PARTY', '01 MEDIA', '00 HANGAR'].forEach((l, i) => {
-        g.fillStyle = i === 4 ? '#ffe2b8' : 'rgba(255,179,92,0.7)';
-        g.fillText(`${i === 4 ? '>' : ' '} ${l}`, 18, 70 + i * 24);
+      g.font = '14px Consolas, monospace';
+      ['05 GATE', '04 COMMAND', '03 QUARTERS', '02 PARTY', '01 MEDIA', '00 HANGAR'].forEach((l, i) => {
+        g.fillStyle = i === 5 ? '#ffe2b8' : 'rgba(255,179,92,0.7)';
+        g.fillText(`${i === 5 ? '>' : ' '} ${l}`, 18, 62 + i * 21);
       });
     });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshBasicMaterial({ map: lift.screenTex, color: new THREE.Color(1.5, 1.5, 1.5) }));

@@ -1,6 +1,7 @@
-// Easter eggs: five small nods to the things Reat loves, hidden around the station.
+// Easter eggs: seven small nods to the things Reat loves, hidden around the station.
 // Clicking one collects it (kept in localStorage), a card tells its story, and the
-// HUD counts them. Whoever finds all five gets a last transmission.
+// HUD counts them. Whoever finds all seven gets a last transmission. The gate on
+// deck 05 is awarded when someone first travels through it and stays where it is.
 // The models are simple homages built from primitives, no original assets.
 import * as THREE from 'three';
 
@@ -47,11 +48,27 @@ export const EGGS = [
       'Middle-earth is a world I keep coming back to. Its message stayed with me: even the smallest person can change the course of the future. ' +
       'You found it hanging from my terminal. I promise I am not keeping it.',
   },
+  {
+    id: 'gate',
+    name: 'The Stargate',
+    tag: 'STARGATE',
+    text:
+      'A ring of stone that opens a door to another world, seven symbols at a time. ' +
+      'You dialed it yourself and stepped through. Somewhere on the other side something is still waiting to be found.',
+  },
+  {
+    id: 'hat',
+    name: 'The Fedora',
+    tag: 'INDIANA JONES',
+    text:
+      'Indiana Jones has been a hero of mine ever since I was a kid. ' +
+      'I still do not know whether it was the role or the actor.',
+  },
 ];
 
 export const FINAL_TEXT = [
-  'You found all five.',
-  'That means you did not just pass through. You flew past every planet, looked behind the crates in the hangar and searched my dev log room.',
+  'You found all seven.',
+  'That means you did not just pass through. You flew past every planet, looked behind the crates in the hangar, searched my dev log room, dialed the gate and walked a jungle on another world.',
   'I built this station piece by piece, and knowing that someone took the time to explore every corner of it means more to me than I can say. Thank you.',
 ];
 
@@ -400,6 +417,17 @@ export function createEggHunt({ onFinalOpen, onFinalClose } = {}) {
     return best;
   }
 
+  // for eggs that stay in the world: mark found and tell the story, without the beam out
+  function award(id) {
+    if (found.has(id)) return false;
+    found.add(id);
+    saveFound(found);
+    renderCounter(true);
+    if (found.size === total) finalPending = true;
+    showCard(EGGS.find((x) => x.id === id));
+    return true;
+  }
+
   function collect(entry) {
     if (found.has(entry.id)) return;
     found.add(entry.id);
@@ -429,6 +457,7 @@ export function createEggHunt({ onFinalOpen, onFinalClose } = {}) {
     add,
     pick,
     collect,
+    award,
     update,
     isFound: (id) => found.has(id),
     get busy() { return final.classList.contains('open'); },

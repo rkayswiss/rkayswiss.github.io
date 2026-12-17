@@ -91,7 +91,7 @@ export function createStudioUI({ onDoor, onLift = () => {}, onBack, onUndock, on
   // the lift platform gets a button of its own, projected over the platform
   const liftBtn = el('button', 'studio-door lift-btn', '<span class="sd-code">LIFT 03 // PLATFORM</span><span class="sd-label">Decks</span><span class="sd-meta">CALL LIFT &#9650;</span>');
   liftBtn.type = 'button';
-  liftBtn.setAttribute('aria-label', 'Lift to the decks: Media Bay, Party Deck, Living Quarters, Command Deck');
+  liftBtn.setAttribute('aria-label', 'Lift to the decks: Media Bay, Party Deck, Living Quarters, Command Deck, Gate Room');
   liftBtn.addEventListener('click', () => onLift());
   let hoverLift = false;
   liftBtn.addEventListener('mouseenter', () => { hoverLift = true; });

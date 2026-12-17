@@ -1,4 +1,5 @@
 import { DECKS } from './decks.js';
+import { GLYPHS, glyphDataURL } from './stargate.js';
 
 // DOM layer for the lift and the decks: the deck picker on the platform, the
 // live screen in the Media Bay, the Spotify panel on the Party Deck and the
@@ -26,7 +27,7 @@ function el(tag, cls, html) {
   return e;
 }
 
-export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }) {
+export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {} }) {
   // ---- lift picker ----
   const liftEl = el('section', 'deck-lift');
   liftEl.setAttribute('aria-label', 'Lift');
@@ -156,7 +157,7 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }
     <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code">DECK 02 // PARTY DECK</span></div>
     <div class="dp-body">
       <h2 class="dp-title">Party Deck</h2>
-      <p class="dp-text">My music as an artist, made in Reat's Music Studio and out on Spotify. Press play, the floor is yours.</p>
+      <p class="dp-text">My own music as an artist, released on Spotify. Press play, the floor is yours.</p>
       <div class="dp-embed"></div>
       <a class="dp-link" href="${SPOTIFY_PAGE}" target="_blank" rel="noopener">OPEN ON SPOTIFY &#8599;</a>
     </div>`;
@@ -178,6 +179,86 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }
   site.inert = true;
   document.body.appendChild(site);
   site.querySelector('.dp-lift').addEventListener('click', () => onToLift());
+
+  // ---- Gate Room: the dialing panel ----
+  const gatePanel = el('section', 'deck-panel deck-gate');
+  gatePanel.setAttribute('aria-label', 'Gate Room');
+  gatePanel.setAttribute('aria-hidden', 'true');
+  gatePanel.innerHTML = `
+    <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code">DECK 05 // GATE ROOM</span></div>
+    <div class="dp-body">
+      <h2 class="dp-title">Gate Room</h2>
+      <p class="dp-text dg-hint">Dial seven symbols. Each one turns the ring and locks a chevron.</p>
+      <div class="dg-chev" aria-hidden="true">${'<i></i>'.repeat(7)}</div>
+      <div class="dg-keys" role="group" aria-label="Gate symbols">${Array.from({ length: GLYPHS }, (_, i) => `<button type="button" class="dg-key" data-i="${i}" aria-label="Symbol ${i + 1}"></button>`).join('')}</div>
+      <div class="dg-row">
+        <button type="button" class="dg-btn dg-clear">RESET</button>
+        <button type="button" class="dg-btn dg-engage" disabled>ENGAGE</button>
+      </div>
+      <button type="button" class="dg-btn dg-through" hidden>STEP THROUGH &#8594;</button>
+    </div>`;
+  gatePanel.inert = true;
+  document.body.appendChild(gatePanel);
+  const gKeys = [...gatePanel.querySelectorAll('.dg-key')];
+  const gPips = [...gatePanel.querySelectorAll('.dg-chev i')];
+  const gHint = gatePanel.querySelector('.dg-hint');
+  const gEngage = gatePanel.querySelector('.dg-engage');
+  const gClear = gatePanel.querySelector('.dg-clear');
+  const gThrough = gatePanel.querySelector('.dg-through');
+  let glyphsDrawn = false;
+  gatePanel.querySelector('.dg-keys').addEventListener('click', (e) => {
+    const b = e.target.closest('.dg-key');
+    if (!b || b.classList.contains('used')) return;
+    if (onDial(+b.dataset.i)) b.classList.add('used');
+  });
+  gEngage.addEventListener('click', () => onEngage());
+  gClear.addEventListener('click', () => onEngage('reset'));
+  gThrough.addEventListener('click', () => onThrough());
+  gatePanel.querySelector('.dp-lift').addEventListener('click', () => onToLift());
+  function gateState(st, locked = 0) {
+    gPips.forEach((p, i) => p.classList.toggle('on', i < locked));
+    gatePanel.dataset.state = st;
+    gEngage.disabled = st !== 'ready';
+    gThrough.hidden = st !== 'open';
+    gClear.disabled = st === 'opening' || st === 'open' || locked === 0;
+    if (st === 'idle' && locked === 0) gKeys.forEach((b) => b.classList.remove('used'));
+    gatePanel.classList.toggle('busy', st === 'spinning' || st === 'locking' || st === 'opening');
+    gHint.textContent =
+      st === 'open' ? 'The gate is open. Click the horizon or step through.'
+      : st === 'opening' ? 'Establishing the wormhole...'
+      : st === 'ready' ? 'Seven chevrons locked. Press ENGAGE to open the gate.'
+      : locked > 0 ? `Chevron ${locked} locked. ${7 - locked} to go.`
+      : 'Dial seven symbols. Each one turns the ring and locks a chevron.';
+    if (st === 'ready') gEngage.focus({ preventScroll: true });
+    if (st === 'open') gThrough.focus({ preventScroll: true });
+  }
+
+  // ---- the jungle: how to move, and the way home ----
+  const jungle = el('section', 'deck-panel deck-jungle');
+  jungle.setAttribute('aria-label', 'Jungle');
+  jungle.setAttribute('aria-hidden', 'true');
+  jungle.innerHTML = `
+    <div class="dp-bar"><span class="dp-code">P4R 7K2 // UNCHARTED</span></div>
+    <div class="dp-body">
+      <p class="dp-text dj-help"></p>
+      <button type="button" class="dg-btn dj-home">DIAL HOME</button>
+    </div>`;
+  jungle.inert = true;
+  document.body.appendChild(jungle);
+  const jHome = jungle.querySelector('.dj-home');
+  jHome.addEventListener('click', () => onHome());
+  const touchy = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  jungle.querySelector('.dj-help').textContent = touchy
+    ? 'Drag to look around, tap the ground to walk there. Something was left behind here.'
+    : 'Drag to look around. Walk with WASD or the arrow keys, or click the ground. Something was left behind here.';
+  function showJungle(on) {
+    jungle.classList.toggle('open', on);
+    jungle.setAttribute('aria-hidden', on ? 'false' : 'true');
+    jungle.inert = !on;
+    jHome.disabled = false;
+    jHome.textContent = 'DIAL HOME';
+  }
+  function jungleDialing() { jHome.disabled = true; jHome.textContent = 'DIALING...'; }
 
   let openKey = null;
   function openPanel(p, on) {
@@ -208,6 +289,13 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }
       openPanel(party, true);
       onMedia(true);
       setTimeout(() => { if (openKey === 'party') party.querySelector('.dp-lift').focus({ preventScroll: true }); }, 700);
+    } else if (key === 'gate') {
+      if (!glyphsDrawn) {
+        glyphsDrawn = true;
+        gKeys.forEach((b, i) => { b.style.backgroundImage = `url(${glyphDataURL(i, '#ffc47a', 96)})`; });
+      }
+      openPanel(gatePanel, true);
+      setTimeout(() => { if (openKey === 'gate') (gatePanel.querySelector('.dg-key:not(.used)') || gatePanel.querySelector('.dp-lift')).focus({ preventScroll: true }); }, 700);
     } else {
       site.setAttribute('aria-label', d.title);
       site.querySelector('.dp-code').textContent = d.code;
@@ -232,6 +320,8 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }
       // drop the player after the fade so playback stops and nothing keeps talking to Spotify
       setTimeout(() => { if (openKey !== 'party') embedBox.replaceChildren(); }, 600);
       onMedia(false);
+    } else if (openKey === 'gate') {
+      openPanel(gatePanel, false);
     } else {
       openPanel(site, false);
     }
@@ -247,5 +337,8 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {} }
     closeDeck,
     get deckOpen() { return openKey; },
     placeMedia,
+    gateState,
+    showJungle,
+    jungleDialing,
   };
 }
