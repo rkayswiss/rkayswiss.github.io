@@ -1194,6 +1194,15 @@
     .comm-bar-right { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); }
     #comm #comm-close { padding: 2px 4px; color: var(--muted); font-size: 12px; }
     #comm #comm-close:hover, #comm #comm-close:focus-visible { color: var(--text); }
+    #comm #comm-replay {
+      padding: 3px 8px;
+      color: var(--cyan);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      border: 1px solid rgba(92, 225, 255, 0.45);
+    }
+    #comm #comm-replay[hidden] { display: none; }
+    #comm #comm-replay:hover, #comm #comm-replay:focus-visible { color: #04111c; background: var(--cyan); }
     .comm-view {
       position: relative;
       height: min(56vh, 540px);
@@ -1470,6 +1479,7 @@
         <span><span class="comm-dot"></span>CH 01 // R. KAY</span>
         <span class="comm-bar-right">
           <span id="comm-status">LIVE</span>
+          <button type="button" id="comm-replay" aria-label="Play transmission again" hidden>▶ PLAY AGAIN</button>
           <button type="button" id="comm-close" aria-label="Close transmission">✕</button>
         </span>
       </div>

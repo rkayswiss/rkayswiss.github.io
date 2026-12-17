@@ -12,6 +12,7 @@ export function createComm({ canShow, onAudio }) {
   const btnAccept = document.getElementById('comm-accept');
   const btnDecline = document.getElementById('comm-decline');
   const btnClose = document.getElementById('comm-close');
+  const btnReplay = document.getElementById('comm-replay');
 
   let state = 'idle'; // idle -> ringing -> live -> closing -> done
   let offerTimer = 0;
@@ -37,21 +38,36 @@ export function createComm({ canShow, onAudio }) {
     }, OFFER_DELAY);
   }
 
+  function play() {
+    video.play().catch(() => {
+      // sound refused after all: play muted, the caption carries the words
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
+
   function accept() {
     if (state !== 'ringing') return;
     setState('live');
     status.textContent = 'LIVE';
+    btnReplay.hidden = true;
     video.currentTime = 0;
     onAudio(true);
     // the window opens first, then the hologram starts talking
     setTimeout(() => {
-      if (state !== 'live') return;
-      video.play().catch(() => {
-        // sound refused after all: play muted, the caption carries the words
-        video.muted = true;
-        video.play().catch(() => {});
-      });
+      if (state === 'live') play();
     }, 520);
+  }
+
+  // the window stays open after the clip, so the visitor can run it again
+  function replay() {
+    if (state !== 'live') return;
+    status.textContent = 'LIVE';
+    btnReplay.hidden = true;
+    btnClose.focus();
+    video.currentTime = 0;
+    onAudio(true);
+    play();
   }
 
   function close(delay = 0) {
@@ -65,19 +81,24 @@ export function createComm({ canShow, onAudio }) {
         video.pause();
         video.removeAttribute('src');
         video.load();
+        btnReplay.hidden = true;
         setState('done');
       }, 600);
     }, delay);
   }
 
   video.addEventListener('ended', () => {
+    if (state !== 'live') return;
     status.textContent = 'TRANSMISSION END';
-    close(1600);
+    onAudio(false);
+    btnReplay.hidden = false;
+    btnReplay.focus();
   });
 
   btnAccept.addEventListener('click', (e) => { e.stopPropagation(); accept(); });
   btnDecline.addEventListener('click', (e) => { e.stopPropagation(); close(); });
   btnClose.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+  btnReplay.addEventListener('click', (e) => { e.stopPropagation(); replay(); });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (state === 'ringing' || state === 'live')) close();
   });
