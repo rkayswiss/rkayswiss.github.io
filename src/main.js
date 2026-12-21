@@ -19,6 +19,11 @@ import { ALERT_SECONDS } from './bridge.js';
 import { createDeckUI } from './deck-ui.js';
 import { createComm } from './comm.js';
 import { createEggHunt, BUILDERS } from './eggs.js';
+import { createConsent } from './consent.js';
+import { createHoloTalk } from './holo-talk.js';
+
+// Asked first: nothing outside this site loads before the visitor agrees
+const consent = createConsent();
 
 const canvas = document.getElementById('bg-canvas');
 const holoPanel = document.getElementById('holo-panel');
@@ -66,6 +71,11 @@ const pwTools = document.getElementById('pw-tools');
     }
   } catch {
     // fallback below
+  }
+  // the GitHub fallback is an outside request, so it waits for consent like the rest
+  if (!consent.has('media')) {
+    gatewayStatus.textContent = 'CONTACT.MD';
+    return;
   }
   try {
     const resp = await fetch('https://raw.githubusercontent.com/trontronicent/trontronicent/main/contact.md');
@@ -195,8 +205,12 @@ ABOUT_CHAPTERS.forEach((ch, idx) => {
 setToolList(BAKED_TOOLS);
 selectPlanet(0);
 
-// Optional live refresh: new public repos join the orbit; if GitHub is unreachable the snapshot stays
-(async () => {
+// Optional live refresh: new public repos join the orbit; if GitHub is unreachable the snapshot stays.
+// Only with consent for outside media, otherwise the snapshot baked into the build is all there is.
+let toolsRefreshed = false;
+const refreshTools = async () => {
+  if (toolsRefreshed || !consent.has('media')) return;
+  toolsRefreshed = true;
   try {
     const ctrl = new AbortController();
     setTimeout(() => ctrl.abort(), 5000);
@@ -209,7 +223,10 @@ selectPlanet(0);
   } catch {
     // snapshot only
   }
-})();
+};
+refreshTools();
+consent.onChange(refreshTools);
+document.getElementById('btn-privacy').addEventListener('click', () => consent.open());
 
 // ---- Tools in orbit (snapshot baked into the build, live list only adds to it) ----
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -625,6 +642,7 @@ function ensureDecks() {
   return decks;
 }
 const deckUI = createDeckUI({
+  consent,
   onPick: (key) => pickDeck(key),
   onStepOff: () => { if (studio.where === 'deck') pickDeck(decks.key); else stepOffLift(); },
   onToLift: () => deckToLift(),
@@ -660,6 +678,14 @@ function startBridgeWalk() {
   if (!onBridge() || decks.stage !== 'deck') return;
   if (decks.startRoam()) deckUI.roamMode(true);
 }
+// the hologram of Reat: a click and it says one of its lines
+const holoTalk = createHoloTalk({
+  onSpeaking: (on) => {
+    const b = bridgeDeck();
+    if (b && b.reat) b.reat.setSpeaking(on);
+    ambience.setDucked(on);
+  },
+});
 function stopBridgeWalk() {
   if (!onBridge() || decks.stage !== 'roam') return;
   deckUI.roamMode(false);
@@ -992,7 +1018,9 @@ window.addEventListener('click', (e) => {
     if (e.target === canvas && onBridge()) {
       if (decks.consumeDrag()) return;
       pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
-      if (decks.tap(pointerNDC) === 'button') setAlert(!bridgeDeck().alerting);
+      const what = decks.tap(pointerNDC);
+      if (what === 'button') setAlert(!bridgeDeck().alerting);
+      else if (what === 'holo') holoTalk.speak();
       return;
     }
     if (e.target === canvas && studio.where === 'deck' && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
@@ -1137,7 +1165,13 @@ let introSpeed = 1;
 function endIntro() {
   if (!document.body.classList.contains('intro')) return;
   document.body.classList.remove('intro');
-  comm.offer();
+  // the privacy question comes first, the welcome call once it is answered
+  if (consent.decided()) comm.offer();
+  else {
+    consent.offer();
+    let called = false;
+    consent.onChange(() => { if (!called) { called = true; comm.offer(); } });
+  }
 }
 if (introP >= 1) endIntro();
 const skipIntro = () => { if (introP < 1) introSpeed = 5; };
@@ -1238,6 +1272,7 @@ function studioFrame(t, dt) {
   const was = studio.where;
   const onDeck = was === 'deck';
   if (onDeck) decks.update(t, dt, { mx, my });
+  if (holoTalk.speaking && !onBridge()) holoTalk.stop();
   else if (was === 'hangar') hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton, liftHot: studio.liftHover || studioUI.hoverLift });
   // the flash from the cut fades as the bay opens up; on the way out it builds again
   if (studio.leaveT >= 0) {

@@ -1,0 +1,38 @@
+{
+  "ten-years": {
+    "text": "The best feature is the one that still works in ten years.",
+    "spoken": "The best feature is the one that still works in ten years.",
+    "seconds": 3.54
+  },
+  "music-first": {
+    "text": "Make the music first. The pictures will follow.",
+    "spoken": "Make the music first. The pictures will follow.",
+    "seconds": 3.42
+  },
+  "eggs": {
+    "text": "There are {eggs} easter eggs to find in this solar system, and beyond.",
+    "spoken": "There are seven easter eggs to find in this solar system, and beyond.",
+    "seconds": 4.3,
+    "eggs": 7
+  },
+  "own-machine": {
+    "text": "If it runs on your own machine, nobody can switch it off.",
+    "spoken": "If it runs on your own machine, nobody can switch it off.",
+    "seconds": 3.46
+  },
+  "keep-playing": {
+    "text": "Never stop playing with things. That is where the good ideas hide.",
+    "spoken": "Never stop playing with things. That is where the good ideas hide.",
+    "seconds": 4.15
+  },
+  "build-the-tool": {
+    "text": "Build the tool you wish existed, then use it until it stops annoying you.",
+    "spoken": "Build the tool you wish existed, then use it until it stops annoying you.",
+    "seconds": 4.32
+  },
+  "piddy": {
+    "text": "Thanks for the friendship, Piddy.",
+    "spoken": "Thanks for the friendship, Piddy.",
+    "seconds": 2.22
+  }
+}

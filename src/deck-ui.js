@@ -26,7 +26,7 @@ function el(tag, cls, html) {
   return e;
 }
 
-export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {}, onAlert = () => {}, onWalk = () => {} }) {
+export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {}, onAlert = () => {}, onWalk = () => {} }) {
   // ---- lift picker ----
   const liftEl = el('section', 'deck-lift');
   liftEl.setAttribute('aria-label', 'Lift');
@@ -163,6 +163,27 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
   party.inert = true;
   document.body.appendChild(party);
   const embedBox = party.querySelector('.dp-embed');
+  // Spotify sets its own cookies, so the player only loads with consent; until then a
+  // placeholder offers to load it (which counts as that consent) or to open Spotify directly
+  function fillEmbed() {
+    if (consent && !consent.has('media')) {
+      embedBox.innerHTML = `<div class="dp-embed-gate">
+        <p>The Spotify player loads content from Spotify, which sets cookies and receives your IP address.</p>
+        <button type="button" class="dp-embed-load">LOAD SPOTIFY PLAYER</button>
+        <a href="${SPOTIFY_PAGE}" target="_blank" rel="noopener">or open Spotify in a new tab</a></div>`;
+      embedBox.querySelector('.dp-embed-load').addEventListener('click', () => {
+        consent.grant('media');
+        embedBox.replaceChildren();
+        fillEmbed();
+      });
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.title = "Reat's music on Spotify";
+    f.src = SPOTIFY_EMBED;
+    f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    embedBox.appendChild(f);
+  }
   party.querySelector('.dp-lift').addEventListener('click', () => onToLift());
 
   // ---- the decks still being built ----
@@ -351,13 +372,7 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
       onMedia(true);
       setTimeout(() => { if (openKey === 'media') tabs[piece].focus({ preventScroll: true }); }, 500);
     } else if (key === 'party') {
-      if (!embedBox.firstChild) {
-        const f = document.createElement('iframe');
-        f.title = "Reat's music on Spotify";
-        f.src = SPOTIFY_EMBED;
-        f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-        embedBox.appendChild(f);
-      }
+      if (!embedBox.firstChild) fillEmbed();
       openPanel(party, true);
       onMedia(true);
       setTimeout(() => { if (openKey === 'party') party.querySelector('.dp-lift').focus({ preventScroll: true }); }, 700);

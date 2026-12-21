@@ -1178,13 +1178,14 @@ export function createDecks(renderer) {
     play([{ to: viewPose(), dur: 1.6, ease: 'inout' }], () => { stage = 'deck'; if (done) done(); });
   }
   const ray = new THREE.Raycaster();
-  // a click on the deck: 'button' for the red button, 'walk' when it sets a place to walk to
+  // a click on the deck: 'button' for the red button, 'holo' for the hologram, 'walk' when it sets a place to walk to
   function tap(ndc) {
     if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return null;
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(stage === 'roam' ? cur.walk.hits : [cur.walk.button], false)[0];
+    const h = ray.intersectObjects(stage === 'roam' ? cur.walk.hits : [cur.walk.button, cur.walk.holo].filter(Boolean), false)[0];
     if (!h) return null;
     if (h.object === cur.walk.button) return 'button';
+    if (h.object === cur.walk.holo) return 'holo';
     if (h.distance > 30) return null;
     roam.target = new THREE.Vector2(h.point.x, h.point.z);
     return 'walk';
@@ -1192,7 +1193,8 @@ export function createDecks(renderer) {
   function hoverButton(ndc) {
     if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return false;
     ray.setFromCamera(ndc, camera);
-    return !!ray.intersectObject(cur.walk.button, false)[0];
+    const h = ray.intersectObjects(cur.walk.hits, false)[0];
+    return !!h && (h.object === cur.walk.button || h.object === cur.walk.holo);
   }
   function consumeDrag() {
     const d = roam.dragged;

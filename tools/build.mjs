@@ -23,6 +23,7 @@ const outHtml = html
   .replace('<!--BUNDLE-->', () => `<script type="module">\n${js}\n</script>`);
 
 fs.writeFileSync(path.join(root, 'index.html'), outHtml, 'utf8');
+await checkHoloVoice();
 console.log(`Built index.html (${(outHtml.length / 1024).toFixed(1)} KB)`);
 
 // Search engines and screen readers get the same content the 3D scenes show:
@@ -86,4 +87,23 @@ async function buildSeo() {
     + '<li><a tabindex="-1" href="./a-little-weight/">A Little Weight, a twilight highway loop</a></li></ul></section>');
   out.push('</article>');
   return { jsonld, text: out.join('\n  ') };
+}
+
+// The hologram speaks the easter egg count, so its clip must be re-recorded when eggs are added.
+async function checkHoloVoice() {
+  const r = await esbuild.build({
+    stdin: { contents: "export { HOLO_LINES } from './src/holo-lines.js'; export { EGGS } from './src/eggs.js';", resolveDir: root },
+    bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
+  });
+  const { HOLO_LINES, EGGS } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+  const file = path.join(root, 'studio', 'hologram', 'voice', 'voice.json');
+  const voice = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const stale = HOLO_LINES.filter((l) => {
+    const v = voice[l.id];
+    return !v || v.text !== l.text || (l.text.includes('{eggs}') && v.eggs !== EGGS.length);
+  });
+  if (stale.length) {
+    console.warn(`\n  !! Hologram voice out of date (${EGGS.length} easter eggs now): ${stale.map((l) => l.id).join(', ')}`
+      + `\n  !! Re-record with: node tools/holo-voice.mjs ${stale.map((l) => l.id).join(' ')}\n`);
+  }
 }

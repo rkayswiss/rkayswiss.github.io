@@ -4,6 +4,7 @@ import { SUN_DIR, createSpaceBackdrop, createOrbitalPlanet } from './space.js';
 import { makeGlowSprite } from './station.js';
 import { seeded, canvasTex, makeWallTexture, makeConeMaterial } from './hangar.js';
 import BAKED_TOOLS from './tools.json';
+import { createHoloFigure } from './holo-figure.js';
 
 // ---------------------------------------------------------------------------
 // DECK 04: the bridge. A wide curved window onto the planet, a forward helm,
@@ -18,6 +19,7 @@ const ZE = -R * Math.cos(A); // where the arc meets the side walls
 const WIN_LO = 1.15, WIN_HI = 7.5;
 const DAIS_Z = 2.4, DAIS_R1 = 3.2, DAIS_R2 = 2.5, DAIS_H1 = 0.18, DAIS_H2 = 0.36;
 const HOLO_Z = -3.4;
+const REAT = { x: -3.3, z: -6.4, ry: 0.16 }; // the hologram of Reat on its floor projector
 const EYE = 1.64;
 export const ALERT_SECONDS = 12;
 
@@ -567,6 +569,13 @@ export function buildBridge(env, kit) {
   scene.add(cone);
   const HOLO_CONE_N = holoCone.uniforms.uColor.value.clone();
 
+  // ---------------------------------------------------------------- Reat as a hologram, front left of the dais: click to hear a line
+  const reat = createHoloFigure({ url: './studio/hologram/reat.glb', height: 1.8, trim: M.trim, hull: M.hull, stripMat });
+  reat.group.position.set(REAT.x, 0, REAT.z);
+  reat.group.rotation.y = REAT.ry;
+  scene.add(reat.group);
+  col(REAT.x, REAT.z, 0.72);
+
   // ---------------------------------------------------------------- the command dais
   {
     const s1 = new THREE.Mesh(new THREE.CylinderGeometry(DAIS_R1, DAIS_R1, DAIS_H1, 72), M.dark);
@@ -919,8 +928,9 @@ export function buildBridge(env, kit) {
   scene.add(daisTop);
   const walk = {
     eye: EYE,
-    hits: [btnHit, floor, daisTop],
+    hits: [btnHit, reat.hit, floor, daisTop],
     button: btnHit,
+    holo: reat.hit,
     floorY(x, z) {
       const d = Math.hypot(x, z - DAIS_Z);
       return d < DAIS_R2 ? DAIS_H2 : d < DAIS_R1 ? DAIS_H1 : 0;
@@ -961,6 +971,7 @@ export function buildBridge(env, kit) {
   return {
     key: 'command', scene, lift, pz, still: false, walk,
     get alerting() { return alertTarget > 0; },
+    reat,
     setAlert(on) {
       alertTarget = on ? 1 : 0;
       if (on) { alertT = 0; pressT = 1; }
@@ -1019,6 +1030,7 @@ export function buildBridge(env, kit) {
       holoFill.color.copy(CYAN).multiplyScalar(0.5).lerp(tmpC.copy(RED).multiplyScalar(0.5), alertA);
       holoCone.uniforms.uColor.value.copy(HOLO_CONE_N).lerp(RED, alertA);
       holoCone.uniforms.uTime.value = t;
+      reat.update(t, dt, alertA, reduced);
 
       // the button: the cover flips up while the alert runs, the cap glows
       coverPivot.rotation.x += ((alertTarget ? -1.9 : 0) - coverPivot.rotation.x) * Math.min(1, dt * 6);
