@@ -15,6 +15,7 @@ import { FW, SUN_CENTER, createFarewellFX, buildFarewellPath, overlayAt } from '
 import { createHangar, DOORS } from './hangar.js';
 import { createStudioUI } from './studio-ui.js';
 import { createDecks, DECKS, deckLevel } from './decks.js';
+import { ALERT_SECONDS } from './bridge.js';
 import { createDeckUI } from './deck-ui.js';
 import { createComm } from './comm.js';
 import { createEggHunt, BUILDERS } from './eggs.js';
@@ -391,7 +392,8 @@ window.addEventListener('keydown', (e) => {
     // in the jungle and in transit Escape only closes cards; the way back is the gate
     if (studio.where === 'jungle' || studio.where === 'wormhole') return;
     if (studio.where === 'deck') {
-      if (decks.stage === 'deck') deckToLift();
+      if (decks.stage === 'roam') stopBridgeWalk();
+      else if (decks.stage === 'deck') deckToLift();
       else if (decks.stage === 'lift') pickDeck(decks.key);
       return;
     }
@@ -631,7 +633,38 @@ const deckUI = createDeckUI({
   onEngage: (what) => engageGate(what),
   onThrough: () => stepThrough(),
   onHome: () => { if (jungle) jungle.dialHome(); },
+  onAlert: () => { const b = bridgeDeck(); if (b) setAlert(!b.alerting); },
+  onWalk: (on) => (on ? startBridgeWalk() : stopBridgeWalk()),
 });
+
+// ---- The bridge on deck 04: the red alert and walking around ----
+let alertTimer = 0;
+function bridgeDeck() { return decks && decks.commandDeck; }
+function onBridge() {
+  return studio.stage === 'inside' && studio.where === 'deck' && decks && decks.key === 'command' && (decks.stage === 'deck' || decks.stage === 'roam') && studio.cutT < 0;
+}
+function setAlert(on) {
+  const b = bridgeDeck();
+  if (!b || b.alerting === on || (on && !onBridge())) return;
+  b.setAlert(on);
+  deckUI.alertState(on);
+  clearTimeout(alertTimer);
+  if (on) {
+    sfx.play('alert', ALERT_SECONDS);
+    alertTimer = setTimeout(() => setAlert(false), ALERT_SECONDS * 1000);
+  } else {
+    sfx.play('alertOff');
+  }
+}
+function startBridgeWalk() {
+  if (!onBridge() || decks.stage !== 'deck') return;
+  if (decks.startRoam()) deckUI.roamMode(true);
+}
+function stopBridgeWalk() {
+  if (!onBridge() || decks.stage !== 'roam') return;
+  deckUI.roamMode(false);
+  decks.stopRoam();
+}
 
 // ---- The gate on deck 05, the trip through it and the jungle on the other side ----
 const reducedTrip = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -831,6 +864,7 @@ function pickDeck(key) {
 }
 function deckToLift() {
   if (studio.where !== 'deck' || decks.stage !== 'deck') return;
+  setAlert(false);
   deckUI.closeDeck();
   decks.setLive(false);
   if (decks.key === 'gate' && gateDeck()) gateDeck().gate.shutdown();
@@ -897,6 +931,11 @@ window.addEventListener('mousemove', (e) => {
       if (e.target === canvas && !e.buttons) document.body.style.cursor = jungle.hover(pointerNDC) ? 'pointer' : '';
       return;
     }
+    if (studio.where === 'deck' && e.target === canvas && onBridge()) {
+      if (e.buttons) return;
+      document.body.style.cursor = decks.hoverButton(pointerNDC) ? 'pointer' : decks.stage === 'roam' ? 'grab' : '';
+      return;
+    }
     if (studio.where === 'deck' && e.target === canvas && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
       raycaster.setFromCamera(pointerNDC, decks.camera);
       document.body.style.cursor = raycaster.intersectObject(gateDeck().gate.aperture, false)[0] ? 'pointer' : '';
@@ -948,6 +987,12 @@ window.addEventListener('click', (e) => {
     if (e.target === canvas && studio.where === 'jungle') {
       pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
       jungle.tap(pointerNDC);
+      return;
+    }
+    if (e.target === canvas && onBridge()) {
+      if (decks.consumeDrag()) return;
+      pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+      if (decks.tap(pointerNDC) === 'button') setAlert(!bridgeDeck().alerting);
       return;
     }
     if (e.target === canvas && studio.where === 'deck' && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
@@ -1238,7 +1283,9 @@ function studioFrame(t, dt) {
     // the cut may just have swapped us over: make sure the deck camera has a pose before drawing
     if (!onDeck) decks.update(t, 0, { mx, my });
     deckUI.placeMedia(decks.screenRect(window.innerWidth, window.innerHeight, mediaRect));
-    sensorText.textContent = deckByKey(decks.key).code;
+    const red = decks.key === 'command' && bridgeDeck() && bridgeDeck().alerting;
+    sensorPill.classList.toggle('alert', !!red);
+    sensorText.textContent = red ? 'DECK 04 // RED ALERT' : deckByKey(decks.key).code;
     post.render(decks.scene, decks.camera, t, dt, null);
     return;
   }

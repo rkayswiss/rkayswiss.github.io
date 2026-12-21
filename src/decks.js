@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { makeGlowSprite } from './station.js';
-import { seeded, canvasTex, makeWallTexture, makeConeMaterial, makeStarTexture } from './hangar.js';
+import { seeded, canvasTex, makeWallTexture, makeConeMaterial } from './hangar.js';
 import { buildGate, drawGlyph, GLYPHS, R_OUT } from './stargate.js';
+import { buildBridge } from './bridge.js';
 
 // ---------------------------------------------------------------------------
 // The decks above Hangar 03. The lift platform in the hangar climbs, the view
@@ -14,7 +15,7 @@ export const DECKS = [
   { key: 'media', num: '01', code: 'DECK 01 // MEDIA BAY', title: 'Media Bay', building: false },
   { key: 'party', num: '02', code: 'DECK 02 // PARTY DECK', title: 'Party Deck', building: false },
   { key: 'quarters', num: '03', code: 'DECK 03 // LIVING QUARTERS', title: 'Living Quarters', building: true },
-  { key: 'command', num: '04', code: 'DECK 04 // COMMAND DECK', title: 'Command Deck', building: true },
+  { key: 'command', num: '04', code: 'DECK 04 // COMMAND DECK', title: 'Command Deck', building: false },
   { key: 'gate', num: '05', code: 'DECK 05 // GATE ROOM', title: 'Gate Room', building: false },
 ];
 export const deckLevel = (key) => (key === 'hangar' ? 0 : DECKS.findIndex((d) => d.key === key) + 1);
@@ -100,6 +101,13 @@ function buildShell(scene, o) {
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = h;
   scene.add(ceil);
+  buildPit(scene, pz, shaftMat);
+  return pz;
+}
+
+// the shaft under the lift pit, its marker lights and the hazard frame round it
+function buildPit(scene, pz, shaftMat) {
+  const half = LIFT_S / 2 + 0.05;
   // shaft under the pit with a few amber marker lights
   const sh = DROP + 1.5;
   for (const [x, z, ry] of [[0, pz - half, 0], [0, pz + half, Math.PI], [-half, pz, Math.PI / 2], [half, pz, -Math.PI / 2]]) {
@@ -131,7 +139,6 @@ function buildShell(scene, o) {
     m.position.set(x, 0.005, z);
     scene.add(m);
   }
-  return pz;
 }
 
 // the lift deck itself, the same model as in the hangar but open toward the room (-z)
@@ -541,14 +548,14 @@ function buildParty(env) {
   };
 }
 
-// ---- DECKS 03 and 04: still being built ----
+// ---- DECK 03: still being built ----
 function buildSite(env, variant) {
   const W = 16, D = 18, H = 7.5;
   const scene = newScene(env, 0x0d0c0a, 0.018);
   const m = baseMaterials(0x7a7064, 0x4a463f);
   const pz = buildShell(scene, { w: W, d: D, h: H, wallMat: m.wall, floorMat: m.floor, ceilMat: m.ceil, shaftMat: m.shaft });
   const lift = buildLift(scene, pz, m);
-  const rnd = seeded(variant === 'command' ? 41 : 17);
+  const rnd = seeded(17);
 
   // bare studs on the far wall where the plating is still missing
   const studMat = new THREE.MeshStandardMaterial({ color: 0x5c626a, metalness: 0.7, roughness: 0.4 });
@@ -634,7 +641,7 @@ function buildSite(env, variant) {
     g.fillText('UNDER CONSTRUCTION', w / 2, 140);
     g.font = '400 italic 104px Georgia, "Times New Roman", serif';
     g.fillStyle = '#fff1d0';
-    g.fillText(variant === 'command' ? 'Command Deck' : 'Living Quarters', w / 2, 290);
+    g.fillText('Living Quarters', w / 2, 290);
     g.font = '30px Consolas, monospace';
     g.fillStyle = 'rgba(232,184,42,0.85)';
     g.fillText('HARD HATS BEYOND THIS POINT', w / 2, 400);
@@ -683,20 +690,7 @@ function buildSite(env, variant) {
   drum.rotation.x = Math.PI / 2;
   drum.position.set(-3.4, 0.6, -6.9);
   scene.add(drum);
-  if (variant === 'command') {
-    // a half built console ring and the window frame waiting for its glass
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.35, 10, 40, Math.PI * 0.9), m.dark);
-    arc.rotation.x = -Math.PI / 2;
-    arc.rotation.z = Math.PI * 0.05;
-    arc.position.set(0, 0.9, -4.6);
-    scene.add(arc);
-    const winTex = makeStarTexture();
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.4), new THREE.MeshBasicMaterial({ map: winTex, fog: false }));
-    win.position.set(0, 4.6, -D / 2 + 0.04);
-    scene.add(win);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.18, 0.3), pipeMat);
-    for (const y of [3.4, 5.8]) { const f = frame.clone(); f.position.set(0, y, -D / 2 + 0.6); scene.add(f); }
-  } else {
+  {
     // bunk frames, not yet dressed
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, metalness: 0.8, roughness: 0.35 });
     for (const bz of [-6.6, -3.8]) {
@@ -1015,7 +1009,7 @@ export function createDecks(renderer) {
   let env = null;
   const built = {};
   let cur = null;
-  let stage = 'off'; // off, arriving, toView, deck, toLift, lift, departing
+  let stage = 'off'; // off, arriving, toView, deck, toLift, lift, departing, walking, roam
   let aspect = window.innerWidth / window.innerHeight;
   let narrow = window.innerWidth <= 980;
   const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1035,7 +1029,8 @@ export function createDecks(renderer) {
         env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
       }
-      built[key] = key === 'media' ? buildMedia(env) : key === 'party' ? buildParty(env) : key === 'gate' ? buildGateRoom(env) : buildSite(env, key);
+      built[key] = key === 'media' ? buildMedia(env) : key === 'party' ? buildParty(env) : key === 'gate' ? buildGateRoom(env)
+        : key === 'command' ? buildBridge(env, { newScene, buildPit, buildLift, dot }) : buildSite(env, key);
     }
     return built[key];
   }
@@ -1112,9 +1107,143 @@ export function createDecks(renderer) {
     play(cur.exitPath().concat([{ to: viewPose(), dur: 1.6, ease: 'inout' }]), () => { stage = 'deck'; if (done) done(); });
   }
   function leave() {
+    if (stage === 'roam') canvas.style.cursor = '';
     stage = 'off';
     lift.onCut = null; lift.onDone = null;
     queue = []; seg = null; onArrive = null;
+  }
+
+  // ---- walking around a deck that allows it (the bridge): keys, drag to look, click to walk ----
+  const roam = { x: 0, z: 0, yaw: 0, pitch: 0, eye: 1.6, fov: 56, keys: new Set(), drag: null, dragged: false, target: null, bob: 0 };
+  const canvas = renderer.domElement;
+  const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+  canvas.addEventListener('pointerdown', (e) => {
+    if (stage !== 'roam') return;
+    roam.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 };
+    roam.dragged = false;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (stage !== 'roam' || !roam.drag || e.pointerId !== roam.drag.id) return;
+    const dx = e.clientX - roam.drag.x, dy = e.clientY - roam.drag.y;
+    roam.drag.x = e.clientX; roam.drag.y = e.clientY;
+    roam.drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (roam.drag.moved > 6) { roam.dragged = true; canvas.style.cursor = 'grabbing'; }
+    const sens = e.pointerType === 'touch' ? 0.0065 : 0.0042;
+    roam.yaw -= dx * sens;
+    roam.pitch = Math.max(-1.0, Math.min(1.0, roam.pitch - dy * sens));
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!roam.drag || e.pointerId !== roam.drag.id) return;
+    roam.drag = null;
+    if (stage === 'roam') canvas.style.cursor = 'grab';
+  });
+  window.addEventListener('keydown', (e) => {
+    if (stage !== 'roam') return;
+    const k = e.key.toLowerCase();
+    if (!MOVE_KEYS.includes(k)) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    roam.keys.add(k);
+    roam.target = null;
+    e.preventDefault();
+  });
+  window.addEventListener('keyup', (e) => roam.keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => roam.keys.clear());
+
+  function startRoam() {
+    if (stage !== 'deck' || !cur.walk) return false;
+    const w = cur.walk;
+    [roam.x, roam.z] = w.collide(pose.pos.x, pose.pos.z);
+    roam.eye = pose.pos.y;
+    const dx = pose.look.x - pose.pos.x, dy = pose.look.y - pose.pos.y, dz = pose.look.z - pose.pos.z;
+    roam.yaw = Math.atan2(dx, dz);
+    roam.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    roam.fov = pose.fov;
+    roam.keys.clear();
+    roam.target = null;
+    roam.drag = null;
+    stage = 'roam';
+    canvas.style.cursor = 'grab';
+    return true;
+  }
+  function stopRoam(done) {
+    if (stage !== 'roam') return;
+    pose.pos.copy(camera.position);
+    camera.getWorldDirection(tmpV);
+    pose.look.copy(camera.position).add(tmpV);
+    pose.fov = camera.fov;
+    roam.keys.clear();
+    roam.drag = null;
+    canvas.style.cursor = '';
+    stage = 'toView';
+    play([{ to: viewPose(), dur: 1.6, ease: 'inout' }], () => { stage = 'deck'; if (done) done(); });
+  }
+  const ray = new THREE.Raycaster();
+  // a click on the deck: 'button' for the red button, 'walk' when it sets a place to walk to
+  function tap(ndc) {
+    if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return null;
+    ray.setFromCamera(ndc, camera);
+    const h = ray.intersectObjects(stage === 'roam' ? cur.walk.hits : [cur.walk.button], false)[0];
+    if (!h) return null;
+    if (h.object === cur.walk.button) return 'button';
+    if (h.distance > 30) return null;
+    roam.target = new THREE.Vector2(h.point.x, h.point.z);
+    return 'walk';
+  }
+  function hoverButton(ndc) {
+    if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return false;
+    ray.setFromCamera(ndc, camera);
+    return !!ray.intersectObject(cur.walk.button, false)[0];
+  }
+  function consumeDrag() {
+    const d = roam.dragged;
+    roam.dragged = false;
+    return d;
+  }
+  const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+  const roamDir = new THREE.Vector3();
+  function roamStep(dt) {
+    const w = cur.walk;
+    let f = 0, s = 0;
+    if (roam.keys.has('w') || roam.keys.has('arrowup')) f += 1;
+    if (roam.keys.has('s') || roam.keys.has('arrowdown')) f -= 1;
+    if (roam.keys.has('a')) s -= 1;
+    if (roam.keys.has('d')) s += 1;
+    if (roam.keys.has('arrowleft')) roam.yaw += dt * 1.9;
+    if (roam.keys.has('arrowright')) roam.yaw -= dt * 1.9;
+    const fx = Math.sin(roam.yaw), fz = Math.cos(roam.yaw);
+    let vx = fx * f + -fz * s, vz = fz * f + fx * s;
+    if (roam.target && !f && !s) {
+      const dx = roam.target.x - roam.x, dz = roam.target.y - roam.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.3) roam.target = null;
+      else {
+        vx = dx / d; vz = dz / d;
+        roam.yaw += angDiff(roam.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 2.2);
+      }
+    }
+    let moving = 0;
+    const len = Math.hypot(vx, vz);
+    if (len > 0) {
+      const sp = 2.6 * dt / len;
+      const ox = roam.x, oz = roam.z;
+      [roam.x, roam.z] = w.collide(roam.x + vx * sp, roam.z + vz * sp);
+      moving = Math.min(1, Math.hypot(roam.x - ox, roam.z - oz) / (2.6 * dt + 1e-6));
+      if (roam.target && moving < 0.2) roam.target = null; // blocked
+    }
+    const want = w.floorY(roam.x, roam.z) + w.eye;
+    roam.eye += (want - roam.eye) * Math.min(1, dt * 7);
+    roam.fov += ((narrow ? 72 : 64) - roam.fov) * Math.min(1, dt * 3);
+    roam.bob += dt * moving * 7.2;
+    const bobY = calm ? 0 : Math.sin(roam.bob) * 0.03 * moving;
+    camera.position.set(roam.x, roam.eye + bobY, roam.z);
+    roamDir.set(Math.sin(roam.yaw) * Math.cos(roam.pitch), Math.sin(roam.pitch), Math.cos(roam.yaw) * Math.cos(roam.pitch));
+    tmpV.copy(camera.position).add(roamDir);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(tmpV);
+    camera.fov = roam.fov;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
   }
 
   const ease = {
@@ -1137,6 +1266,11 @@ export function createDecks(renderer) {
     const riding = lift.t < 1;
     cur.lift.stripMat.color.copy(AMBER).multiplyScalar(2.2 + (riding ? Math.max(0, Math.sin(t * 9)) * 1.4 : 0));
     if ((stage === 'arriving' || stage === 'departing' || stage === 'lift') && !seg && !queue.length) setPose(liftPose(lift.y));
+    if (stage === 'roam') {
+      roamStep(dt);
+      cur.update(t, dt);
+      return;
+    }
     // camera segments
     if (!seg && queue.length) {
       seg = queue.shift();
@@ -1219,6 +1353,12 @@ export function createDecks(renderer) {
     walkIn,
     arriveByGate,
     get gateDeck() { return built.gate || null; },
+    get commandDeck() { return built.command || null; },
+    startRoam,
+    stopRoam,
+    tap,
+    hoverButton,
+    consumeDrag,
     update,
     setViewport,
     screenRect,

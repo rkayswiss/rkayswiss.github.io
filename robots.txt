@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /test-frames/
+
+Sitemap: https://rkayswiss.github.io/sitemap.xml

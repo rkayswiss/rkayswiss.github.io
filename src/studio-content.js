@@ -64,7 +64,7 @@ export const WHAT_IS = {
     },
   ],
   specs: [
-    ['STATUS', 'Beta 0.9.1'],
+    ['STATUS', 'Beta 0.9.2'],
     ['SYSTEM', 'Windows 10/11, Linux x86_64'],
     ['GPU', 'NVIDIA, 12 GB VRAM or more'],
     ['RAM', '32 GB, 64 GB recommended'],
@@ -75,6 +75,13 @@ export const WHAT_IS = {
 
 // Newest first
 export const DEVLOG = [
+  {
+    date: '2026-12-17', tag: 'HOTFIX', title: '0.9.2: picture and sound in step',
+    body: [
+      'Continue with audio started its sound one frame after the start image and picked up at the end of the untrimmed library video, which left a gap on the timeline. Now it starts from the last frame the clip really shows, its sound starts at exactly that picture, and the result lands right after the clip without a repeated frame.',
+      'Every take of a range or continuation now goes onto the timeline, further takes on tracks of their own, so they can be compared in place. The player follows the sound you actually hear, output latency included, and steers the video by the frames really shown, so the picture stays within about a frame of the music. The beat grid metronome follows along.',
+    ],
+  },
   {
     date: '2026-12-15', tag: 'RELEASE', title: '0.9.1: Colab, headless profiles and UI fixes',
     body: [

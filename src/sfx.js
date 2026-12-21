@@ -165,6 +165,62 @@ export function createSfx(isEnabled) {
     n.stop(t + dur + 0.1); w.stop(t + dur + 0.1);
   }
 
+  // ---- the bridge: red alert ----
+  // a klaxon whoop every 1.25 s for the whole alert, scheduled up front on its own bus so it can be cut short
+  let alertBus = null;
+  function klaxon(dur = 12) {
+    if (!ensure()) return;
+    stopAlert(0.05);
+    const t = ctx.currentTime;
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(out);
+    alertBus = bus;
+    lock();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2600;
+    lp.Q.value = 3;
+    lp.connect(bus);
+    for (let t0 = t + 0.12; t0 < t + dur - 0.4; t0 += 1.25) {
+      for (const det of [0, 7]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(330 + det, t0);
+        o.frequency.exponentialRampToValueAtTime(760 + det, t0 + 0.72);
+        const g = ctx.createGain();
+        env(g, t0, 0.03, 0.11, 0.62, 0.12);
+        o.connect(g); g.connect(lp);
+        o.start(t0); o.stop(t0 + 0.9);
+      }
+    }
+    setTimeout(() => { if (alertBus === bus) alertBus = null; bus.disconnect(); }, (dur + 0.5) * 1000);
+  }
+  function stopAlert(fade = 0.35) {
+    if (!alertBus || !ctx) return;
+    const b = alertBus;
+    alertBus = null;
+    const t = ctx.currentTime;
+    b.gain.cancelScheduledValues(t);
+    b.gain.setValueAtTime(Math.max(0.0001, b.gain.value), t);
+    b.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+    setTimeout(() => b.disconnect(), (fade + 0.1) * 1000);
+  }
+  // standing down: two falling tones
+  function clear() {
+    if (!ensure()) return;
+    const t = ctx.currentTime;
+    for (const [f, d] of [[880, 0], [660, 0.16]]) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      env(g, t + d, 0.01, 0.12, 0.08, 0.2);
+      o.connect(g); g.connect(out);
+      o.start(t + d); o.stop(t + d + 0.4);
+    }
+  }
+
   // ---- jungle bed ----
   function startJungle() {
     if (bed || !ensure()) return;
@@ -288,6 +344,9 @@ export function createSfx(isEnabled) {
       else if (name === 'open') open();
       else if (name === 'close') close();
       else if (name === 'travel') travel(arg);
+      else if (name === 'alert') klaxon(arg);
+      else if (name === 'alertOff') { stopAlert(); clear(); }
+      else if (name === 'alertStop') stopAlert();
     },
     startJungle,
     stopJungle,

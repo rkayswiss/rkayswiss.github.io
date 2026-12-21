@@ -17,7 +17,6 @@ const SPOTIFY_PAGE = `https://open.spotify.com/artist/${SPOTIFY_ARTIST}`;
 
 const SITE_TEXT = {
   quarters: 'The crew is still bolting this deck together: bunks, lockers and a galley that will one day make decent coffee. Check back soon.',
-  command: 'The bridge is still being wired. The console ring is in, the glass is not. Check back soon.',
 };
 
 function el(tag, cls, html) {
@@ -27,7 +26,7 @@ function el(tag, cls, html) {
   return e;
 }
 
-export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {} }) {
+export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {}, onAlert = () => {}, onWalk = () => {} }) {
   // ---- lift picker ----
   const liftEl = el('section', 'deck-lift');
   liftEl.setAttribute('aria-label', 'Lift');
@@ -233,6 +232,79 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
     if (st === 'open') gThrough.focus({ preventScroll: true });
   }
 
+  // ---- Command Deck: the bridge card, the walking card and the red alert ----
+  const cmd = el('section', 'deck-panel deck-command');
+  cmd.setAttribute('aria-label', 'Command Deck');
+  cmd.setAttribute('aria-hidden', 'true');
+  cmd.innerHTML = `
+    <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code">DECK 04 // COMMAND DECK</span></div>
+    <div class="dp-body">
+      <h2 class="dp-title">Command Deck</h2>
+      <p class="dp-text">The bridge of the station. Every project on board is steered from here, and the view is not bad either.</p>
+      <dl class="dc-stats">
+        <div><dt>ORBIT</dt><dd>418.4 KM</dd></div>
+        <div><dt>SHIELDS</dt><dd data-s="shields">STANDBY</dd></div>
+        <div><dt>CONDITION</dt><dd data-s="cond">GREEN</dd></div>
+        <div><dt>CREW</dt><dd>1</dd></div>
+      </dl>
+      <button type="button" class="dg-btn dc-walk">WALK THE BRIDGE</button>
+      <button type="button" class="dc-alert"><span class="dc-alert-l">RED ALERT</span></button>
+      <p class="dc-hint">Big red button. You know you want to.</p>
+    </div>`;
+  cmd.inert = true;
+  document.body.appendChild(cmd);
+  cmd.querySelector('.dp-lift').addEventListener('click', () => onToLift());
+  cmd.querySelector('.dc-walk').addEventListener('click', () => onWalk(true));
+  const roamCard = el('section', 'deck-panel deck-roam');
+  roamCard.setAttribute('aria-label', 'Walking the bridge');
+  roamCard.setAttribute('aria-hidden', 'true');
+  roamCard.innerHTML = `
+    <div class="dp-bar"><span class="dp-code">DECK 04 // ON FOOT</span></div>
+    <div class="dp-body">
+      <p class="dp-text dr-help"></p>
+      <div class="dg-row">
+        <button type="button" class="dc-alert dc-alert-sm"><span class="dc-alert-l">RED ALERT</span></button>
+        <button type="button" class="dg-btn dr-back">BACK TO VIEW</button>
+      </div>
+    </div>`;
+  roamCard.inert = true;
+  document.body.appendChild(roamCard);
+  roamCard.querySelector('.dr-help').textContent = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    ? 'Drag to look around, tap the floor to walk there. The red button by the chair works too.'
+    : 'Drag to look around. Walk with WASD or the arrow keys, or click the floor. The red button by the chair works too.';
+  roamCard.querySelector('.dr-back').addEventListener('click', () => onWalk(false));
+  const alertBtns = [...document.querySelectorAll('.dc-alert')];
+  alertBtns.forEach((b) => b.addEventListener('click', () => onAlert()));
+  const vignette = el('div', 'alert-vignette');
+  vignette.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(vignette);
+  const live = el('div', 'sr-only');
+  live.setAttribute('role', 'status');
+  document.body.appendChild(live);
+  function alertState(on) {
+    for (const b of alertBtns) {
+      b.classList.toggle('on', on);
+      b.querySelector('.dc-alert-l').textContent = on ? 'STAND DOWN' : 'RED ALERT';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    cmd.querySelector('[data-s="shields"]').textContent = on ? 'RAISED' : 'STANDBY';
+    cmd.querySelector('[data-s="cond"]').textContent = on ? 'RED' : 'GREEN';
+    cmd.classList.toggle('red', on);
+    roamCard.classList.toggle('red', on);
+    vignette.classList.toggle('on', on);
+    document.body.classList.toggle('red-alert', on);
+    live.textContent = on ? 'Red alert. All hands to stations.' : 'Standing down. Condition green.';
+  }
+  function roamMode(on) {
+    if (openKey !== 'command') return;
+    openPanel(cmd, !on);
+    openPanel(roamCard, on);
+    setTimeout(() => {
+      if (openKey !== 'command') return;
+      (on ? roamCard.querySelector('.dr-back') : cmd.querySelector('.dc-walk')).focus({ preventScroll: true });
+    }, 600);
+  }
+
   // ---- the jungle: how to move, and the way home ----
   const jungle = el('section', 'deck-panel deck-jungle');
   jungle.setAttribute('aria-label', 'Jungle');
@@ -296,12 +368,14 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
       }
       openPanel(gatePanel, true);
       setTimeout(() => { if (openKey === 'gate') (gatePanel.querySelector('.dg-key:not(.used)') || gatePanel.querySelector('.dp-lift')).focus({ preventScroll: true }); }, 700);
+    } else if (key === 'command') {
+      openPanel(cmd, true);
+      setTimeout(() => { if (openKey === 'command') cmd.querySelector('.dc-walk').focus({ preventScroll: true }); }, 700);
     } else {
       site.setAttribute('aria-label', d.title);
       site.querySelector('.dp-code').textContent = d.code;
       site.querySelector('.dp-title').textContent = d.title;
       site.querySelector('.dp-text').textContent = SITE_TEXT[key] || '';
-      site.classList.toggle('command', key === 'command');
       openPanel(site, true);
       setTimeout(() => { if (openKey === key) site.querySelector('.dp-lift').focus({ preventScroll: true }); }, 700);
     }
@@ -322,6 +396,9 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
       onMedia(false);
     } else if (openKey === 'gate') {
       openPanel(gatePanel, false);
+    } else if (openKey === 'command') {
+      openPanel(cmd, false);
+      openPanel(roamCard, false);
     } else {
       openPanel(site, false);
     }
@@ -338,6 +415,8 @@ export function createDeckUI({ onPick, onStepOff, onToLift, onMedia = () => {}, 
     get deckOpen() { return openKey; },
     placeMedia,
     gateState,
+    alertState,
+    roamMode,
     showJungle,
     jungleDialing,
   };
