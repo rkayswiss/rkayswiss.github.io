@@ -190,7 +190,7 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code">DECK 03 // LIVING QUARTERS</span></div>
     <div class="dp-body">
       <h2 class="dp-title">Living Quarters</h2>
-      <p class="dp-text">Hydroponic gardens, a lounge with a view, six bunks and a galley that finally makes decent coffee. Sit down for a minute.</p>
+      <p class="dp-text">Hydroponic gardens, a lounge with a view, six bunks and a galley that finally makes decent coffee. My own corner is behind you, right beside the lift.</p>
       <button type="button" class="dg-btn dc-walk">LOOK AROUND</button>
     </div>`;
   quarters.inert = true;

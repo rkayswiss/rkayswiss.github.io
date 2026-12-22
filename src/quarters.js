@@ -129,6 +129,60 @@ const blobTex = () => canvasTex(128, 128, (g, w) => {
   g.fillRect(0, 0, w, w);
 });
 
+// the screen on Reat's desk: a console frame in warm pastels round one sentence
+function deskScreenTex() {
+  return canvasTex(1024, 704, (g, w, h) => {
+    const C = { amber: '#ff9c3a', peach: '#ffc48a', lilac: '#c79ae0', blue: '#8fa8ff', red: '#d8594a', text: '#ffd9a8' };
+    const rr = (x, y, rw, rh, r, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, rw, rh, r); g.fill(); };
+    // tall narrow lettering without needing a font file
+    const label = (s, x, y, size, col, align = 'left', squeeze = 0.72) => {
+      g.save();
+      g.translate(x, y); g.scale(squeeze, 1);
+      g.font = `700 ${size}px "Arial Narrow", Arial, sans-serif`;
+      g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col;
+      g.fillText(s, 0, 0);
+      g.restore();
+    };
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    // the two elbows: a thick corner with a round inner edge
+    const elbow = (y, dir, col) => {
+      g.save();
+      g.translate(24, y); g.scale(1, dir);
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(0, 150); g.lineTo(0, 70); g.arcTo(0, 0, 70, 0, 70);
+      g.lineTo(330, 0); g.lineTo(330, 46); g.lineTo(210, 46);
+      g.arcTo(170, 46, 170, 86, 40); g.lineTo(170, 150);
+      g.closePath(); g.fill();
+      g.restore();
+    };
+    elbow(24, 1, C.amber);
+    elbow(h - 24, -1, C.lilac);
+    // top and bottom bars
+    let x = 364;
+    for (const [bw, col] of [[150, C.peach], [60, C.red], [210, C.blue]]) { rr(x, 24, bw, 46, 0, col); x += bw + 10; }
+    label('REAT KAY', w - 24, 48, 58, C.amber, 'right');
+    x = 364;
+    for (const [bw, col] of [[90, C.amber], [300, C.peach], [70, C.lilac]]) { rr(x, h - 70, bw, 46, 0, col); x += bw + 10; }
+    rr(x, h - 70, w - 24 - x, 46, [0, 23, 23, 0], C.red);
+    // the side column
+    [['03-0711', C.peach, 96], ['47-1138', C.blue, 74], ['20-0042', C.red, 96], ['88-1701', C.amber, 0]].reduce((y, [s, col, bh], i, all) => {
+      const hh = i === all.length - 1 ? h - 184 - y : bh;
+      rr(24, y, 170, hh, 0, col);
+      label(s, 182, y + hh - 20, 28, '#000', 'right');
+      return y + hh + 10;
+    }, 184);
+    // the one thing it has to say
+    label('PERSONAL LOG', 250, 176, 40, C.lilac);
+    rr(560, 162, 440, 26, 13, C.lilac);
+    label('Remember me', 250, 300, 128, C.text, 'left', 0.88);
+    label('as silly dude', 250, 432, 128, C.text, 'left', 0.88);
+    for (let i = 0; i < 6; i++) rr(250 + i * 70, 538, 58, 26, 13, [C.amber, C.peach, C.blue, C.lilac, C.amber, C.red][i]);
+    label('END OF ENTRY', w - 24, 552, 40, C.amber, 'right');
+  });
+}
+
 export function buildQuarters(env, kit) {
   const { newScene, buildPit, buildLift, dot } = kit;
   const scene = newScene(env, 0x14100c, 0.004);
@@ -211,6 +265,8 @@ export function buildQuarters(env, kit) {
   const blobMat = new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false });
   const blobs = batch(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat);
   const blob = (x, z, w, d = w, y = 0.012) => blobs.put(x, y, z, w, 1, d);
+
+  const point = (c, i, dist, x, y, z) => { const l = new THREE.PointLight(c, i, dist, 1.6); l.position.set(x, y, z); scene.add(l); return l; };
 
   // colliders for walking: circles and boxes
   const circles = [];
@@ -647,18 +703,18 @@ export function buildQuarters(env, kit) {
     blob(fx, z0 + len / 2, 1.2, len + 0.8);
     colR(fx - 0.12, GX, z0 - 0.1, z0 + len + 0.1);
 
-    // lockers up to the back of the room
+    // lockers, up to Reat's corner
     const locker = batch(rbox(0.6, 2.1, 0.62, 0.025), std(0x7d8f88, 0.5, 0.3), { shadow: true });
     const vent = batch(box(0.012, 0.018, 0.34), M.trim);
     const lk = batch(box(0.03, 0.16, 0.025), M.brass);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       const z = z0 + len + 0.75 + i * 0.66;
       locker.put(GX - 0.32, 1.07, z);
       for (let k = 0; k < 5; k++) vent.put(GX - 0.625, 1.78 + k * 0.045, z);
       lk.put(GX - 0.635, 1.12, z + 0.22);
     }
     [locker, vent, lk].forEach((b) => b.done());
-    colR(GX - 0.66, GX, z0 + len, z0 + len + 4.5);
+    colR(GX - 0.66, GX, z0 + len, z0 + len + 2.45);
   }
 
   // ---------------------------------------------------------------- left of the lift: nutrient tanks and a potting bench
@@ -687,7 +743,7 @@ export function buildQuarters(env, kit) {
   }
 
   // big pots in the corners and by the bar
-  for (const [x, z, s, kind] of [[-7.9, -10.9, 1.25, 0], [8.3, -11.0, 1.05, 1], [6.1, -3.9, 1.0, 0], [-3.2, 8.6, 1.1, 1], [3.4, 11.0, 1.2, 0], [-3.4, 11.1, 1.0, 1]]) {
+  for (const [x, z, s, kind] of [[-7.9, -10.9, 1.25, 0], [8.3, -11.0, 1.05, 1], [6.1, -3.9, 1.0, 0], [-3.2, 8.6, 1.1, 1], [9.85, 8.7, 1.1, 0], [-3.4, 11.1, 1.0, 1]]) {
     cast(add(cyl(0.36 * s, 0.26 * s, 0.6 * s, 32), kind ? M.white : M.clay, x, 0.3 * s, z));
     add(new THREE.CircleGeometry(0.33 * s, 28), M.soil, x, 0.585 * s, z, -Math.PI / 2);
     (kind ? fern : bigLeaf).put(x, 0.56 * s, z, s * 1.15, undefined, undefined, rnd() * 6);
@@ -716,6 +772,82 @@ export function buildQuarters(env, kit) {
       }
     }
     [trough, cord, vine].forEach((b) => b.done());
+  }
+
+  // ---------------------------------------------------------------- Reat's own corner beside the lift: pictures, a desk and a bed
+  {
+    const wz = D / 2;
+    const load = new THREE.TextureLoader();
+    const lit = glowMat(0xffd9a8, 1.6);
+    const mount = std(0x8c8478, 0.95);
+    // frames hang on the back wall and look into the room
+    for (const [file, x, y, w, h] of [['reat-closeup', 7.35, 2.35, 1.19, 1.2], ['reat-sketch', 5.8, 2.35, 0.85, 1.5], ['reat-grimace', 4.2, 2.35, 1.05, 1.4]]) {
+      const tex = load.load(`./studio/quarters/${file}.webp`);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      cast(add(rbox(w + 0.2, h + 0.2, 0.06, 0.015), M.darkWood, x, y, wz - 0.035));
+      add(new THREE.PlaneGeometry(w + 0.12, h + 0.12), mount, x, y, wz - 0.068, 0, Math.PI);
+      add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.62, 0.62, 0.62) }), x, y, wz - 0.071, 0, Math.PI);
+      // a small brass picture light over each
+      const top = y + h / 2 + 0.24;
+      add(cyl(0.022, 0.022, 0.42, 12), M.brass, x, top, wz - 0.17, 0, 0, Math.PI / 2);
+      add(box(0.36, 0.012, 0.02), lit, x, top - 0.022, wz - 0.17);
+      add(cyl(0.009, 0.009, 0.17, 8), M.brass, x, top, wz - 0.085, Math.PI / 2);
+    }
+
+    // the desk, with the terminal turned toward whoever walks up
+    const dx = 5.5, dz = wz - 0.52;
+    cast(add(rbox(2.3, 0.07, 0.86, 0.03), M.wood, dx, 0.76, dz));
+    for (const s of [-1, 1]) cast(add(rbox(0.09, 0.73, 0.74, 0.03), M.darkWood, dx + s * 1.0, 0.365, dz));
+    add(box(1.95, 0.34, 0.04), M.darkWood, dx, 0.55, dz + 0.3);
+    add(box(1.9, 0.015, 0.02), warm, dx, 0.718, dz - 0.36);
+    blob(dx, dz, 3, 1.7);
+    colR(dx - 1.15, dx + 1.15, wz - 0.95, wz);
+    const pc = new THREE.Group();
+    pc.position.set(dx, 0.795, dz - 0.06);
+    pc.rotation.y = Math.PI;
+    scene.add(pc);
+    const shell = std(0x24262b, 0.35, 0.5);
+    cast(add(rbox(0.74, 0.045, 0.4, 0.02), shell, 0, 0.023, 0.06, 0, 0, 0, pc));
+    const lid = new THREE.Group();
+    lid.position.set(0, 0.04, -0.1);
+    lid.rotation.x = -0.24;
+    pc.add(lid);
+    cast(add(rbox(0.8, 0.57, 0.05, 0.025), shell, 0, 0.29, 0, 0, 0, 0, lid));
+    add(new THREE.PlaneGeometry(0.742, 0.51), new THREE.MeshBasicMaterial({ map: deskScreenTex(), color: new THREE.Color(0.95, 0.95, 0.95) }), 0, 0.29, 0.0265, 0, 0, 0, lid);
+    [0xff9c3a, 0xc79ae0, 0x8fa8ff, 0xffc48a, 0xd8594a].forEach((c, i) => add(box(0.1, 0.006, 0.05), glowMat(c, 0.8), -0.24 + i * 0.12, 0.047, 0.19, 0, 0, 0, pc));
+    // tea, a few books and a lamp
+    add(cyl(0.05, 0.04, 0.1, 24), std(0xffffff, 0.08, 0, { transparent: true, opacity: 0.35 }), dx - 0.62, 0.85, dz - 0.12);
+    add(cyl(0.043, 0.036, 0.07, 24), std(0x8a4413, 0.2), dx - 0.62, 0.837, dz - 0.12);
+    [[M.rust, 0.1], [M.navy, -0.15], [M.ochre, 0.05]].forEach(([mat, ry], i) => cast(add(box(0.3, 0.04, 0.21), mat, dx + 0.78, 0.815 + i * 0.041, dz + 0.1, 0, ry)));
+    add(cyl(0.09, 0.1, 0.02, 24), M.brass, dx - 0.9, 0.805, dz + 0.16);
+    add(cyl(0.01, 0.01, 0.34, 8), M.brass, dx - 0.9, 0.97, dz + 0.16);
+    add(new THREE.SphereGeometry(0.09, 20, 14), lampMat, dx - 0.9, 1.18, dz + 0.16);
+    // the chair stands pushed aside, so the screen stays free
+    const ch = new THREE.Group();
+    ch.position.set(dx + 1.05, 0, dz - 1.15);
+    ch.rotation.y = 0.75;
+    scene.add(ch);
+    cast(add(rbox(0.54, 0.12, 0.52, 0.05), M.rust, 0, 0.48, 0, 0, 0, 0, ch));
+    cast(add(rbox(0.52, 0.56, 0.1, 0.05), M.rust, 0, 0.84, -0.25, -0.14, 0, 0, ch));
+    add(cyl(0.03, 0.03, 0.4, 12), M.brass, 0, 0.23, 0, 0, 0, 0, ch);
+    add(cyl(0.25, 0.27, 0.03, 32), M.trim, 0, 0.016, 0, 0, 0, 0, ch);
+    blob(dx + 1.05, dz - 1.15, 1.1);
+    colC(dx + 1.05, dz - 1.15, 0.28);
+
+    // the bed along the wall, headboard in the corner
+    const bx = GX - 1.2, bz = wz - 0.82;
+    cast(add(rbox(2.25, 0.26, 1.5, 0.04), M.darkWood, bx, 0.23, bz));
+    add(box(2.05, 0.02, 1.3), warm, bx, 0.07, bz);
+    cast(add(rbox(2.14, 0.24, 1.4, 0.09), M.cream, bx, 0.45, bz));
+    cast(add(rbox(1.45, 0.14, 1.48, 0.07), M.navy, bx - 0.36, 0.54, bz));
+    cast(add(rbox(0.42, 0.155, 1.49, 0.07), M.ochre, bx - 0.78, 0.545, bz));
+    for (const s of [-1, 1]) add(rbox(0.42, 0.17, 0.6, 0.08), M.white, bx + 0.78, 0.63, bz + s * 0.34, 0, 0, 0.22).castShadow = true;
+    cast(add(rbox(0.1, 1.05, 1.56, 0.04), M.darkWood, GX - 0.07, 0.6, bz));
+    add(box(0.02, 0.025, 1.3), warm, GX - 0.13, 1.08, bz);
+    blob(bx, bz, 3, 2.3);
+    colR(bx - 1.13, GX, bz - 0.75, wz);
+    point(0xffc890, 12, 7, 6.4, 3.0, wz - 2.2);
   }
 
   // the deck name over the lift
@@ -757,7 +889,6 @@ export function buildQuarters(env, kit) {
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
   scene.add(sun, sun.target);
-  const point = (c, i, dist, x, y, z) => { const l = new THREE.PointLight(c, i, dist, 1.6); l.position.set(x, y, z); scene.add(l); return l; };
   point(0xfff0e0, 20, 11, -7.9, 2.7, -7.2);
   point(0xfff0e0, 20, 11, -7.9, 2.7, 0.4);
   point(0xffb878, 22, 10, LOUNGE.x, 2.75, LOUNGE.z);
