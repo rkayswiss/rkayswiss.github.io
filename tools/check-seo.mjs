@@ -1,0 +1,56 @@
+// Checks every public page: node tools/check-seo.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { SITE } from './pages.mjs';
+
+const root = path.resolve(import.meta.dirname, '..');
+const problems = [];
+const seen = { title: new Map(), description: new Map() };
+const urls = [...fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)</g)].map((m) => m[1]);
+const local = (url) => {
+  const p = path.join(root, decodeURIComponent(new URL(url).pathname));
+  return fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
+};
+const isCanvas = (url) => /\/(a-little-weight|twenty-minutes)\/$/.test(url) || url === SITE;
+
+for (const url of [...urls, SITE + '404.html']) {
+  const bad = (msg) => problems.push(`${url}: ${msg}`);
+  if (!fs.existsSync(local(url))) { bad('file missing'); continue; }
+  const full = fs.readFileSync(local(url), 'utf8');
+  const html = full.replace(/<script(?! type="application\/ld)[^>]*>[\s\S]*?<\/script>/g, '');
+  const one = (re, what) => { const m = [...html.matchAll(re)]; if (m.length !== 1) bad(`${m.length} x ${what}`); return m[0]?.[1] || ''; };
+  const title = one(/<title>([^<]*)<\/title>/g, 'title');
+  const description = one(/<meta name="description" content="([^"]*)"/g, 'description');
+  const len = (s) => s.replace(/&[a-z]+;/g, '&').length;
+  if (len(title) > 65) bad(`title has ${len(title)} characters`);
+  if (len(description) > 165) bad(`description has ${len(description)} characters`);
+  for (const [k, v] of Object.entries({ title, description })) {
+    if (seen[k].has(v)) bad(`${k} same as ${seen[k].get(v)}`);
+    seen[k].set(v, url);
+  }
+  if (!url.endsWith('404.html') && one(/<link rel="canonical" href="([^"]*)"/g, 'canonical') !== url) bad('canonical points elsewhere');
+  if (!isCanvas(url)) one(/<h1[^>]*>([\s\S]*?)<\/h1>/g, 'h1');
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      for (const [, u] of m[1].matchAll(/"(https:\/\/rkayswiss\.github\.io\/[^"#]*)/g)) if (!fs.existsSync(local(u))) bad(`structured data points to missing ${u}`);
+      JSON.parse(m[1]);
+    } catch (e) { bad(`JSON-LD: ${e.message}`); }
+  }
+  for (const [, attr, ref] of html.matchAll(/\s(href|src|poster|content)="([^"]+)"/g)) {
+    if (attr === 'content' && !ref.startsWith(SITE)) continue;
+    if (/^(mailto:|data:|#)/.test(ref)) continue;
+    const abs = new URL(ref, url);
+    if (abs.origin !== new URL(SITE).origin) { if (attr !== 'href') bad(`loads from outside: ${ref}`); continue; }
+    if (!fs.existsSync(local(abs.href))) bad(`broken link ${ref}`);
+  }
+  for (const [, l, alt] of html.matchAll(/hreflang="([\w-]+)" href="(https[^"]+)"/g)) {
+    if (!fs.readFileSync(local(alt), 'utf8').includes(`href="${url}"`)) bad(`hreflang ${l} is not answered by ${alt}`);
+  }
+  if (/seriously ill|leave behind|remember me/i.test(html)) bad('personal text that stays in the station');
+  if (!isCanvas(url)) {
+    if (/[\u2013\u2014]/.test(html)) bad('dash used as punctuation');
+    if (/\bRTX\b|4090/.test(html)) bad('names a GPU model');
+  }
+}
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+console.log(`${urls.length} pages checked, no problems`);

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dev Log · Reat's Video Studio</title>
+  <meta name="description" content="What changed in Reat's Video Studio and why: the beat grid editor, pose control, Linux support, the visual installer and the public beta." />
+  <meta name="author" content="Reat Kay" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+  <meta name="theme-color" content="#04101c" />
+  <link rel="canonical" href="https://rkayswiss.github.io/video-studio/devlog/" />
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Reat Kay" />
+  <meta property="og:title" content="Dev Log · Reat's Video Studio" />
+  <meta property="og:description" content="What changed in Reat's Video Studio and why: the beat grid editor, pose control, Linux support, the visual installer and the public beta." />
+  <meta property="og:url" content="https://rkayswiss.github.io/video-studio/devlog/" />
+  <meta property="og:image" content="https://rkayswiss.github.io/studio/og/video-studio.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Reat's Video Studio: the timeline editor with clips cut to a song" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":"Software Engineer","sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, former DJ and producer. Maker of Reat's Video Studio and Reat's MapMaker.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"Video Studio","item":"https://rkayswiss.github.io/video-studio/"},{"@type":"ListItem","position":3,"name":"Dev log","item":"https://rkayswiss.github.io/video-studio/devlog/"}]}]}</script>
+  <style>
+:root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #04101c; color: #cfe6f0; font: 17px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.top { border-bottom: 1px solid var(--line); }
+.top nav { max-width: 1060px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; }
+.top a { text-decoration: none; padding: 4px 0; }
+.top a:first-child { color: var(--head); font-weight: 600; margin-right: auto; }
+.top a[aria-current] { color: var(--amber); }
+main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 72px; }
+main > p, main > ul, main > ol, main > h2, main > h3, .prose { max-width: 720px; }
+.crumbs { font-size: 14px; margin: 0 0 20px; color: #8ab4cc; }
+h1 { color: var(--head); font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 860px; text-wrap: balance; }
+h2 { color: var(--head); font-size: 27px; line-height: 1.25; margin: 56px 0 12px; }
+h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.lead { font-size: 20px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
+.btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
+.btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+figure { margin: 24px 0; }
+figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.feature h3 { font-size: 23px; }
+.feature h3:first-child, .feature h2:first-child { margin-top: 0; }
+.feature figure { margin: 0; }
+.reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.reels figure { margin: 0; }
+.reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font-weight: 600; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
+pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
+li { margin: 6px 0; }
+footer { border-top: 1px solid var(--line); }
+footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<header class="top"><nav aria-label="Main">
+  <a href="../../">Reat Kay</a> <a href="../../video-studio/">Video Studio</a> <a href="../../mapmaker/">MapMaker</a> <a href="../../about/">About</a>
+</nav></header>
+<main>
+  <p class="crumbs"><a href="../../video-studio/">Video Studio</a> / Dev log</p>
+  <h1>Dev log of Reat's Video Studio</h1>
+
+  <p class="lead">What changed in the studio and why, newest first. The full history is on <a href="https://github.com/trontronicent/reats-video-studio">GitHub</a>.</p>
+  <section class="prose"><div><h2>The source bay opens: public beta 0.9.2</h2><p class="crumbs"><time datetime="2026-12-22">2026-12-22</time></p><p>The repository is public now, and 0.9.2 is its first release: a ZIP for Windows and a tar.gz for Linux, built from the tagged commit without tests and tools, so unpacking it over an install never replaces your own files. Bay 03 in this hangar is open and links to both.</p><p>Bug reports get a form of their own. It asks for the version, the system, GPU and RAM, the steps and the diagnostics ZIP from the settings page, which leaves out the token, prompts and media. Anything that breaks in the beta is welcome there.</p></div></section>
+  <section class="prose"><div><h2>0.9.2: picture and sound in step</h2><p class="crumbs"><time datetime="2026-12-17">2026-12-17</time></p><p>Continue with audio started its sound one frame after the start image and picked up at the end of the untrimmed library video, which left a gap on the timeline. Now it starts from the last frame the clip really shows, its sound starts at exactly that picture, and the result lands right after the clip without a repeated frame.</p><p>Every take of a range or continuation now goes onto the timeline, further takes on tracks of their own, so they can be compared in place. The player follows the sound you actually hear, output latency included, and steers the video by the frames really shown, so the picture stays within about a frame of the music. The beat grid metronome follows along.</p></div></section>
+  <section class="prose"><div><h2>0.9.1: Colab, headless profiles and UI fixes</h2><p class="crumbs"><time datetime="2026-12-15">2026-12-15</time></p><p>The installer now exports a profile token on its completion screen. The token holds no secrets and repeats the same setup headlessly, which made a Google Colab notebook possible: install and run the studio in a Colab GPU runtime, with an L4, A100 or G4 and high RAM for LTX 2.3.</p><p>Smaller things: queue badges show what a job is made from (for example video from image plus pose), the lineage strip opens saved poses straight in the pose editor, and out of memory hints now tell video and image jobs apart.</p></div></section>
+  <section class="prose"><div><h2>The studio runs on Linux</h2><p class="crumbs"><time datetime="2026-12-14">2026-12-14</time></p><p>A small platform module keeps the Windows behaviour as it was and covers venv layout, process groups, signals, mount points and the GPU query under WSL. install.sh does what install.bat does: it fetches its own Python when needed and never uses sudo.</p><p>Tested on Ubuntu 24.04 under WSL2, first without a GPU and then on a GPU with 24 GB VRAM: fresh install, venv repair to CUDA PyTorch, LTX 2.3 videos with sound, the editor export and the full test suite. A few fixes found on the way help on Windows too, for example large packages no longer restart from zero on a slow line.</p></div></section>
+  <section class="prose"><div><h2>0.8.5: manual, diagnostics and browser tests</h2><p class="crumbs"><time datetime="2026-12-13">2026-12-13</time></p><p>An in app manual in German and English (F1), a diagnostics export and a UI state that survives a browser change. The Limit Tester feeds its measured failures into the size advisor, which only ever gets more cautious.</p><p>A new browser suite starts its own throwaway copy of the studio with tiny test media, opens every tab in both languages at three window sizes and looks for raw translation keys, controls that stick out of the window and icon buttons without a label.</p></div></section>
+  <section class="prose"><div><h2>Settings page, studio trash and a safer server</h2><p class="crumbs"><time datetime="2026-12-06">2026-12-06</time></p><p>A settings page with cleanup rules for unused uploads, history, editor proxies and a new studio trash. A rule change that would delete files lists them first and moves them into the trash, where they can be restored.</p><p>The server only answers its own pages, .env changes are shown with their consequences before anything is written, and the HuggingFace token never reaches the page.</p></div></section>
+  <section class="feature"><div><h2>Beat grid, tiles and origin links</h2><p class="crumbs"><time datetime="2026-12-05">2026-12-05</time></p><p>The beat grid follows live recordings, tempo changes and drift included. The ruler counts bars and beats, snapping goes from whole bars down to sixteenths and triplets, and the grid editor offers tap tempo, meter, downbeat and a metronome.</p><p>Several clips can share one picture as tiles with animated crop and rotation. Video details list every keyframe, image, pose and sound, and link everything back to its origin.</p></div><figure><img src="../../studio/img/timeline-menu.webp" width="1200" height="1500" alt="Beat grid, tiles and origin links" loading="lazy" decoding="async"><figcaption>Beat grid, tiles and origin links</figcaption></figure></section>
+  <section class="feature"><div><h2>Pose control for videos and images</h2><p class="crumbs"><time datetime="2026-12-04">2026-12-04</time></p><p>A pose editor with presets, hands, several figures, keyframes and tracing. It reads pose pictures and OpenPose JSON and finds poses in photos.</p><p>Videos follow a pose, a pose picture or the motion of another video through the LTX 2.3 union control LoRA. With the Head switch in audio to video, face and lips follow the sound while the arms follow the pose. For images the skeleton goes to FLUX.2 Klein as an extra reference.</p></div><figure><img src="../../studio/img/pose.webp" width="768" height="1344" alt="Pose control for videos and images" loading="lazy" decoding="async"><figcaption>Pose control for videos and images</figcaption></figure></section>
+  <section class="feature"><div><h2>A video editor and a visual installer</h2><p class="crumbs"><time datetime="2026-12-03">2026-12-03</time></p><p>The editor arrived with video and audio tracks, titles, transitions, markers, gapless loop playback and a curve editor. Pick a range on the timeline and the studio generates a clip from its own sound, then puts it back in place.</p><p>On the same day install.bat learned to set up its own small Python and open a wizard in the browser. It only ever replaces real venvs and restores the old one if something fails.</p></div><figure><img src="../../studio/img/editor.webp" width="1200" height="1500" alt="A video editor and a visual installer" loading="lazy" decoding="async"><figcaption>A video editor and a visual installer</figcaption></figure></section>
+  <section class="feature"><div><h2>Audio joins the media library</h2><p class="crumbs"><time datetime="2026-12-01">2026-12-01</time></p><p>Audio gets its own store next to videos and images, so cleaning up drafts never touches it. Files are deduplicated, waveforms are cached, sound can be pulled out of a video, loops can be saved and the BPM is analysed.</p></div><figure><img src="../../studio/img/library.webp" width="1200" height="1500" alt="Audio joins the media library" loading="lazy" decoding="async"><figcaption>Audio joins the media library</figcaption></figure></section>
+  <section class="feature"><div><h2>Starting point: loops for audio to video</h2><p class="crumbs"><time datetime="2026-11-30">2026-11-30</time></p><p>The first day. Besides the base of the studio, a detector that looks for loopable parts of a song on its beat grid and lists them. Click one to use it, and set how long a loop may be at most.</p></div><figure><img src="../../studio/img/loops.webp" width="1200" height="1500" alt="Starting point: loops for audio to video" loading="lazy" decoding="async"><figcaption>Starting point: loops for audio to video</figcaption></figure></section>
+</main>
+<footer><div>
+  <a href="../../">Enter the 3D station</a>
+  <a href="https://github.com/trontronicent">GitHub</a>
+  <a href="https://www.instagram.com/reatkay">Instagram</a>
+  <a href="../../privacy/">Privacy</a>
+</div></footer>
+</body>
+</html>

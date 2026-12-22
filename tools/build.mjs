@@ -1,6 +1,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { SITE, PERSON_ID, ldScript, personLd, buildPages } from './pages.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -22,74 +23,60 @@ const outHtml = html
   .replace('<!--SEO_TEXT-->', () => seo.text)
   .replace('<!--BUNDLE-->', () => `<script type="module">\n${js}\n</script>`);
 
+const homeBefore = read(path.join(root, 'index.html'));
 fs.writeFileSync(path.join(root, 'index.html'), outHtml, 'utf8');
+writePages(seo.pages, homeBefore, outHtml.replace(/\r\n/g, '\n'));
 await checkHoloVoice();
 console.log(`Built index.html (${(outHtml.length / 1024).toFixed(1)} KB)`);
 
-// Search engines and screen readers get the same content the 3D scenes show:
-// structured data in the head and a plain text version of every chapter.
+// The station itself is a canvas. The reading version of everything in it lives in the plain
+// pages (tools/pages.mjs); here go the structured data and a short summary for screen readers.
 async function buildSeo() {
-  const SITE = 'https://rkayswiss.github.io/';
   const entry = "export { ABOUT_CHAPTERS } from './src/solar.js'; export { WHAT_IS, DEVLOG, SOURCE } from './src/studio-content.js';";
   const r = await esbuild.build({
     stdin: { contents: entry, resolveDir: root },
     bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
   });
-  const { ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE } = await import(
-    'data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+  const content = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
   const tools = JSON.parse(fs.readFileSync(path.join(root, 'src', 'tools.json'), 'utf8'));
+  const jsonld = ldScript([
+    personLd(content.ABOUT_CHAPTERS),
+    { '@type': 'WebSite', '@id': SITE + '#website', url: SITE, name: 'Reat Kay', inLanguage: 'en', author: { '@id': PERSON_ID } },
+  ]);
+  const text = `<section class="sr-only" id="text-version" aria-label="About this page">
+    <p>This page is a 3D space station you can fly through. Everything in it can also be read on plain pages:
+      Reat's Video Studio makes AI music videos on your own computer, Reat's MapMaker draws fantasy maps from a seed,
+      and the about page tells the story behind them. The links are in the panel above.</p>
+  </section>`;
+  return { jsonld, text, pages: buildPages({ ...content, tools }) };
+}
 
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const sameAs = [
-    'https://github.com/trontronicent',
-    'https://www.instagram.com/reatkay',
-    'https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav',
-  ];
-  const graph = [
-    {
-      '@type': 'Person', '@id': SITE + '#person', name: 'Reat Kay', url: SITE,
-      image: SITE + 'studio/welcome/hologram-still.webp',
-      jobTitle: 'Software Engineer', sameAs,
-      description: ABOUT_CHAPTERS[0].body,
-      knowsAbout: [...new Set(ABOUT_CHAPTERS.slice(0, 3).flatMap((c) => c.tags))],
-    },
-    {
-      '@type': 'WebSite', '@id': SITE + '#website', url: SITE, name: 'Reat Kay',
-      inLanguage: 'en', author: { '@id': SITE + '#person' },
-    },
-    {
-      '@type': 'SoftwareApplication', name: "Reat's Video Studio",
-      applicationCategory: 'MultimediaApplication', operatingSystem: 'Windows, Linux',
-      license: 'https://www.apache.org/licenses/LICENSE-2.0', downloadUrl: SOURCE.latestUrl,
-      description: WHAT_IS.sub, author: { '@id': SITE + '#person' },
-      softwareVersion: (WHAT_IS.specs.find(([k]) => k === 'STATUS') || [])[1],
-    },
-  ];
-  const jsonld = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
-    .replace(/</g, '\\u003c')}</script>`;
-
-  const out = [];
-  out.push('<article class="sr-only" id="text-version" aria-label="Text version of this page">');
-  out.push('<h2>About Reat Kay</h2>');
-  for (const c of ABOUT_CHAPTERS) {
-    out.push(`<section><h3>${esc(c.title)}: ${esc(c.subtitle)}</h3><p>${esc(c.body)}</p>`);
-    for (const d of c.details) out.push(typeof d === 'string' ? `<p>${esc(d)}</p>` : `<h4>${esc(d.h)}</h4>`);
-    out.push(`<p>${c.tags.map(esc).join(', ')}</p></section>`);
+// Writes the plain pages and the sitemap. A page keeps its lastmod until its content really changes.
+function writePages(pages, homeBefore, homeAfter) {
+  const mapFile = path.join(root, 'sitemap.xml');
+  const old = Object.fromEntries([...read(mapFile).matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)</g)].map((m) => [m[1], m[2]]));
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const urls = [];
+  const add = (p, changed) => urls.push(`  <url><loc>${SITE}${p}</loc><lastmod>${(!changed && old[SITE + p]) || today}</lastmod></url>`);
+  const noBundle = (h) => h.replace(/<script type="module">[\s\S]*<\/script>/, '');
+  add('', noBundle(homeBefore) !== noBundle(homeAfter));
+  for (const p of pages) {
+    const file = path.join(root, p.file);
+    const changed = read(file) !== p.html;
+    if (changed) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, p.html, 'utf8');
+    }
+    if (p.indexed) add(p.path, changed);
   }
-  out.push(`<section><h2>${esc(WHAT_IS.title)}</h2><p>${esc(WHAT_IS.sub)}</p><p>${esc(WHAT_IS.lead)}</p>`);
-  for (const s of WHAT_IS.sections) out.push(`<h3>${esc(s.h)}</h3><p>${esc(s.p)}</p>`);
-  out.push('<h3>Dev log</h3><ul>');
-  for (const d of DEVLOG.slice(0, 5)) out.push(`<li>${esc(d.date)}: ${esc(d.title)}</li>`);
-  out.push('</ul>');
-  out.push(`<h3>Source and download</h3><p>${esc(SOURCE.lead)}</p><p><a tabindex="-1" href="${esc(SOURCE.url)}">${esc(SOURCE.repo)}</a>, <a tabindex="-1" href="${esc(SOURCE.latestUrl)}">latest release</a></p>`);
-  out.push('</section>');
-  out.push('<section><h2>Open source projects</h2><ul>');
-  for (const t of tools) out.push(`<li><a tabindex="-1" href="${esc(t.url)}">${esc(t.name)}</a>${t.description ? ': ' + esc(t.description) : ''}</li>`);
-  out.push('</ul></section>');
-  out.push('<section><h2>Music</h2><ul><li><a tabindex="-1" href="./twenty-minutes/">Twenty Minutes, a real time music film</a></li>'
-    + '<li><a tabindex="-1" href="./a-little-weight/">A Little Weight, a twilight highway loop</a></li></ul></section>');
-  out.push('</article>');
-  return { jsonld, text: out.join('\n  ') };
+  for (const p of ['a-little-weight/', 'twenty-minutes/']) add(p, false);
+  fs.writeFileSync(mapFile, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, 'utf8');
+  console.log(`Built ${pages.length} plain pages and sitemap.xml`);
+}
+
+function read(file) {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : '';
 }
 
 // The hologram speaks the easter egg count, so its clip must be re-recorded when eggs are added.
