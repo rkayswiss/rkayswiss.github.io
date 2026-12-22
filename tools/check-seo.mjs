@@ -46,6 +46,11 @@ for (const url of [...urls, SITE + '404.html']) {
   for (const [, l, alt] of html.matchAll(/hreflang="([\w-]+)" href="(https[^"]+)"/g)) {
     if (!fs.readFileSync(local(alt), 'utf8').includes(`href="${url}"`)) bad(`hreflang ${l} is not answered by ${alt}`);
   }
+  if (isCanvas(url) && !/<noscript[\s\S]*class="no-js"/.test(html)) bad('nothing to see without JavaScript');
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) if (!/ alt="/.test(tag)) bad(`picture without alt text: ${tag.slice(0, 90)}`);
+  if (!isCanvas(url)) {
+    for (const [, alt, cap] of html.matchAll(/<img\b[^>]* alt="([^"]*)"[^>]*><figcaption>([^<]*)/g)) if (!alt || alt === cap) bad(`alt text empty or same as the caption: ${cap}`);
+  }
   if (/seriously ill|leave behind|remember me/i.test(html)) bad('personal text that stays in the station');
   if (!isCanvas(url)) {
     if (/[\u2013\u2014]/.test(html)) bad('dash used as punctuation');

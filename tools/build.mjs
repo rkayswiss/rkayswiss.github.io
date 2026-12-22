@@ -32,7 +32,7 @@ console.log(`Built index.html (${(outHtml.length / 1024).toFixed(1)} KB)`);
 // The station itself is a canvas. The reading version of everything in it lives in the plain
 // pages (tools/pages.mjs); here go the structured data and a short summary for screen readers.
 async function buildSeo() {
-  const entry = "export { ABOUT_CHAPTERS } from './src/solar.js'; export { WHAT_IS, DEVLOG, SOURCE } from './src/studio-content.js';";
+  const entry = "export { ABOUT_CHAPTERS } from './src/solar.js'; export { WHAT_IS, DEVLOG, SOURCE, IMG_ALT } from './src/studio-content.js';";
   const r = await esbuild.build({
     stdin: { contents: entry, resolveDir: root },
     bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',

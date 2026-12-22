@@ -2,6 +2,20 @@
 // Reels (vertical MP4 with sound plus a .webp poster of the same name) live in ./studio/reels.
 // Facts come from the studio's README, CHANGELOG and commit history. No dashes as punctuation in the copy.
 
+// What each picture shows, for people who cannot see it. Captions say why it is there, this says what is in it.
+export const IMG_ALT = {
+  'audio-to-video': 'Audio to video form with the waveform of a song, one loop marked in orange, the button Detect loopable areas and a text field for the prompt',
+  'four-takes': 'Compare view with four versions of the same sketched man in a leather jacket, each in a different dance pose',
+  editor: 'Video editor with a preview of a sketched dancing man, clip settings on the right and a timeline with a title, three clips and their sound below',
+  curves: 'Curve editor with a smooth orange volume curve running through five keyframes',
+  'video-detail': 'Detail page of a generated video with a player, buttons to keep, reject or continue it and the upscaling sizes',
+  pose: 'Cartoon man in a green hoodie waving with one raised arm on a rainy station platform between two trains',
+  installer: 'Welcome page of the installer with eight setup steps on the left and a choice between guided and expert mode',
+  'timeline-menu': 'Editor timeline with the context menu of a clip open, showing split, copy, curves and transition',
+  library: 'Media library with filters at the top and three generated videos as cards, each with its prompt',
+  loops: 'Video editor playing a marked range of the timeline as a loop, with a cartoon man under an umbrella in the preview',
+};
+
 export const WHAT_IS = {
   code: 'BAY 01 // BRIEFING',
   title: "What is Reat's Video Studio?",

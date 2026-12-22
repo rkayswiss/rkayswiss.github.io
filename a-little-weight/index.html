@@ -200,9 +200,30 @@
   </script>
 </head>
 <body>
+<!--no-js-->
+<noscript>
+  <style>
+    html, body { height: auto; overflow: auto; }
+    body > *:not(.no-js):not(noscript) { display: none !important; }
+    .no-js { max-width: 760px; margin: 0 auto; padding: 48px 24px; font: 17px/1.6 "Segoe UI", -apple-system, sans-serif; color: #e6e8ef; }
+    .no-js h1 { font-size: 36px; line-height: 1.15; margin: 0 0 12px; }
+    .no-js p { margin: 0 0 14px; }
+    .no-js img { display: block; width: 100%; height: auto; margin: 16px 0; }
+    .no-js audio { width: 100%; margin: 0 0 20px; }
+    .no-js a { color: #ffb066; }
+  </style>
+  <div class="no-js">
+    <h1>A Little Weight</h1>
+    <p>The moving picture for this song needs JavaScript, which is switched off in your browser. You can still listen to it.</p>
+    <img src="../studio/og/a-little-weight.jpg" width="1200" height="630" alt="A highway at twilight from the music visual A Little Weight">
+    <audio controls preload="none" src="./full.flac" aria-label="A Little Weight by Reat Kay"></audio>
+    <p><a href="../">Back to the main page</a></p>
+  </div>
+</noscript>
+<!--/no-js-->
   <div id="stage">
     <div id="frame">
-      <canvas id="canvas"></canvas>
+      <canvas id="canvas" role="img" aria-label="A highway at twilight from the music visual A Little Weight"></canvas>
       <div id="overlay">
         <div class="title">A Little Weight</div>
         <div class="subtitle">4-Bar Twilight Highway Loop · 124 BPM</div>

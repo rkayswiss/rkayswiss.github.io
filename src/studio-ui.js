@@ -1,4 +1,4 @@
-import { WHAT_IS, DEVLOG, SOURCE } from './studio-content.js';
+import { WHAT_IS, DEVLOG, SOURCE, IMG_ALT } from './studio-content.js';
 import { DOORS } from './hangar.js';
 
 // DOM layer of the Reat's Video Studio hangar: HUD, door buttons, room windows and a lightbox.
@@ -31,7 +31,7 @@ function whatIsHtml() {
       <h3><span>${String(i + 1).padStart(2, '0')}</span>${esc(s.h)}</h3>
       <p>${esc(s.p)}</p>
       ${reelCards(s.reels)}
-      ${s.img ? `<figure class="sr-fig"><button type="button" class="sr-shot" data-img="${esc(s.img)}" data-cap="${esc(s.cap || '')}" aria-label="Enlarge screenshot: ${esc(s.cap || s.h)}"><img loading="lazy" decoding="async" alt="${esc(s.cap || s.h)}" data-src="${img(s.img)}"></button><figcaption>${esc(s.cap || '')}</figcaption></figure>` : ''}
+      ${s.img ? `<figure class="sr-fig"><button type="button" class="sr-shot" data-img="${esc(s.img)}" data-cap="${esc(s.cap || '')}" aria-label="Enlarge screenshot: ${esc(s.cap || s.h)}"><img loading="lazy" decoding="async" alt="${esc(IMG_ALT[s.img] || s.cap || s.h)}" data-src="${img(s.img)}"></button><figcaption>${esc(s.cap || '')}</figcaption></figure>` : ''}
     </section>`).join('');
   return `
     <div class="sr-code">${esc(w.code)}</div>
@@ -76,7 +76,7 @@ function devlogHtml() {
     <article class="dl-post" id="dl-post-${i}">
       <header><time datetime="${esc(e.date)}">${esc(e.date)}</time><span class="dl-tag">${esc(e.tag)}</span></header>
       <h3>${esc(e.title)}</h3>
-      ${e.img ? `<button type="button" class="sr-shot dl-cover" data-img="${esc(e.img)}" data-cap="${esc(e.title)}" aria-label="Enlarge picture: ${esc(e.title)}"><img loading="lazy" decoding="async" alt="" data-src="${img(e.img)}"></button>` : ''}
+      ${e.img ? `<button type="button" class="sr-shot dl-cover" data-img="${esc(e.img)}" data-cap="${esc(e.title)}" aria-label="Enlarge picture: ${esc(e.title)}"><img loading="lazy" decoding="async" alt="${esc(IMG_ALT[e.img] || e.title)}" data-src="${img(e.img)}"></button>` : ''}
       ${e.body.map((p) => `<p>${esc(p)}</p>`).join('')}
     </article>`).join('');
   return `
@@ -282,7 +282,7 @@ export function createStudioUI({ onDoor, onLift = () => {}, onBack, onUndock, on
     const shot = e.target.closest('.sr-shot');
     if (shot) {
       lbImg.src = img(shot.dataset.img);
-      lbImg.alt = shot.dataset.cap || '';
+      lbImg.alt = IMG_ALT[shot.dataset.img] || shot.dataset.cap || '';
       lbCap.textContent = shot.dataset.cap || '';
       openLightbox(false);
       return;

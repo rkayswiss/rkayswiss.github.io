@@ -132,9 +132,15 @@ ${p.body(up)}
 }
 
 const SIZE = { pose: [768, 1344] };
-const shot = (up, name, cap, eager) => {
+const ALT_DE = {
+  'audio-to-video': 'Formular für Audio zu Video mit der Wellenform eines Songs, einem orange markierten Loop und einem Textfeld für den Prompt',
+  editor: 'Videoeditor mit der Vorschau eines gezeichneten tanzenden Mannes und einer Timeline mit Titel, drei Clips und Ton',
+  'four-takes': 'Vergleich von vier Versionen desselben gezeichneten Mannes in Lederjacke, jede in einer anderen Tanzpose',
+  pose: 'Gezeichneter Mann im grünen Kapuzenpulli, der im Regen auf einem Bahnsteig zwischen zwei Zügen winkt',
+};
+const makeShot = (alts) => (up, name, cap) => {
   const [w, h] = SIZE[name] || [1200, 1500];
-  return `<figure><img src="${up}studio/img/${name}.webp" width="${w}" height="${h}" alt="${esc(cap)}"${eager ? '' : ' loading="lazy"'} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
+  return `<figure><img src="${up}studio/img/${name}.webp" width="${w}" height="${h}" alt="${esc(alts[name])}" loading="lazy" decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
 };
 const reelHtml = (up, r, title = r.title) => `<figure><video controls playsinline preload="none" poster="${up}studio/reels/${r.id}.webp" src="${up}studio/reels/${r.id}.mp4" width="720" height="1280" aria-label="${esc(title)}"></video><figcaption>${esc(title)} (${esc(r.dur)})</figcaption></figure>`;
 const reelLd = (r, description) => {
@@ -154,7 +160,9 @@ export const personLd = (chapters) => ({
   knowsAbout: [...new Set(chapters.slice(0, 3).flatMap((c) => c.tags))],
 });
 
-export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, tools }) {
+export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, tools }) {
+  const shot = makeShot(IMG_ALT);
+  const shotDe = makeShot(ALT_DE);
   const version = SOURCE.release.replace(/^v/, '');
   const dl = (d) => `${SOURCE.url}/releases/download/${SOURCE.release}/${d.file}`;
   const win = SOURCE.downloads.find((d) => d.os === 'Windows');
@@ -399,10 +407,10 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, tools }) {
   <div class="reels">${allReels.map(({ r }) => reelHtml(up, r, deReel[r.id] || r.title)).join('\n  ')}</div>
 
   <h2>Was das Studio kann</h2>
-  <section class="feature"><div><h3>Videos aus Text, Bild und Ton</h3><p>Text zu Video, Bild zu Video, erstes und letztes Bild, Clips fortsetzen, Audio zu Video und Hochskalieren. Bei Audio zu Video findet das Studio Stellen im Song, die sich als Loop eignen. So passt der Clip schon zur Musik, bevor er generiert wird.</p></div>${shot(up, 'audio-to-video', 'Audio zu Video: Song wählen, Loops im Takt finden, generieren.')}</section>
-  <section class="feature"><div><h3>Schnitt im Takt</h3><p>Der Editor hat Videospuren, Tonspuren, Titel, Übergänge und Kurven. Das Taktraster folgt auch Liveaufnahmen mit Tempowechseln, und Schnitte rasten auf Takten und Schlägen ein. Fertige Videos exportierst du als MP4.</p></div>${shot(up, 'editor', 'Der Editor mit Titel, drei Clips, Übergängen und Taktmarkern.')}</section>
-  <section class="feature"><div><h3>Mehrere Takes vergleichen</h3><p>Jede Generierung landet als Take. Du kannst Takes behalten oder verwerfen, nebeneinander vergleichen und vom letzten Bild aus fortsetzen. In der Mediathek siehst du zu jeder Datei Prompt, Einstellungen und Ausgangsmaterial.</p></div>${shot(up, 'four-takes', 'Vier Takes desselben Prompts im Vergleich.')}</section>
-  <section class="feature"><div><h3>Posen und Bilder</h3><p>Videos können einer Pose oder der Bewegung aus einem anderen Video folgen. Das Image Studio erstellt und bearbeitet Bilder mit FLUX.2 Klein.</p></div>${shot(up, 'pose', 'Ein Bild, das mit der Posensteuerung entstanden ist.')}</section>
+  <section class="feature"><div><h3>Videos aus Text, Bild und Ton</h3><p>Text zu Video, Bild zu Video, erstes und letztes Bild, Clips fortsetzen, Audio zu Video und Hochskalieren. Bei Audio zu Video findet das Studio Stellen im Song, die sich als Loop eignen. So passt der Clip schon zur Musik, bevor er generiert wird.</p></div>${shotDe(up, 'audio-to-video', 'Audio zu Video: Song wählen, Loops im Takt finden, generieren.')}</section>
+  <section class="feature"><div><h3>Schnitt im Takt</h3><p>Der Editor hat Videospuren, Tonspuren, Titel, Übergänge und Kurven. Das Taktraster folgt auch Liveaufnahmen mit Tempowechseln, und Schnitte rasten auf Takten und Schlägen ein. Fertige Videos exportierst du als MP4.</p></div>${shotDe(up, 'editor', 'Der Editor mit Titel, drei Clips, Übergängen und Taktmarkern.')}</section>
+  <section class="feature"><div><h3>Mehrere Takes vergleichen</h3><p>Jede Generierung landet als Take. Du kannst Takes behalten oder verwerfen, nebeneinander vergleichen und vom letzten Bild aus fortsetzen. In der Mediathek siehst du zu jeder Datei Prompt, Einstellungen und Ausgangsmaterial.</p></div>${shotDe(up, 'four-takes', 'Vier Takes desselben Prompts im Vergleich.')}</section>
+  <section class="feature"><div><h3>Posen und Bilder</h3><p>Videos können einer Pose oder der Bewegung aus einem anderen Video folgen. Das Image Studio erstellt und bearbeitet Bilder mit FLUX.2 Klein.</p></div>${shotDe(up, 'pose', 'Ein Bild, das mit der Posensteuerung entstanden ist.')}</section>
 
   <h2>Was dein Computer braucht</h2>
   <div class="scroll"><table>

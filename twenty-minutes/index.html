@@ -99,9 +99,30 @@
   </script>
 </head>
 <body>
+<!--no-js-->
+<noscript>
+  <style>
+    html, body { height: auto; overflow: auto; }
+    body > *:not(.no-js):not(noscript) { display: none !important; }
+    .no-js { max-width: 760px; margin: 0 auto; padding: 48px 24px; font: 17px/1.6 "Segoe UI", -apple-system, sans-serif; color: #e6e8ef; }
+    .no-js h1 { font-size: 36px; line-height: 1.15; margin: 0 0 12px; }
+    .no-js p { margin: 0 0 14px; }
+    .no-js img { display: block; width: 100%; height: auto; margin: 16px 0; }
+    .no-js audio { width: 100%; margin: 0 0 20px; }
+    .no-js a { color: #ffb066; }
+  </style>
+  <div class="no-js">
+    <h1>Twenty Minutes</h1>
+    <p>The moving picture for this song needs JavaScript, which is switched off in your browser. You can still listen to it.</p>
+    <img src="../studio/og/twenty-minutes.jpg" width="1200" height="630" alt="A tunnel of glowing clock rings from the music film Twenty Minutes">
+    <audio controls preload="none" src="./song.mp3" aria-label="Twenty Minutes by Reat Kay"></audio>
+    <p><a href="../">Back to the main page</a></p>
+  </div>
+</noscript>
+<!--/no-js-->
 <div id="stage">
   <div id="frame">
-    <canvas id="c"></canvas>
+    <canvas id="c" role="img" aria-label="A tunnel of glowing clock rings from the music film Twenty Minutes"></canvas>
     <div id="title" class="card"><h1>TWENTY MINUTES</h1><p>Reat's Music Studio</p></div>
     <div id="endcard" class="card"><h1>TWENTY MINUTES</h1><p>Music by Reat's Music Studio</p>
       <p class="small">Real-time three.js, cut to the beat map of the song</p></div>

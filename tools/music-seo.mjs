@@ -9,12 +9,12 @@ const PAGES = {
   'a-little-weight': {
     title: 'A Little Weight by Reat Kay · Live Music Visualizer',
     description: 'A twilight highway drawn live in your browser, moving with the song A Little Weight by Reat Kay. Play the full song or a seamless four bar loop.',
-    name: 'A Little Weight', duration: 'PT5M15S', alt: 'A highway at twilight from the music visual A Little Weight',
+    name: 'A Little Weight', audio: 'full.flac', duration: 'PT5M15S', alt: 'A highway at twilight from the music visual A Little Weight',
   },
   'twenty-minutes': {
     title: 'Twenty Minutes by Reat Kay · Real Time Music Film',
     description: 'A real time music film in your browser: a tunnel of clock rings, cut to the beat of the song Twenty Minutes by Reat Kay.',
-    name: 'Twenty Minutes', duration: 'PT4M50S', alt: 'A tunnel of glowing clock rings from the music film Twenty Minutes',
+    name: 'Twenty Minutes', audio: 'song.mp3', duration: 'PT4M50S', alt: 'A tunnel of glowing clock rings from the music film Twenty Minutes',
   },
 };
 
@@ -54,7 +54,31 @@ ${ldScript([
       .replace(/[ \t]*<title>[^<]*<\/title>/, () => block);
   }
   if (!head.includes('<!--seo-->')) throw new Error(`${slug}: no <title> to replace`);
-  return head + html.slice(end);
+  const noJs = `<!--no-js-->
+<noscript>
+  <style>
+    html, body { height: auto; overflow: auto; }
+    body > *:not(.no-js):not(noscript) { display: none !important; }
+    .no-js { max-width: 760px; margin: 0 auto; padding: 48px 24px; font: 17px/1.6 "Segoe UI", -apple-system, sans-serif; color: #e6e8ef; }
+    .no-js h1 { font-size: 36px; line-height: 1.15; margin: 0 0 12px; }
+    .no-js p { margin: 0 0 14px; }
+    .no-js img { display: block; width: 100%; height: auto; margin: 16px 0; }
+    .no-js audio { width: 100%; margin: 0 0 20px; }
+    .no-js a { color: #ffb066; }
+  </style>
+  <div class="no-js">
+    <h1>${esc(p.name)}</h1>
+    <p>The moving picture for this song needs JavaScript, which is switched off in your browser. You can still listen to it.</p>
+    <img src="../studio/og/${slug}.jpg" width="1200" height="630" alt="${esc(p.alt)}">
+    <audio controls preload="none" src="./${p.audio}" aria-label="${esc(p.name)} by Reat Kay"></audio>
+    <p><a href="../">Back to the main page</a></p>
+  </div>
+</noscript>
+<!--/no-js-->`;
+  let rest = html.slice(end).replace(/<!--no-js-->[\s\S]*?<!--\/no-js-->\n?/, '');
+  rest = rest.replace(/<body[^>]*>\r?\n?/, (m) => `${m.trimEnd()}\n${noJs}\n`)
+    .replace(/<canvas id="(c|canvas)"[^>]*>/, (m, id) => `<canvas id="${id}" role="img" aria-label="${esc(p.alt)}">`);
+  return head + rest;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
