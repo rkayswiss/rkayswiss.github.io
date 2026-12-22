@@ -96,6 +96,7 @@ function render(p) {
   ${p.noindex ? '' : `<link rel="canonical" href="${url}" />`}
   ${p.alt ? Object.entries(p.alt).map(([l, path]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${path}" />`).join('\n  ') : ''}
   <link rel="icon" href="${up}favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" type="application/xml" href="${up}sitemap.xml" />
   <meta property="og:type" content="${p.ogType || 'website'}" />
   <meta property="og:site_name" content="Reat Kay" />
   <meta property="og:title" content="${esc(p.title)}" />

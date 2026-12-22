@@ -3,3 +3,4 @@ Allow: /
 Disallow: /test-frames/
 
 Sitemap: https://rkayswiss.github.io/sitemap.xml
+Sitemap: https://rkayswiss.github.io/pages.txt

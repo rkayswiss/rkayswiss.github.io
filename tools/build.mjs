@@ -72,7 +72,10 @@ function writePages(pages, homeBefore, homeAfter) {
   }
   for (const p of ['a-little-weight/', 'twenty-minutes/']) add(p, false);
   fs.writeFileSync(mapFile, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, 'utf8');
-  console.log(`Built ${pages.length} plain pages and sitemap.xml`);
+  // The same list as plain text, which Google accepts too: Search Console often fails on sitemap.xml at github.io
+  const list = urls.map((u) => u.match(/<loc>([^<]+)</)[1]);
+  fs.writeFileSync(path.join(root, 'pages.txt'), list.join('\n') + '\n', 'utf8');
+  console.log(`Built ${pages.length} plain pages, sitemap.xml and pages.txt`);
 }
 
 function read(file) {

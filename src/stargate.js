@@ -552,7 +552,7 @@ export function createWormhole() {
   let t = 0;
   let dur = 2.6;
   // the centreline after the bend, so the camera follows the tube
-  const centre = (z, out) => out.set(Math.sin(-z * 0.018) * 4.0, -Math.cos(-z * 0.013) * 3.0, z);
+  const centre = (z, out) => out.set(Math.sin(z * 0.018) * 4.0, -Math.cos(z * 0.013) * 3.0, z);
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   return {

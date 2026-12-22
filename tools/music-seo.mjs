@@ -29,6 +29,7 @@ export function addMusicSeo(html, slug) {
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reat Kay">
 <meta property="og:title" content="${esc(p.title)}">
