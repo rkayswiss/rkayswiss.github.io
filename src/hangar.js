@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { makeHullTextures, makeGlowSprite } from './station.js';
-import { DEVLOG, HOLO_SHOTS, HOLO_REELS } from './studio-content.js';
+import { DEVLOG, HOLO_SHOTS, HOLO_REELS, SOURCE } from './studio-content.js';
 
 // ---------------------------------------------------------------------------
 // The Reat's Video Studio hangar: its own scene inside the station. A ribbed bay
@@ -29,7 +29,7 @@ export const LIFT = { x: 5.2, z: 3.0, size: 3.4, rise: 5.0 };
 export const DOORS = [
   { x: -8, key: 'what', label: "WHAT IS REAT'S VIDEO STUDIO", title: "What is Reat's Video Studio", code: 'BAY 01 // BRIEFING', num: '01', locked: false },
   { x: 0, key: 'devlog', label: 'DEV LOG', title: 'Dev Log', code: 'BAY 02 // ARCHIVE', num: '02', locked: false },
-  { x: 8, key: 'repo', label: 'GITHUB REPO', title: 'GitHub Repo', code: 'BAY 03 // SEALED', num: '03', locked: true },
+  { x: 8, key: 'repo', label: 'GITHUB REPO', title: 'GitHub Repo', code: 'BAY 03 // SOURCE', num: '03', locked: false },
 ];
 
 export function seeded(seed) {
@@ -340,20 +340,14 @@ function makeWallSign() {
   return tex;
 }
 
-// Scrolling archive text for the dev log terminal
-function makeTerminal() {
+// Scrolling text for a room terminal: the dev log archive in Bay 02, the source readout in Bay 03
+function makeTerminal(lines, header) {
   const c = document.createElement('canvas');
   c.width = 768;
   c.height = 480;
   const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const lines = [];
-  for (const e of DEVLOG) {
-    lines.push({ t: `> ${e.date}  [${e.tag}]`, c: '#ffb35c' });
-    lines.push({ t: `  ${e.title}`, c: '#f2ebe2' });
-    lines.push({ t: '', c: '#000' });
-  }
   let last = -1;
   function draw(t) {
     const step = Math.floor(t * 8);
@@ -377,7 +371,7 @@ function makeTerminal() {
     g.fillRect(0, 0, c.width, 34);
     g.fillStyle = '#ffb35c';
     g.font = '600 18px ui-monospace, Consolas, monospace';
-    g.fillText('ARCHIVE // DEV LOG // ' + String(DEVLOG.length).padStart(2, '0') + ' ENTRIES', 24, 23);
+    g.fillText(header, 24, 23);
     if (step % 8 < 4) g.fillRect(24 + 0, c.height - 30, 14, 20);
     tex.needsUpdate = true;
   }
@@ -1056,7 +1050,13 @@ export function createHangar(renderer) {
   const desk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.2), steelMat);
   desk.position.set(roomB.cx, 0.45, Z_BACK - 9.6);
   scene.add(desk);
-  const term = makeTerminal();
+  const logLines = [];
+  for (const e of DEVLOG) {
+    logLines.push({ t: `> ${e.date}  [${e.tag}]`, c: '#ffb35c' });
+    logLines.push({ t: `  ${e.title}`, c: '#f2ebe2' });
+    logLines.push({ t: '', c: '#000' });
+  }
+  const term = makeTerminal(logLines, 'ARCHIVE // DEV LOG // ' + String(DEVLOG.length).padStart(2, '0') + ' ENTRIES');
   const termScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.25), new THREE.MeshBasicMaterial({ map: term.tex, color: new THREE.Color(1.5, 1.5, 1.5) }));
   termScreen.position.set(roomB.cx, 2.45, Z_BACK - 10.25);
   termScreen.rotation.x = -0.12;
@@ -1068,8 +1068,27 @@ export function createHangar(renderer) {
   backScreen.position.set(roomB.cx, 5.6, Z_BACK - backT / 2 - 14.9);
   scene.add(backScreen);
 
-  // ---- room 3 stays sealed: just a dark box behind the door ----
-  addRoom(DOORS[2].x, 4, 7.6, 7.5);
+  // ---- room 3: the source bay, a terminal that reads out the repository and the release ----
+  const roomC = { cx: DOORS[2].x };
+  addRoom(roomC.cx, 15, 7.6, 7.5);
+  const roomCLight = new THREE.PointLight(0xffc89a, 40, 16, 2);
+  roomCLight.position.set(roomC.cx, 6.0, Z_BACK - 7);
+  scene.add(roomCLight);
+  const srcDesk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.2), steelMat);
+  srcDesk.position.set(roomC.cx, 0.45, Z_BACK - 9.6);
+  scene.add(srcDesk);
+  const srcTerm = makeTerminal(SOURCE.terminal.map((t) => ({ t, c: t.startsWith('$') ? '#ffb35c' : t.startsWith('#') ? '#a8968a' : '#f2ebe2' })),
+    `SOURCE // ${SOURCE.repo.toUpperCase()} // ${SOURCE.release.toUpperCase()}`);
+  const srcScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.25), new THREE.MeshBasicMaterial({ map: srcTerm.tex, color: new THREE.Color(1.5, 1.5, 1.5) }));
+  srcScreen.position.set(roomC.cx, 2.45, Z_BACK - 10.25);
+  srcScreen.rotation.x = -0.12;
+  scene.add(srcScreen);
+  const srcGlow = new THREE.PointLight(0xffa860, 16, 7, 2);
+  srcGlow.position.set(roomC.cx, 2.2, Z_BACK - 9.2);
+  scene.add(srcGlow);
+  const srcSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.1), new THREE.MeshBasicMaterial({ map: makeWallSign(), transparent: true, depthWrite: false, color: new THREE.Color(1.3, 1.3, 1.3) }));
+  srcSign.position.set(roomC.cx, 5.6, Z_BACK - backT / 2 - 14.9);
+  scene.add(srcSign);
 
   // ---- hangar mouth: force field and space beyond ----
   const mouthW = 20;
@@ -1631,6 +1650,7 @@ export function createHangar(renderer) {
     }
     leds.instanceColor.needsUpdate = true;
     term.draw(t);
+    srcTerm.draw(t + 7);
 
     // drift and parallax on top of the pose
     // close up on a screen the parallax stays small so the picture holds still

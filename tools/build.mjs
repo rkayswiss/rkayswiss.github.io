@@ -30,12 +30,12 @@ console.log(`Built index.html (${(outHtml.length / 1024).toFixed(1)} KB)`);
 // structured data in the head and a plain text version of every chapter.
 async function buildSeo() {
   const SITE = 'https://rkayswiss.github.io/';
-  const entry = "export { ABOUT_CHAPTERS } from './src/solar.js'; export { WHAT_IS, DEVLOG } from './src/studio-content.js';";
+  const entry = "export { ABOUT_CHAPTERS } from './src/solar.js'; export { WHAT_IS, DEVLOG, SOURCE } from './src/studio-content.js';";
   const r = await esbuild.build({
     stdin: { contents: entry, resolveDir: root },
     bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
   });
-  const { ABOUT_CHAPTERS, WHAT_IS, DEVLOG } = await import(
+  const { ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE } = await import(
     'data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
   const tools = JSON.parse(fs.readFileSync(path.join(root, 'src', 'tools.json'), 'utf8'));
 
@@ -59,7 +59,8 @@ async function buildSeo() {
     },
     {
       '@type': 'SoftwareApplication', name: "Reat's Video Studio",
-      applicationCategory: 'MultimediaApplication', operatingSystem: 'Windows',
+      applicationCategory: 'MultimediaApplication', operatingSystem: 'Windows, Linux',
+      license: 'https://www.apache.org/licenses/LICENSE-2.0', downloadUrl: SOURCE.latestUrl,
       description: WHAT_IS.sub, author: { '@id': SITE + '#person' },
       softwareVersion: (WHAT_IS.specs.find(([k]) => k === 'STATUS') || [])[1],
     },
@@ -79,7 +80,9 @@ async function buildSeo() {
   for (const s of WHAT_IS.sections) out.push(`<h3>${esc(s.h)}</h3><p>${esc(s.p)}</p>`);
   out.push('<h3>Dev log</h3><ul>');
   for (const d of DEVLOG.slice(0, 5)) out.push(`<li>${esc(d.date)}: ${esc(d.title)}</li>`);
-  out.push('</ul></section>');
+  out.push('</ul>');
+  out.push(`<h3>Source and download</h3><p>${esc(SOURCE.lead)}</p><p><a tabindex="-1" href="${esc(SOURCE.url)}">${esc(SOURCE.repo)}</a>, <a tabindex="-1" href="${esc(SOURCE.latestUrl)}">latest release</a></p>`);
+  out.push('</section>');
   out.push('<section><h2>Open source projects</h2><ul>');
   for (const t of tools) out.push(`<li><a tabindex="-1" href="${esc(t.url)}">${esc(t.name)}</a>${t.description ? ': ' + esc(t.description) : ''}</li>`);
   out.push('</ul></section>');

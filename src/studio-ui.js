@@ -1,4 +1,4 @@
-import { WHAT_IS, DEVLOG } from './studio-content.js';
+import { WHAT_IS, DEVLOG, SOURCE } from './studio-content.js';
 import { DOORS } from './hangar.js';
 
 // DOM layer of the Reat's Video Studio hangar: HUD, door buttons, room windows and a lightbox.
@@ -40,7 +40,34 @@ function whatIsHtml() {
     <p class="sr-lead">${esc(w.lead)}</p>
     <div class="sr-specs">${specs}</div>
     ${sections}
-    <p class="sr-end">More in the <button type="button" class="sr-link" data-goto="devlog">Dev Log</button>. The source bay opens later.</p>`;
+    <p class="sr-end">More in the <button type="button" class="sr-link" data-goto="devlog">Dev Log</button>, and the code and downloads in the <button type="button" class="sr-link" data-goto="repo">Source Bay</button>.</p>`;
+}
+
+const ext = (url, text, cls = 'sr-xlink') => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
+
+function repoHtml() {
+  const s = SOURCE;
+  const dl = s.downloads.map((d) => ext(`${s.url}/releases/download/${s.release}/${d.file}`,
+    `<span class="src-os">${esc(d.os)}</span><b>${esc(d.file)}</b><span class="src-note">${esc(d.note)}</span>`, 'src-dl')).join('');
+  const sections = s.sections.map((x, i) => `
+    <section class="sr-sec">
+      <h3><span>${String(i + 2).padStart(2, '0')}</span>${esc(x.h)}</h3>
+      <p>${esc(x.p)}</p>
+    </section>`).join('');
+  return `
+    <div class="sr-code">BAY 03 // SOURCE</div>
+    <h2 class="sr-title">GitHub Repo</h2>
+    <div class="sr-sub">${esc(s.repo)}</div>
+    <p class="sr-lead">${esc(s.lead)}</p>
+    <p class="src-repo">${ext(s.url, 'Open the repository &rarr;', 'src-btn')}</p>
+    <section class="sr-sec">
+      <h3><span>01</span>Download ${esc(s.release)} (beta)</h3>
+      <div class="src-dls">${dl}</div>
+      <p class="src-small">All files and notes on the ${ext(s.releaseUrl, 'release page')}. Later versions are always under ${ext(s.latestUrl, 'latest release')}.</p>
+    </section>
+    ${sections}
+    <p class="src-repo">${ext(s.issueUrl, 'Report a bug &rarr;', 'src-btn')}</p>
+    <p class="sr-end">What changed lately is in the <button type="button" class="sr-link" data-goto="devlog">Dev Log</button>.</p>`;
 }
 
 function devlogHtml() {
@@ -285,7 +312,7 @@ export function createStudioUI({ onDoor, onLift = () => {}, onBack, onUndock, on
 
   function fill(key) {
     if (rendered[key]) { roomScroll.innerHTML = rendered[key]; return; }
-    rendered[key] = key === 'what' ? whatIsHtml() : devlogHtml();
+    rendered[key] = key === 'what' ? whatIsHtml() : key === 'repo' ? repoHtml() : devlogHtml();
     roomScroll.innerHTML = rendered[key];
   }
 
@@ -294,7 +321,7 @@ export function createStudioUI({ onDoor, onLift = () => {}, onBack, onUndock, on
     fill(key);
     // images start loading only now
     roomScroll.querySelectorAll('img[data-src]').forEach((im) => { im.src = im.dataset.src; });
-    roomCode.textContent = key === 'what' ? 'BAY 01 // BRIEFING' : 'BAY 02 // ARCHIVE';
+    roomCode.textContent = (DOORS.find((d) => d.key === key) || DOORS[1]).code;
     locCode.textContent = roomCode.textContent;
     roomScroll.scrollTop = 0;
     room.classList.toggle('devlog', key === 'devlog');

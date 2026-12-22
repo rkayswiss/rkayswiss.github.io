@@ -1645,7 +1645,7 @@ window.__setHangar = (what) => {
   if (studio.stage !== 'inside') { studio.stage = 'off'; startDock(true); }
   studio.flash = 0;
   if (kind === 'hover') studio.hover = Number(arg);
-  if (kind === 'what' || kind === 'devlog') {
+  if (kind === 'what' || kind === 'devlog' || kind === 'repo') {
     const i = DOORS.findIndex((d) => d.key === kind);
     if (hangar.room !== i) { hangar.goRoom(i, true); studioUI.showDoors(false); studioUI.openRoom(kind); }
   }
@@ -1668,9 +1668,9 @@ window.__jungle = (x, z, yaw, pitch) => {
   if (x != null) jungle.debugPose(x, z, yaw, pitch);
 };
 
-// Deep links: #studio, #studio/what, #studio/devlog and #studio/<deck> skip the intro and open the hangar
+// Deep links: #studio, #studio/what, #studio/devlog, #studio/repo and #studio/<deck> skip the intro and open the hangar
 (() => {
-  const m = location.hash.match(/^#studio(?:\/(what|devlog|media|party|quarters|command|gate))?$/);
+  const m = location.hash.match(/^#studio(?:\/(what|devlog|repo|media|party|quarters|command|gate))?$/);
   if (!m) return;
   introP = 1;
   endIntro();

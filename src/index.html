@@ -870,6 +870,22 @@
     .sr-shot:hover img { opacity: 1; transform: scale(1.02); }
     .sr-fig figcaption { margin-top: 7px; font-size: 12px; color: #a8968a; }
     .sr-end { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(255, 170, 90, 0.16); font-size: 14px; color: #bba897; }
+    .sr-xlink { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .src-repo { margin: 14px 0 0; }
+    .src-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid rgba(255, 170, 90, 0.45);
+      background: rgba(255, 140, 40, 0.08); color: #fff3e6; text-decoration: none; font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .src-btn:hover, .src-btn:focus-visible { border-color: var(--accent); background: rgba(255, 140, 40, 0.16); box-shadow: 0 0 30px rgba(255, 140, 40, 0.2); outline: none; }
+    .src-dls { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255, 170, 90, 0.16); border: 1px solid rgba(255, 170, 90, 0.16); }
+    .src-dl { background: rgba(14, 9, 5, 0.85); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; text-decoration: none; transition: background 0.2s; }
+    .src-dl:hover, .src-dl:focus-visible { background: rgba(40, 24, 10, 0.95); outline: none; }
+    .src-dl .src-os { font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 170, 90, 0.75); }
+    .src-dl b { font-weight: 500; font-size: 13px; color: var(--accent); word-break: break-all; }
+    .src-dl .src-note { font-size: 12px; color: #a8968a; }
+    .src-small { margin: 10px 0 0 !important; font-size: 13px !important; color: #bba897 !important; }
+    @media (max-width: 520px) { .src-dls { grid-template-columns: 1fr; } }
     .sr-link { appearance: none; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
     .dl-index { display: flex; flex-direction: column; margin: 4px 0 8px; border-top: 1px solid rgba(255, 170, 90, 0.14); }
     .dl-idx {

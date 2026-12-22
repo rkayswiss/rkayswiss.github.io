@@ -1,5 +1,12 @@
 [
   {
+    "name": "reats-video-studio",
+    "description": "A comfortable orchestrator-GUI for local image/video generation with FLUX Klein & LTX 2.3, with an on-site video editor",
+    "url": "https://github.com/trontronicent/reats-video-studio",
+    "language": "Python",
+    "pushed": "2026-12-22T05:17:58Z"
+  },
+  {
     "name": "reatsmapmaker-release",
     "description": "A procedural fantasy world-map generator",
     "url": "https://github.com/trontronicent/reatsmapmaker-release",

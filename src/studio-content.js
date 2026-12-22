@@ -70,11 +70,72 @@ export const WHAT_IS = {
     ['RAM', '32 GB, 64 GB recommended'],
     ['MODEL', 'LTX 2.3 via ComfyUI'],
     ['LIMIT', '1280x704 up to 16 s with 24 GB VRAM'],
+    ['LICENSE', 'Apache 2.0'],
+    ['SOURCE', 'Open on GitHub'],
+  ],
+};
+
+// Bay 03: the repository and the current release. Plain links only, nothing is fetched.
+const REPO_URL = 'https://github.com/trontronicent/reats-video-studio';
+export const SOURCE = {
+  repo: 'trontronicent/reats-video-studio',
+  release: 'v0.9.2',
+  url: REPO_URL,
+  releaseUrl: `${REPO_URL}/releases/tag/v0.9.2`,
+  latestUrl: `${REPO_URL}/releases/latest`,
+  issueUrl: `${REPO_URL}/issues/new/choose`,
+  downloads: [
+    { os: 'Windows', file: 'reats-video-studio-0.9.2.zip', note: 'Unpack it and start install.bat.' },
+    { os: 'Linux', file: 'reats-video-studio-0.9.2.tar.gz', note: 'Keeps the executable bit. Start ./install.sh.' },
+  ],
+  lead:
+    'The studio is open source under the Apache 2.0 license. The code, the installer, the tests and the full history ' +
+    'are on GitHub, and every release comes as a ZIP for Windows and a tar.gz for Linux.',
+  sections: [
+    {
+      h: 'Install',
+      p: 'Download the archive for your system, unpack it into a folder with enough space and start the installer. ' +
+        'It opens a wizard in the browser that checks the system, sets up Python, ComfyUI and the models, and starts the studio. ' +
+        'With Git, a clone works too and updates with git pull. The README has the requirements and a Google Colab notebook.',
+    },
+    {
+      h: 'Report a bug',
+      p: 'This is a beta, so things can still break. In the studio, Settings, Bug report & info, Save diagnostics writes a ZIP ' +
+        'with logs, versions and system info, but no token, no prompts and no media. Open an issue with the bug report form and attach it.',
+    },
+  ],
+  terminal: [
+    '$ git clone github.com/trontronicent/',
+    '      reats-video-studio',
+    '# release v0.9.2, public beta',
+    '  reats-video-studio-0.9.2.zip',
+    '  reats-video-studio-0.9.2.tar.gz',
+    '$ install.bat        # Windows',
+    '$ ./install.sh       # Linux',
+    '# wizard opens in the browser',
+    '  system check ........ ok',
+    '  python venv ......... ok',
+    '  comfyui + ltx 2.3 ... ok',
+    '  studio on :8190 ..... ok',
+    '$ git log --oneline -4',
+    '  ce21d34 Add a bug report form',
+    '  3acdd43 Release 0.9.2',
+    '  8eb5ae0 Release 0.9.1',
+    '  4535ae7 Release 0.9.0',
+    '# license: Apache 2.0',
+    '',
   ],
 };
 
 // Newest first
 export const DEVLOG = [
+  {
+    date: '2026-12-22', tag: 'BETA', title: 'The source bay opens: public beta 0.9.2',
+    body: [
+      'The repository is public now, and 0.9.2 is its first release: a ZIP for Windows and a tar.gz for Linux, built from the tagged commit without tests and tools, so unpacking it over an install never replaces your own files. Bay 03 in this hangar is open and links to both.',
+      'Bug reports get a form of their own. It asks for the version, the system, GPU and RAM, the steps and the diagnostics ZIP from the settings page, which leaves out the token, prompts and media. Anything that breaks in the beta is welcome there.',
+    ],
+  },
   {
     date: '2026-12-17', tag: 'HOTFIX', title: '0.9.2: picture and sound in step',
     body: [
