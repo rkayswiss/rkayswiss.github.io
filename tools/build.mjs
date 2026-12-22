@@ -95,13 +95,13 @@ async function buildSeo() {
 // The hologram speaks the easter egg count, so its clip must be re-recorded when eggs are added.
 async function checkHoloVoice() {
   const r = await esbuild.build({
-    stdin: { contents: "export { HOLO_LINES } from './src/holo-lines.js'; export { EGGS } from './src/eggs.js';", resolveDir: root },
+    stdin: { contents: "export { HOLO_LINES, NOVA_LINES } from './src/holo-lines.js'; export { EGGS } from './src/eggs.js';", resolveDir: root },
     bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
   });
-  const { HOLO_LINES, EGGS } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+  const { HOLO_LINES, NOVA_LINES, EGGS } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
   const file = path.join(root, 'studio', 'hologram', 'voice', 'voice.json');
   const voice = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-  const stale = HOLO_LINES.filter((l) => {
+  const stale = [...HOLO_LINES, ...NOVA_LINES].filter((l) => {
     const v = voice[l.id];
     return !v || v.text !== l.text || (l.text.includes('{eggs}') && v.eggs !== EGGS.length);
   });

@@ -151,7 +151,7 @@ const VERT = /* glsl */`
   }
 `;
 
-function makeSubPlanetMaterial(ch, idx) {
+export function makeSubPlanetMaterial(ch, idx) {
   const pal = ch.palette;
   return new THREE.ShaderMaterial({
     // Fades in and out with the map instead of popping into view
@@ -317,7 +317,7 @@ function makeSubPlanetMaterial(ch, idx) {
   });
 }
 
-function makeHaloMaterial(atmo) {
+export function makeHaloMaterial(atmo) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     transparent: true,
@@ -353,7 +353,7 @@ function makeHaloMaterial(atmo) {
   });
 }
 
-function makeRingMaterial(ch, idx) {
+export function makeRingMaterial(ch, idx) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     transparent: true,

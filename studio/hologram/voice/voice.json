@@ -34,5 +34,55 @@
     "text": "Thanks for the friendship, Piddy.",
     "spoken": "Thanks for the friendship, Piddy.",
     "seconds": 2.22
+  },
+  "nova-red": {
+    "text": "So, the red button wasn't enough, you had to really destroy a whole star and its planets?",
+    "spoken": "So, the red button wasn't enough, you had to really destroy a whole star and its planets?",
+    "seconds": 5.44
+  },
+  "nova-plain": {
+    "text": "So, you really had to destroy a whole star and its planets?",
+    "spoken": "So, you really had to destroy a whole star and its planets?",
+    "seconds": 4.04
+  },
+  "nova-rewind": {
+    "text": "Let's rewind time.",
+    "spoken": "Let's rewind time.",
+    "seconds": 1.56
+  },
+  "tip-discover": {
+    "text": "There's a lot to discover here. Take your time, and click on everything.",
+    "spoken": "There's a lot to discover here. Take your time, and click on everything.",
+    "seconds": 4.64
+  },
+  "tip-experiments": {
+    "text": "Check out the experiments terminal. What could possibly go wrong?",
+    "spoken": "Check out the experiments terminal. What could possibly go wrong?",
+    "seconds": 4.22
+  },
+  "tip-gate": {
+    "text": "The gate on deck five is not just for show. Dial it, and step through.",
+    "spoken": "The gate on deck five is not just for show. Dial it, and step through.",
+    "seconds": 4.92
+  },
+  "tip-planets": {
+    "text": "Every planet out there tells a part of my story. Go and visit them.",
+    "spoken": "Every planet out there tells a part of my story. Go and visit them.",
+    "seconds": 4.37
+  },
+  "tip-lift": {
+    "text": "Take the lift. No two decks are alike.",
+    "spoken": "Take the lift. No two decks are alike.",
+    "seconds": 3.03
+  },
+  "tip-walk": {
+    "text": "You can walk around up here. The best view is right at the window.",
+    "spoken": "You can walk around up here. The best view is right at the window.",
+    "seconds": 4.03
+  },
+  "tip-red": {
+    "text": "I would never tell you to press the red button. I am just saying that it works.",
+    "spoken": "I would never tell you to press the red button. I am just saying that it works.",
+    "seconds": 4.36
   }
 }

@@ -182,6 +182,12 @@ export function createSpacePostChain(renderer, width, height) {
       uRes:    { value: new THREE.Vector2(W, H) },
       uTime:   { value: 0 },
       uGrade:  { value: 0 },
+      // the supernova's lens: all zero means the pass behaves as it always did
+      uFlash:  { value: new THREE.Vector3() },
+      uDark:   { value: 0 },
+      uSmear:  { value: 0 },
+      uSplit:  { value: 0 },
+      uWave:   { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     },
     vertexShader: /* glsl */`
       varying vec2 vUv;
@@ -190,6 +196,9 @@ export function createSpacePostChain(renderer, width, height) {
     fragmentShader: /* glsl */`
       varying vec2 vUv;
       uniform float uGrade;
+      uniform vec3 uFlash;
+      uniform float uDark, uSmear, uSplit;
+      uniform vec4 uWave; // centre, radius and strength of a pressure wave bending the picture
       uniform sampler2D tColor;
       uniform sampler2D tBloom0, tBloom1, tBloom2, tBloom3, tStreak, tShaft;
       uniform vec2 uSun;
@@ -251,9 +260,16 @@ export function createSpacePostChain(renderer, width, height) {
 
         // Subtle cine lens distortion + chromatic aberration + FXAA
         vec2 invRes = 1.0 / uRes;
-        vec2 uvR = clamp(distort(vUv, 0.032 + 0.0016), 0.001, 0.999);
-        vec2 uvG = clamp(distort(vUv, 0.032), 0.001, 0.999);
-        vec2 uvB = clamp(distort(vUv, 0.032 - 0.0016), 0.001, 0.999);
+        vec2 vuv = vUv;
+        if (uWave.w > 0.0001) {
+          vec2 wd = (vUv - uWave.xy) * vec2(uAspect, 1.0);
+          float wl = length(wd);
+          float wk = (wl - uWave.z) / 0.09;
+          vuv -= (wd / max(wl, 1e-4)) / vec2(uAspect, 1.0) * exp(-wk * wk) * uWave.w;
+        }
+        vec2 uvR = clamp(distort(vuv, 0.032 + 0.0016 + uSplit), 0.001, 0.999);
+        vec2 uvG = clamp(distort(vuv, 0.032), 0.001, 0.999);
+        vec2 uvB = clamp(distort(vuv, 0.032 - 0.0016 - uSplit), 0.001, 0.999);
 
         vec3 aaG = sampleFXAA(tColor, uvG, invRes);
         float r = mix(texture2D(tColor, uvR).r, aaG.r, 0.35);
@@ -261,6 +277,22 @@ export function createSpacePostChain(renderer, width, height) {
         float b = mix(texture2D(tColor, uvB).b, aaG.b, 0.35);
         vec3 col = vec3(r, g, b);
         col = mix(col, vec3(0.0), bvec3(isnan(col.r), isnan(col.g), isnan(col.b)));
+
+        if (uSmear > 0.001) {
+          // time running backwards: the picture is pulled toward its middle
+          vec3 sm = vec3(0.0);
+          float sw = 0.0;
+          float j = hash12(gl_FragCoord.xy + fract(uTime) * 61.0);
+          for (int i = 0; i < 14; i++) {
+            float k = (float(i) + j) / 14.0;
+            float w = 1.0 - k * 0.7;
+            vec3 s = texture2D(tColor, mix(uvG, vec2(0.5), k * 0.22 * uSmear)).rgb;
+            sm += min(s, vec3(12.0)) * w;
+            sw += w;
+          }
+          sm /= sw;
+          col = mix(col, sm, min(1.0, uSmear * 1.6));
+        }
 
         // Multi-mip bloom + halation + anamorphic streaks
         vec3 bloom = (
@@ -286,6 +318,8 @@ export function createSpacePostChain(renderer, width, height) {
           fl += vec3(1.0, 0.82, 0.62) * exp(-dot(sd, sd) * 10.0) * 0.025;
           col += fl * gate;
         }
+
+        col = (col + uFlash) * (1.0 - uDark);
 
         // Hable filmic tone mapping (Last Harbor exposure 1.75)
         col = hableCurve(col * mix(1.75, 1.5, uGrade)) / hableCurve(vec3(11.2));
@@ -336,7 +370,19 @@ export function createSpacePostChain(renderer, width, height) {
     streakMat.uniforms.uTexel.value.set(8 / W, 8 / H);
   }
 
-  function render(scene, camera, t, dt, sun, grade = 0) {
+  function render(scene, camera, t, dt, sun, grade = 0, fx = null) {
+    const fu = filmMat.uniforms;
+    if (fx) {
+      fu.uFlash.value.copy(fx.flash);
+      fu.uDark.value = fx.dark;
+      fu.uSmear.value = fx.smear;
+      fu.uSplit.value = fx.split;
+      fu.uWave.value.copy(fx.wave);
+    } else {
+      fu.uFlash.value.set(0, 0, 0);
+      fu.uDark.value = fu.uSmear.value = fu.uSplit.value = 0;
+      fu.uWave.value.w = 0;
+    }
     filmMat.uniforms.uTime.value = t;
     filmMat.uniforms.uGrade.value = grade;
 
@@ -356,7 +402,7 @@ export function createSpacePostChain(renderer, width, height) {
     }
 
     streakMat.uniforms.tPrev.value = streakPrevRT.texture;
-    streakMat.uniforms.uBlend.value = dt > 0 ? Math.min(1.0, dt / 0.12) : 1.0;
+    streakMat.uniforms.uBlend.value = dt > 0 && !(fx && fx.cut) ? Math.min(1.0, dt / 0.12) : 1.0;
     fsPass(renderer, streakRT, streakMat);
     const tmp = streakPrevRT;
     streakPrevRT = streakRT;

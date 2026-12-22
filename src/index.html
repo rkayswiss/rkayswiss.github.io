@@ -1260,10 +1260,69 @@
     }
     @media (max-width: 760px) { .holo-caption { top: 76px; font-size: 14px; } }
     @media (prefers-reduced-motion: reduce) { .holo-caption { transition: none; } }
+    /* the experiments terminal: warm like the star it keeps in a bottle */
+    .deck-lab {
+      --accent: #ffb35c;
+      width: min(400px, 38vw);
+      background: linear-gradient(145deg, rgba(30, 17, 7, 0.86), rgba(12, 7, 4, 0.76));
+      border-color: rgba(255, 179, 92, 0.4);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+    }
+    .deck-lab .dp-title { color: #fff2e0; }
+    .deck-lab .dp-text { color: #ead9c6; }
+    .deck-lab .dc-stats div { border-color: rgba(255, 179, 92, 0.22); background: rgba(60, 30, 8, 0.35); }
+    .deck-lab .dc-stats dt { color: rgba(255, 200, 140, 0.75); }
+    .deck-lab .dc-stats dd { color: #fff2e0; font-size: 11.5px; }
+    .deck-lab .dc-stats sup { font-size: 0.7em; line-height: 0; }
+    .dl-start {
+      appearance: none; display: block; width: 100%; padding: 16px 12px; cursor: pointer;
+      background: #ff9a3c; color: #1c0d02; border: 0;
+      font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 13px; letter-spacing: 0.12em;
+      transition: background 0.2s;
+    }
+    .dl-start:hover, .dl-start:focus-visible { background: #ffc078; }
+    .dl-start:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .dl-start:active { background: #f08320; }
+    .dl-start:disabled { background: #6a4826; color: #ffe2c0; cursor: default; }
+    .deck-lab .dl-sound[hidden], .dr-lab[hidden] { display: none; }
+    .deck-lab .dl-sound { display: block; font-style: normal; color: #d9c4ac; }
+    .dl-sound-on { appearance: none; background: none; border: 0; padding: 4px 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+    .dc-row { margin-bottom: 10px; }
+    .dc-row .dg-btn { margin-bottom: 0; padding-left: 6px; padding-right: 6px; letter-spacing: 0.12em; }
+    .dr-lab { display: block; width: 100%; margin-top: 10px; }
+    /* the supernova owns the screen: every panel leaves, the caption becomes a subtitle */
+    body.nova .studio-hud, body.nova .deck-panel, body.nova .deck-lift, body.nova .hud-frame, body.nova .hud-top-right,
+    body.nova .social-dock, body.nova #egg-counter, body.nova #egg-card, body.nova #comm, body.nova .consent, body.nova .alert-vignette {
+      opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+      transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+    }
+    body.nova .holo-caption {
+      top: auto; bottom: clamp(26px, calc((100vh - 100vw / 2.39) / 2 - 62px), 16vh); z-index: 25;
+      max-width: min(860px, calc(100vw - 48px)); padding: 0;
+      background: none; border: 0; backdrop-filter: none;
+      text-align: center; text-wrap: balance; font-size: clamp(16px, 1.55vw, 26px); color: #e9f8ff;
+    }
+    body.nova.consent-open .holo-caption.on { opacity: 1; }
+    body.nova .holo-caption-who { display: none; }
+    #nova-skip {
+      appearance: none; position: fixed; right: 28px; bottom: 22px; z-index: 26; padding: 8px 12px;
+      background: none; border: 0; color: rgba(255, 255, 255, 0.55); cursor: pointer;
+      font: 12px/1.3 ui-monospace, "Cascadia Code", Consolas, monospace;
+      opacity: 0; visibility: hidden; transition: opacity 0.8s ease 1.5s;
+    }
+    #nova-skip:hover, #nova-skip:focus-visible { color: #fff; outline: none; text-decoration: underline; }
+    #nova-clock {
+      position: fixed; left: 28px; bottom: 26px; z-index: 26; color: #bfe9ff; pointer-events: none;
+      font: 13px/1.3 ui-monospace, "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums;
+      opacity: 0; transition: opacity 0.4s ease;
+    }
+    body.nova #nova-skip { opacity: 1; visibility: visible; }
+    body.nova-rewind #nova-clock { opacity: 1; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     @media (prefers-reduced-motion: reduce) { .alert-vignette.on { animation: none; opacity: 0.8; } }
     @media (prefers-reduced-motion: reduce) { .dg-engage:not(:disabled) { animation: none; } }
 
+    @media (max-width: 980px) { body.nova .holo-caption { bottom: max(9vh, 72px); } }
     @media (max-width: 980px) {
       .deck-lift, .deck-panel {
         left: 16px; right: 16px; top: auto; bottom: 16px; width: auto;
@@ -1727,6 +1786,8 @@
     <h2>REFRESH IF YOU WANT TO STAY ON THE PAGE</h2>
   </div>
 
+  <button type="button" id="nova-skip" aria-label="Skip the supernova">Skip (Esc)</button>
+  <div id="nova-clock" aria-hidden="true"></div>
   <p id="holo-caption" class="holo-caption" aria-live="polite"><span class="holo-caption-who">REAT // HOLOGRAM</span><span class="holo-caption-text"></span></p>
   <section id="comm" aria-label="Incoming transmission" aria-hidden="true">
     <div class="comm-call">

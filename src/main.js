@@ -17,6 +17,7 @@ import { createStudioUI } from './studio-ui.js';
 import { createDecks, DECKS, deckLevel } from './decks.js';
 import { ALERT_SECONDS } from './bridge.js';
 import { createDeckUI } from './deck-ui.js';
+import { createSupernova } from './supernova.js';
 import { createComm } from './comm.js';
 import { createEggHunt, BUILDERS } from './eggs.js';
 import { createConsent } from './consent.js';
@@ -408,8 +409,10 @@ window.addEventListener('keydown', (e) => {
     if (studio.cutT >= 0) return;
     // in the jungle and in transit Escape only closes cards; the way back is the gate
     if (studio.where === 'jungle' || studio.where === 'wormhole') return;
+    if (studio.where === 'supernova') { nova.skip(); return; }
     if (studio.where === 'deck') {
-      if (decks.stage === 'roam') stopWalk();
+      if (decks.stage === 'lab') closeLab();
+      else if (decks.stage === 'roam') stopWalk();
       else if (decks.stage === 'deck') deckToLift();
       else if (decks.stage === 'lift') pickDeck(decks.key);
       return;
@@ -615,7 +618,7 @@ function openDoor(i) {
   const d = DOORS[i];
   if (d.locked) {
     studioUI.say('BAY 03 // SEALED FOR NOW');
-    ambience.warp(0, false);
+    ambience.warp(0, false, true);
     return;
   }
   studioUI.showDoors(false);
@@ -653,10 +656,14 @@ const deckUI = createDeckUI({
   onHome: () => { if (jungle) jungle.dialHome(); },
   onAlert: () => { const b = bridgeDeck(); if (b) setAlert(!b.alerting); },
   onWalk: (on) => (on ? startWalk() : stopWalk()),
+  onLab: (on) => (on ? openLab() : closeLab()),
+  onNova: () => startNova(),
+  onSound: () => { if (!ambience.enabled) btnSound.click(); deckUI.labState({ sound: ambience.enabled }); },
 });
 
 // ---- The bridge on deck 04: the red alert and walking around ----
 let alertTimer = 0;
+let redPressed = false; // the visitor pushed the red button at least once in this visit
 function bridgeDeck() { return decks && decks.commandDeck; }
 // standing on a deck that can be walked: the bridge or the living quarters
 function onWalkDeck() {
@@ -670,6 +677,7 @@ function setAlert(on) {
   deckUI.alertState(on);
   clearTimeout(alertTimer);
   if (on) {
+    redPressed = true;
     sfx.play('alert', ALERT_SECONDS);
     alertTimer = setTimeout(() => setAlert(false), ALERT_SECONDS * 1000);
   } else {
@@ -685,13 +693,76 @@ const holoTalk = createHoloTalk({
   onSpeaking: (on) => {
     const b = bridgeDeck();
     if (b && b.reat) b.reat.setSpeaking(on);
-    ambience.setDucked(on);
+    ambience.setDucked(on || studio.where === 'supernova');
   },
 });
 function stopWalk() {
   if (!onWalkDeck() || decks.stage !== 'roam') return;
   deckUI.roamMode(false);
   decks.stopRoam();
+}
+
+// ---- The experiments terminal: one button, one star less, and back again ----
+let nova = null;
+let novaReady = null;
+let novaArmed = false;
+let novaRuns = 0;
+const novaSkip = document.getElementById('nova-skip');
+novaSkip.addEventListener('click', () => { if (nova) nova.skip(); });
+function ensureNova() {
+  if (!nova) {
+    const lite = window.innerWidth <= 980 || window.matchMedia('(pointer: coarse)').matches;
+    nova = createSupernova({ renderer, env: scene.environment, lite, calm: calmMotion, sfx, talk: holoTalk });
+    nova.setViewport(window.innerWidth / window.innerHeight);
+    sfx.novaLoad();
+    novaReady = nova.warm(bridgeDeck(), () => simT).catch(() => {}).then(() => { novaArmed = true; });
+  }
+  return novaReady;
+}
+function openLab() {
+  if (!onBridge()) return;
+  const walking = decks.stage === 'roam';
+  if (!decks.toLab(() => {
+    deckUI.labState({ busy: !novaArmed, runs: novaRuns, sound: ambience.enabled });
+    deckUI.labOpen(true);
+    // building the doomed worlds takes a moment: let the panel slide in first
+    setTimeout(() => ensureNova().then(() => deckUI.labState({ busy: false })), 450);
+  })) return;
+  if (walking) deckUI.roamMode(false);
+  deckUI.labOpen(false);
+}
+function closeLab() {
+  if (studio.where !== 'deck' || decks.stage !== 'lab') return;
+  deckUI.labOpen(false);
+  decks.leaveLab(() => deckUI.openDeck('command'));
+}
+function startNova() {
+  if (!nova || studio.where !== 'deck' || decks.stage !== 'lab' || studio.cutT >= 0) return;
+  const red = redPressed;
+  setAlert(false);
+  holoTalk.stop();
+  holoTalk.prime();
+  deckUI.labOpen(false);
+  studio.where = 'supernova';
+  ambience.setDucked(true);
+  document.body.style.cursor = '';
+  document.body.classList.add('nova');
+  fwBars.style.transition = 'opacity 1.2s';
+  fwBars.style.opacity = '1';
+  novaSkip.focus({ preventScroll: true });
+  const t0 = simT;
+  nova.start(bridgeDeck(), decks.camera, t0, red, (whole) => {
+    // the clock goes back as well: nothing on the bridge jumps
+    simT = t0;
+    studio.where = 'deck';
+    ambience.setDucked(false);
+    document.body.classList.remove('nova');
+    fwBars.style.opacity = '0';
+    setTimeout(() => { if (studio.where !== 'supernova') fwBars.style.transition = ''; }, 1300);
+    if (whole) novaRuns++;
+    deckUI.labState({ runs: novaRuns, sound: ambience.enabled });
+    deckUI.labOpen(true);
+  });
 }
 
 // ---- The gate on deck 05, the trip through it and the jungle on the other side ----
@@ -930,6 +1001,7 @@ function handleResize() {
   else post.resize(w, h);
   if (hangar) hangar.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
   if (decks) decks.setViewport(window.innerWidth, window.innerHeight, window.innerWidth <= 980);
+  if (nova) nova.setViewport(window.innerWidth / window.innerHeight);
   if (jungle) jungle.setAspect(window.innerWidth / window.innerHeight);
   if (wormhole) wormhole.setAspect(window.innerWidth / window.innerHeight);
 }
@@ -1023,6 +1095,7 @@ window.addEventListener('click', (e) => {
       const what = decks.tap(pointerNDC);
       if (what === 'button') setAlert(!bridgeDeck().alerting);
       else if (what === 'holo') holoTalk.speak();
+      else if (what === 'lab') openLab();
       return;
     }
     if (e.target === canvas && studio.where === 'deck' && gateIdleOnDeck() && gateDeck().gate.state === 'open') {
@@ -1274,7 +1347,7 @@ function studioFrame(t, dt) {
   const was = studio.where;
   const onDeck = was === 'deck';
   if (onDeck) decks.update(t, dt, { mx, my });
-  if (holoTalk.speaking && !onBridge()) holoTalk.stop();
+  if (holoTalk.speaking && !onBridge() && was !== 'supernova') holoTalk.stop();
   else if (was === 'hangar') hangar.update(t, dt, { mx, my, hover: studio.hover >= 0 ? studio.hover : studioUI.hoverButton, liftHot: studio.liftHover || studioUI.hoverLift });
   // the flash from the cut fades as the bay opens up; on the way out it builds again
   if (studio.leaveT >= 0) {
@@ -1308,6 +1381,11 @@ function studioFrame(t, dt) {
     sensorText.textContent = 'SUBSPACE // IN TRANSIT';
     if (k >= 1 && !studio.travelDone && studio.cutT < 0) { studio.travelDone = true; cutTo(finishTravel); }
     post.render(wormhole.scene, wormhole.camera, t, dt, null);
+    return;
+  }
+  if (studio.where === 'supernova') {
+    const f = nova.update(t, dt);
+    post.render(f.scene, f.camera, t, dt, f.sun, 0, f.fx);
     return;
   }
   if (studio.where === 'jungle') {
@@ -1504,7 +1582,7 @@ function updateScene(t, dt) {
     // Streaks only once the last lap is done and the slingshot fires
     const op = fwPose.phase === 'warp' || fwPose.phase === 'black' ? smootherstep((fw.t - FW.T_WARP) / 0.6) : 0;
     fwFx.updateStreaks(fwPose.speed, dt, op);
-    if (fw.t > FW.T_WARP + 2.2 && !fw.sounded) { fw.sounded = true; ambience.warp(0, true); }
+    if (fw.t > FW.T_WARP + 2.2 && !fw.sounded) { fw.sounded = true; ambience.warp(0, true, true); }
   } else fwFx.updateStreaks(0, dt, 0);
   if (fw.running) {
     const ov = overlayAt(fw.t);
@@ -1668,6 +1746,21 @@ window.__jungle = (x, z, yaw, pitch) => {
     finishTravel();
   }
   if (x != null) jungle.debugPose(x, z, yaw, pitch);
+};
+
+// Look dev hook: one still of the supernova at film time T on the bridge, negative for the dark after it
+window.__nova = async (T, hold = 1) => {
+  manualSeek = true;
+  ensureDecks();
+  if (!nova) await ensureNova();
+  studio.where = 'supernova';
+  studio.flash = 0;
+  dockFlash.style.opacity = '0';
+  document.body.classList.add('nova');
+  fwBars.style.opacity = '1';
+  if (!nova.framed) { const l = bridgeDeck().labPose(false); nova.frameFrom(l.pos, l.look, l.fov); }
+  const f = nova.debug(T, 20, hold);
+  post.render(f.scene, f.camera, 20 + T, 0.04, f.sun, 0, f.fx);
 };
 
 // Deep links: #studio, #studio/what, #studio/devlog, #studio/repo and #studio/<deck> skip the intro and open the hangar

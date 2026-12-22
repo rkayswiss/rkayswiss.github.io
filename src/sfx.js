@@ -221,6 +221,62 @@ export function createSfx(isEnabled) {
     }
   }
 
+  // ---- the supernova: a finished film sound (studio/sound, made by tools/sounds.py).
+  // Three clips: the film, the dark with the hologram, and the way back. ----
+  const NOVA = { film: 1, void: 0.28, rewind: 0.85 }; // and how loud they play
+  const reels = {};
+  let reel = null; // what is playing: { name, src, gain, at, from }
+  // fetched while the visitor reads the terminal, decoded without needing a click
+  async function novaLoad() {
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return;
+    await Promise.all(Object.keys(NOVA).map(async (name) => {
+      if (reels[name]) return;
+      try {
+        const res = await fetch(`./studio/sound/${name}.mp3`);
+        if (!res.ok) return;
+        const data = await res.arrayBuffer();
+        reels[name] = await new Promise((ok, no) => { new Off(2, 1, 48000).decodeAudioData(data, ok, no); });
+      } catch { /* the film also works in silence */ }
+    }));
+  }
+  function novaStop(fade = 0.5) {
+    if (!reel || !ctx) return;
+    const { src, gain } = reel;
+    reel = null;
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + fade);
+    src.stop(t + fade + 0.02);
+  }
+  function nova(name, from = 0, fade = 0.02) {
+    if (!reels[name] || !ensure()) return;
+    novaStop(fade);
+    const src = ctx.createBufferSource();
+    src.buffer = reels[name];
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(NOVA[name], t + fade);
+    // it is mastered already, so it goes straight out
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(t, Math.min(from, src.buffer.duration));
+    reel = { name, src, gain, at: t, from };
+  }
+  // a slow machine shows fewer frames and falls behind: the sound jumps back to the picture
+  function novaSync(name, time) {
+    if (!reel || reel.name !== name || ctx.state !== 'running') return;
+    const late = reel.from + ctx.currentTime - reel.at - time;
+    if (Math.abs(late) > 0.14 && time < reel.src.buffer.duration - 0.3) nova(name, time, 0.06);
+  }
+  // no frames are drawn in a hidden tab, so nothing should sound there either
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx || !reel) return;
+    if (document.hidden) ctx.suspend(); else ctx.resume();
+  });
+
   // ---- jungle bed ----
   function startJungle() {
     if (bed || !ensure()) return;
@@ -350,6 +406,10 @@ export function createSfx(isEnabled) {
     },
     startJungle,
     stopJungle,
+    nova,
+    novaLoad,
+    novaSync,
+    novaStop,
     get jungleOn() { return !!bed; },
   };
 }

@@ -14,10 +14,10 @@ const VOICE = 'en-US-AndrewNeural';
 const RATE = '-6%';
 
 const r = await esbuild.build({
-  stdin: { contents: "export { HOLO_LINES, holoText } from './src/holo-lines.js'; export { EGGS } from './src/eggs.js';", resolveDir: root },
+  stdin: { contents: "export { HOLO_LINES, NOVA_LINES, holoText } from './src/holo-lines.js'; export { EGGS } from './src/eggs.js';", resolveDir: root },
   bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
 });
-const { HOLO_LINES, holoText, EGGS } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+const { HOLO_LINES, NOVA_LINES, holoText, EGGS } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
 
 const only = process.argv.slice(2);
 const manifestPath = path.join(outDir, 'voice.json');
@@ -25,7 +25,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'holo-voice-'));
 
-for (const line of HOLO_LINES) {
+for (const line of [...HOLO_LINES, ...NOVA_LINES]) {
   if (only.length && !only.includes(line.id)) continue;
   const spoken = holoText(line, EGGS.length, true);
   const raw = path.join(tmp, line.id + '.mp3');

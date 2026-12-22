@@ -126,6 +126,8 @@ export function createHoloFigure({ url, height = 1.8, trim, hull, stripMat }) {
   const depthMat = new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }', colorWrite: false });
   const COLOR_N = uniforms.uColor.value.clone();
   let figure = null;
+  const pad = [base, lip, ring, lens, cone];
+  let hold = null; // when set, how much of the figure is shown, from the feet up
   let reveal = 0, boost = 0, glitch = 0.6, speaking = false;
   const tmp = new THREE.Color();
 
@@ -161,6 +163,9 @@ export function createHoloFigure({ url, height = 1.8, trim, hull, stripMat }) {
     get ready() { return !!figure; },
     // build the figure again from the feet up, then let it speak
     rescan() { reveal = Math.min(reveal, 0.02); glitch = 1; },
+    // in the void after the supernova there is no floor and no projector, only the figure
+    setPad(on) { for (const o of pad) o.visible = on; },
+    setHold(v) { hold = v; },
     setSpeaking(on) { speaking = on; if (on) glitch = Math.max(glitch, 0.8); },
     update(t, dt, alertA, reduced) {
       if (!figure) return;
@@ -169,7 +174,8 @@ export function createHoloFigure({ url, height = 1.8, trim, hull, stripMat }) {
       uniforms.uBase.value = wy + PAD_TOP;
       uniforms.uTop.value = wy + PAD_TOP + height;
       reveal = reduced ? 1 : Math.min(1, reveal + dt * 0.55);
-      uniforms.uReveal.value = reveal < 1 ? reveal * 1.04 : 1.5;
+      const shown = hold == null ? reveal : hold;
+      uniforms.uReveal.value = shown < 1 ? shown * 1.04 : 1.5;
       boost += ((speaking ? 1 : 0) - boost) * Math.min(1, dt * 5);
       glitch = Math.max(speaking ? 0.25 : 0, glitch - dt * 0.8);
       uniforms.uBoost.value = boost * (speaking && !reduced ? 0.75 + 0.25 * Math.sin(t * 19) : 1);

@@ -22,7 +22,7 @@ function el(tag, cls, html) {
   return e;
 }
 
-export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {}, onAlert = () => {}, onWalk = () => {} }) {
+export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = () => {}, onDial = () => {}, onEngage = () => {}, onThrough = () => {}, onHome = () => {}, onAlert = () => {}, onWalk = () => {}, onLab = () => {}, onNova = () => {}, onSound = () => {} }) {
   // ---- lift picker ----
   const liftEl = el('section', 'deck-lift');
   liftEl.setAttribute('aria-label', 'Lift');
@@ -266,7 +266,10 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
         <div><dt>CONDITION</dt><dd data-s="cond">GREEN</dd></div>
         <div><dt>CREW</dt><dd>1</dd></div>
       </dl>
-      <button type="button" class="dg-btn dc-walk">WALK THE BRIDGE</button>
+      <div class="dg-row dc-row">
+        <button type="button" class="dg-btn dc-walk">WALK THE BRIDGE</button>
+        <button type="button" class="dg-btn dc-lab">EXPERIMENTS</button>
+      </div>
       <button type="button" class="dc-alert"><span class="dc-alert-l">RED ALERT</span></button>
       <p class="dc-hint">Big red button. You know you want to.</p>
     </div>`;
@@ -284,6 +287,7 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
         <button type="button" class="dc-alert dc-alert-sm"><span class="dc-alert-l">RED ALERT</span></button>
         <button type="button" class="dg-btn dr-back">BACK TO VIEW</button>
       </div>
+      <button type="button" class="dg-btn dc-lab dr-lab">EXPERIMENTS TERMINAL</button>
     </div>`;
   roamCard.inert = true;
   document.body.appendChild(roamCard);
@@ -294,6 +298,7 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     roamCard.setAttribute('aria-label', bridge ? 'Walking the bridge' : 'Walking the living quarters');
     roamCard.querySelector('.dp-code').textContent = `DECK ${bridge ? '04' : '03'} // ON FOOT`;
     roamCard.querySelector('.dc-alert').hidden = !bridge;
+    roamCard.querySelector('.dr-lab').hidden = !bridge;
     roamCard.querySelector('.dr-help').textContent = (onTouch
       ? 'Drag to look around, tap the floor to walk there.'
       : 'Drag to look around. Walk with WASD or the arrow keys, or click the floor.')
@@ -302,6 +307,44 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
   roamCard.querySelector('.dr-back').addEventListener('click', () => onWalk(false));
   const alertBtns = [...document.querySelectorAll('.dc-alert')];
   alertBtns.forEach((b) => b.addEventListener('click', () => onAlert()));
+  // ---- the experiments terminal on the bridge ----
+  const lab = el('section', 'deck-panel deck-lab');
+  lab.setAttribute('aria-label', 'Experiments terminal');
+  lab.setAttribute('aria-hidden', 'true');
+  lab.innerHTML = `
+    <div class="dp-bar"><button type="button" class="dp-lift dl-back">&larr; STEP BACK</button><span class="dp-code">TERMINAL 04-X // EXPERIMENTS</span></div>
+    <div class="dp-body">
+      <h2 class="dp-title">Experiments</h2>
+      <p class="dp-text">One experiment on file. It pushes the local star past its limit, to see what happens. Everything within reach is destroyed, this station included.</p>
+      <dl class="dc-stats">
+        <div><dt>TARGET</dt><dd>LOCAL STAR</dd></div>
+        <div><dt>YIELD</dt><dd>10<sup>44</sup> J</dd></div>
+        <div><dt>SAFETY</dt><dd>SKIPPED</dd></div>
+        <div><dt>RUNS</dt><dd data-s="runs">0</dd></div>
+      </dl>
+      <button type="button" class="dl-start">START SUPERNOVA PROCEDURE</button>
+      <p class="dc-hint dl-sound">Better with sound. <button type="button" class="dl-sound-on">Turn it on</button></p>
+    </div>`;
+  lab.inert = true;
+  document.body.appendChild(lab);
+  const labStart = lab.querySelector('.dl-start');
+  lab.querySelector('.dl-back').addEventListener('click', () => onLab(false));
+  labStart.addEventListener('click', () => onNova());
+  lab.querySelector('.dl-sound-on').addEventListener('click', () => onSound());
+  document.querySelectorAll('.dc-lab').forEach((b) => b.addEventListener('click', () => onLab(true)));
+  function labOpen(on) {
+    openPanel(cmd, false);
+    openPanel(roamCard, false);
+    openPanel(lab, on);
+    if (on) setTimeout(() => { if (lab.classList.contains('open')) labStart.focus({ preventScroll: true }); }, 600);
+  }
+  // o: { busy, runs, sound }
+  function labState(o) {
+    if (o.busy != null) { labStart.disabled = o.busy; labStart.textContent = o.busy ? 'ARMING...' : 'START SUPERNOVA PROCEDURE'; }
+    if (o.runs != null) lab.querySelector('[data-s="runs"]').textContent = o.runs ? `${o.runs}, UNDONE` : '0';
+    if (o.sound != null) lab.querySelector('.dl-sound').hidden = o.sound;
+  }
+
   const vignette = el('div', 'alert-vignette');
   vignette.setAttribute('aria-hidden', 'true');
   document.body.appendChild(vignette);
@@ -418,6 +461,7 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     } else if (openKey === 'command') {
       openPanel(cmd, false);
       openPanel(roamCard, false);
+      openPanel(lab, false);
     } else if (openKey === 'quarters') {
       openPanel(quarters, false);
       openPanel(roamCard, false);
@@ -437,6 +481,8 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     gateState,
     alertState,
     roamMode,
+    labOpen,
+    labState,
     showJungle,
     jungleDialing,
   };

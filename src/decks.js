@@ -959,15 +959,38 @@ export function createDecks(renderer) {
     stage = 'toView';
     play([{ to: viewPose(), dur: 1.6, ease: 'inout' }], () => { stage = 'deck'; if (done) done(); });
   }
+  // step up to the experiments terminal, from the view or on foot, and back out to the view
+  function toLab(done) {
+    if (!cur || !cur.labPose || (stage !== 'deck' && stage !== 'roam')) return false;
+    if (stage === 'roam') {
+      pose.pos.copy(camera.position);
+      camera.getWorldDirection(tmpV);
+      pose.look.copy(camera.position).addScaledVector(tmpV, 4);
+      pose.fov = camera.fov;
+      roam.keys.clear();
+      roam.drag = null;
+      roam.dragged = false;
+      canvas.style.cursor = '';
+    }
+    stage = 'toLab';
+    play([{ to: cur.labPose(narrow), dur: calm ? 0.8 : 1.5, ease: 'inout' }], () => { stage = 'lab'; if (done) done(); });
+    return true;
+  }
+  function leaveLab(done) {
+    if (stage !== 'lab') return;
+    stage = 'toView';
+    play([{ to: viewPose(), dur: 1.5, ease: 'inout' }], () => { stage = 'deck'; if (done) done(); });
+  }
   const ray = new THREE.Raycaster();
-  // a click on the deck: 'button' for the red button, 'holo' for the hologram, 'walk' when it sets a place to walk to
+  // a click on the deck: 'button' for the red button, 'holo' for the hologram, 'lab' for the experiments terminal, 'walk' when it sets a place to walk to
   function tap(ndc) {
     if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return null;
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(stage === 'roam' ? cur.walk.hits : [cur.walk.button, cur.walk.holo].filter(Boolean), false)[0];
+    const h = ray.intersectObjects(stage === 'roam' ? cur.walk.hits : [cur.walk.button, cur.walk.holo, cur.walk.lab].filter(Boolean), false)[0];
     if (!h) return null;
     if (h.object === cur.walk.button) return 'button';
     if (h.object === cur.walk.holo) return 'holo';
+    if (h.object === cur.walk.lab) return 'lab';
     if (h.distance > 30) return null;
     roam.target = new THREE.Vector2(h.point.x, h.point.z);
     return 'walk';
@@ -976,7 +999,7 @@ export function createDecks(renderer) {
     if (!cur || !cur.walk || (stage !== 'deck' && stage !== 'roam')) return false;
     ray.setFromCamera(ndc, camera);
     const h = ray.intersectObjects(cur.walk.hits, false)[0];
-    return !!h && (h.object === cur.walk.button || h.object === cur.walk.holo);
+    return !!h && (h.object === cur.walk.button || h.object === cur.walk.holo || h.object === cur.walk.lab);
   }
   function consumeDrag() {
     const d = roam.dragged;
@@ -1104,6 +1127,7 @@ export function createDecks(renderer) {
     if (!cur || seg || queue.length) return;
     if (stage === 'deck') setPose(viewPose());
     else if (stage === 'lift') setPose(liftPose(lift.y));
+    else if (stage === 'lab') setPose(cur.labPose(narrow));
   }
 
   // where the Media Bay screen lands on the page, in CSS pixels
@@ -1140,6 +1164,8 @@ export function createDecks(renderer) {
     get commandDeck() { return built.command || null; },
     startRoam,
     stopRoam,
+    toLab,
+    leaveLab,
     tap,
     hoverButton,
     consumeDrag,

@@ -20,6 +20,7 @@ const WIN_LO = 1.15, WIN_HI = 7.5;
 const DAIS_Z = 2.4, DAIS_R1 = 3.2, DAIS_R2 = 2.5, DAIS_H1 = 0.18, DAIS_H2 = 0.36;
 const HOLO_Z = -3.4;
 const REAT = { x: -3.3, z: -6.4, ry: 0.16 }; // the hologram of Reat on its floor projector
+const LAB = { x: -5.9, z: 0.7, ry: 0.42 }; // the experiments terminal, on the open floor left of the dais
 const EYE = 1.64;
 export const ALERT_SECONDS = 12;
 
@@ -31,6 +32,9 @@ const PAL = {
   n: { bg: '#03090f', grid: 'rgba(92,225,255,0.10)', main: '#5ce1ff', dim: 'rgba(92,225,255,0.45)', warm: '#ffad5c', text: '#d4f4ff', head: 'rgba(92,225,255,0.85)' },
   r: { bg: '#130204', grid: 'rgba(255,60,60,0.14)', main: '#ff4040', dim: 'rgba(255,80,80,0.5)', warm: '#ffc0a8', text: '#ffdcd6', head: 'rgba(255,50,50,0.95)' },
 };
+
+// colours while the star outside is failing: not the red of the alert, a sick orange
+const PAL_NOVA = { bg: '#140702', grid: 'rgba(255,140,50,0.13)', main: '#ff8a30', dim: 'rgba(255,140,60,0.5)', warm: '#fff0d8', text: '#ffe2c4', head: 'rgba(255,130,40,0.95)' };
 
 const REPOS = BAKED_TOOLS.map((t) => t.name).filter(Boolean);
 
@@ -123,7 +127,9 @@ export function buildBridge(env, kit) {
   const dPhi = (2 * A) / SEG;
   const chord = 2 * R * Math.sin(dPhi / 2);
   const rIn = R * Math.cos(dPhi / 2);
-  const box = new THREE.BoxGeometry(1, 1, 1);
+  const glassMats = new THREE.Group(); // the panes, so the supernova can blow them out
+  scene.add(glassMats);
+  const panes = [];
   {
     const glassGeo = new THREE.PlaneGeometry(chord, WIN_HI - WIN_LO);
     const sillGeo = new THREE.BoxGeometry(chord + 0.02, WIN_LO, 0.4);
@@ -133,6 +139,8 @@ export function buildBridge(env, kit) {
       const p = arcPt(phi, rIn);
       const gl = add(glassGeo, M.glass, p.x, (WIN_LO + WIN_HI) / 2, p.z, 0, -phi);
       gl.renderOrder = 2;
+      glassMats.add(gl);
+      panes.push({ pos: new THREE.Vector3(p.x, (WIN_LO + WIN_HI) / 2, p.z), ry: -phi, w: chord, h: WIN_HI - WIN_LO });
       const pi = arcPt(phi, rIn + 0.15);
       add(sillGeo, M.dark, pi.x, WIN_LO / 2, pi.z, 0, -phi).receiveShadow = true;
       add(headGeo, M.dark, pi.x, (H + WIN_HI) / 2, pi.z, 0, -phi).castShadow = true;
@@ -205,9 +213,11 @@ export function buildBridge(env, kit) {
     return s.mat;
   }
 
+  let nova = null; // set by the supernova sequence, see setNova
   function drawScreen(s, t, red, flash) {
     const { g, w, h } = s;
-    const P = red ? PAL.r : PAL.n;
+    if (nova) red = true;
+    const P = nova ? PAL_NOVA : red ? PAL.r : PAL.n;
     g.fillStyle = P.bg;
     g.fillRect(0, 0, w, h);
     g.strokeStyle = P.grid;
@@ -223,7 +233,7 @@ export function buildBridge(env, kit) {
     g.font = `700 ${Math.round(top * 0.62)}px Consolas, monospace`;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
-    g.fillText(red ? 'CONDITION RED' : s.label, 6, top / 2 + 1);
+    g.fillText(nova ? 'SOLAR EVENT' : red ? 'CONDITION RED' : s.label, 6, top / 2 + 1);
     g.textAlign = 'right';
     g.fillText(s.id, w - 6, top / 2 + 1);
     const x0 = 6, y0 = top + 6, bw = w - 12, bh = h - top - 12;
@@ -325,6 +335,24 @@ export function buildBridge(env, kit) {
       g.textAlign = 'right';
       g.fillText('INC 51.6', x0 + bw, y0 + fs);
       g.textAlign = 'left';
+    } else if (s.kind === 'star') {
+      // the experiment on file: a star, its shells and the reading below
+      const cx = x0 + bw * 0.5, cy = y0 + bh * 0.46, r = Math.min(bw, bh) * 0.2;
+      const beat = 1 + 0.05 * Math.sin(t * 2.4);
+      const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4 * beat);
+      grd.addColorStop(0, '#fff6e0'); grd.addColorStop(0.28, '#ffb347'); grd.addColorStop(0.5, 'rgba(255,110,30,0.45)'); grd.addColorStop(1, 'rgba(255,80,10,0)');
+      g.fillStyle = grd;
+      g.fillRect(x0, y0, bw, bh);
+      g.strokeStyle = 'rgba(255,179,92,0.7)';
+      for (let k = 0; k < 3; k++) {
+        const q = ((t * 0.22 + k / 3) % 1);
+        g.globalAlpha = (1 - q) * 0.8;
+        g.beginPath(); g.ellipse(cx, cy, r * (1.2 + q * 3), r * (1.2 + q * 3) * 0.42, -0.2, 0, Math.PI * 2); g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffd9a8';
+      g.fillText('EXP 01  SUPERNOVA', x0, y0 + fs);
+      g.fillText('STATUS  READY', x0, y0 + bh);
     } else if (s.kind === 'map') {
       // a star chart with a plotted route
       g.fillStyle = P.dim;
@@ -350,14 +378,14 @@ export function buildBridge(env, kit) {
       g.fillText(`SECTOR ${String.fromCharCode(65 + k)}${k + 3}`, x0, y0 + bh);
     }
     if (red) {
-      g.fillStyle = flash ? P.main : 'rgba(255,40,40,0.25)';
+      g.fillStyle = flash ? P.main : nova ? 'rgba(255,130,40,0.25)' : 'rgba(255,40,40,0.25)';
       const fh = Math.round(h * 0.16);
       g.fillRect(0, h - fh, w, fh);
       g.fillStyle = flash ? P.bg : P.main;
       g.font = `700 ${Math.round(fh * 0.7)}px Consolas, monospace`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('RED ALERT', w / 2, h - fh / 2 + 1);
+      g.fillText(nova ? nova.label : 'RED ALERT', w / 2, h - fh / 2 + 1);
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
     }
@@ -575,6 +603,44 @@ export function buildBridge(env, kit) {
   reat.group.rotation.y = REAT.ry;
   scene.add(reat.group);
   col(REAT.x, REAT.z, 0.72);
+
+  // ---------------------------------------------------------------- the experiments terminal: a console with a bottled star
+  const lab = new THREE.Group();
+  lab.position.set(LAB.x, 0, LAB.z);
+  lab.rotation.y = LAB.ry;
+  scene.add(lab);
+  const starMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.7, 0.55) });
+  const labStar = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), starMat);
+  const labGlow = makeGlowSprite(new THREE.Color(1.0, 0.52, 0.16), 0.85);
+  const labCoils = [];
+  const labHit = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.4, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+  {
+    lab.add(makeConsole(1.5, { deskScreens: [screen('star', 'EXPERIMENTS'), screen('wave', 'CORE TEMP')], upright: [screen('star', 'EXPERIMENTS', 512, 320)] }));
+    // the containment column beside the console
+    const cx = 1.12;
+    for (const [y, h, r0, r1, mat] of [[0.36, 0.72, 0.27, 0.31, M.hull], [0.75, 0.08, 0.29, 0.29, M.trim], [1.67, 0.1, 0.24, 0.29, M.trim], [1.76, 0.1, 0.12, 0.2, M.hull]]) {
+      const m = add(new THREE.CylinderGeometry(r0, r1, h, 36), mat, cx, y, 0, 0, 0, 0, lab);
+      m.castShadow = m.receiveShadow = true;
+    }
+    const tube = add(new THREE.CylinderGeometry(0.235, 0.235, 0.84, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xffd9b0, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }), cx, 1.2, 0, 0, 0, 0, lab);
+    tube.renderOrder = 2;
+    for (const y of [0.8, 1.61]) add(new THREE.TorusGeometry(0.245, 0.012, 8, 64), amberMat, cx, y, 0, Math.PI / 2, 0, 0, lab);
+    const coilMat = new THREE.MeshStandardMaterial({ color: 0xc88a4a, metalness: 1, roughness: 0.25 });
+    for (let i = 0; i < 2; i++) labCoils.push(add(new THREE.TorusGeometry(0.165 - i * 0.03, 0.008, 8, 48), coilMat, cx, 1.2, 0, 0, 0, 0, lab));
+    labStar.position.set(cx, 1.2, 0);
+    labGlow.position.copy(labStar.position);
+    lab.add(labStar, labGlow);
+    // a name plate along the front
+    const sign = canvasTex(512, 64, (g, w, h) => {
+      g.fillStyle = '#120a04'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffb35c'; g.font = '700 34px Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('E X P E R I M E N T S', w / 2, h / 2 + 2);
+    });
+    add(new THREE.PlaneGeometry(1.2, 0.15), new THREE.MeshBasicMaterial({ map: sign, color: new THREE.Color(1.5, 1.5, 1.5) }), 0, 0.52, 0.335, 0, 0, 0, lab);
+    labHit.position.set(0.3, 1.15, 0);
+    lab.add(labHit);
+    for (const k of [-0.5, 0.25, 1.1]) col(LAB.x + Math.cos(LAB.ry) * k, LAB.z - Math.sin(LAB.ry) * k, 0.5);
+  }
 
   // ---------------------------------------------------------------- the command dais
   {
@@ -795,8 +861,8 @@ export function buildBridge(env, kit) {
   function drawHud(t, red, flash) {
     const g = hudG, w = 1024, h = 384;
     g.clearRect(0, 0, w, h);
-    const c = red ? 'rgba(255,60,60,0.95)' : 'rgba(120,225,255,0.75)';
-    const cd = red ? 'rgba(255,60,60,0.45)' : 'rgba(120,225,255,0.35)';
+    const c = nova ? 'rgba(255,170,90,0.95)' : red ? 'rgba(255,60,60,0.95)' : 'rgba(120,225,255,0.75)';
+    const cd = nova ? 'rgba(255,150,70,0.45)' : red ? 'rgba(255,60,60,0.45)' : 'rgba(120,225,255,0.35)';
     g.strokeStyle = c;
     g.lineWidth = 3;
     const br = 34;
@@ -833,7 +899,14 @@ export function buildBridge(env, kit) {
     g.fillText('FORWARD VIEW // LOW ORBIT', 30, h - 30);
     g.textAlign = 'right';
     g.fillText(`ALT ${(418.4 + Math.sin(t * 0.3) * 0.3).toFixed(1)} KM  VEL 7.66 KM/S`, w - 30, h - 30);
-    if (red) {
+    if (nova) {
+      g.textAlign = 'center';
+      g.font = '700 74px Consolas, monospace';
+      g.fillStyle = flash ? 'rgba(255,170,90,1)' : 'rgba(255,150,70,0.45)';
+      g.fillText(nova.label, w / 2, h / 2 - 76);
+      g.font = '24px Consolas, monospace';
+      g.fillText(nova.note, w / 2, h / 2 + 100);
+    } else if (red) {
       g.textAlign = 'center';
       g.font = '700 92px Consolas, monospace';
       g.fillStyle = flash ? 'rgba(255,50,50,1)' : 'rgba(255,50,50,0.4)';
@@ -928,7 +1001,8 @@ export function buildBridge(env, kit) {
   scene.add(daisTop);
   const walk = {
     eye: EYE,
-    hits: [btnHit, reat.hit, floor, daisTop],
+    hits: [btnHit, reat.hit, labHit, floor, daisTop],
+    lab: labHit,
     button: btnHit,
     holo: reat.hit,
     floorY(x, z) {
@@ -972,6 +1046,34 @@ export function buildBridge(env, kit) {
     key: 'command', scene, lift, pz, still: false, walk,
     get alerting() { return alertTarget > 0; },
     reat,
+    sky, planet,
+    // standing in front of the experiments terminal; the card takes the right side (or the bottom on phones)
+    labPose(narrow) {
+      const at = (x, y, z) => lab.localToWorld(new THREE.Vector3(x, y, z));
+      lab.updateMatrixWorld();
+      return narrow
+        ? { pos: at(0.35, 2.0, 3.6), look: at(0.35, 0.35, 0), fov: 58 }
+        : { pos: at(0.75, 1.78, 2.75), look: at(1.15, 1.2, 0), fov: 50 };
+    },
+    // the supernova takes over the room: power 1..0, light and heat falling in from the star.
+    // null hands everything back; update() rewrites all of it from BASE anyway.
+    setNova(s) {
+      const was = nova;
+      nova = s;
+      if (!s && was) {
+        sky.mat.uniforms.uSunGain.value = 1;
+        glassMats.visible = true;
+        planet.group.visible = true;
+        sun.color.set(0xffeedd);
+        hemi.color.set(0x8aa4c8);
+        for (const q of screens) { q.mat.color.setScalar(1.35); drawScreen(q, 0, false, false); }
+        padMat.emissiveIntensity = 1.1;
+        hudMat.opacity = 1;
+        drawHud(0, false, false);
+      }
+    },
+    glass: glassMats,
+    panes,
     setAlert(on) {
       alertTarget = on ? 1 : 0;
       if (on) { alertT = 0; pressT = 1; }
@@ -1047,6 +1149,32 @@ export function buildBridge(env, kit) {
       hudT -= dt;
       if (hudT <= 0) { hudT = 0.12; drawHud(t, red, flash); }
       dust.rotation.y = Math.sin(t * 0.03) * 0.05;
+
+      // the bottled star
+      const lp = reduced ? 1 : 1 + 0.06 * Math.sin(t * 5.1) + 0.04 * Math.sin(t * 8.3);
+      labStar.scale.setScalar(lp);
+      labGlow.material.opacity = 0.75 * lp;
+      labCoils[0].rotation.set(t * 0.9, t * 0.5, 0);
+      labCoils[1].rotation.set(-t * 0.6, 1.2 + t * 1.1, 0.4);
+
+      if (nova) {
+        const p = nova.power;
+        hemi.intensity = BASE.hemi * (0.25 + 0.75 * p) + nova.fire * 1.1;
+        hemi.color.set(0x8aa4c8).lerp(tmpC.set(0xff8a4a), Math.min(1, nova.fire * 1.5));
+        key.intensity = BASE.key * p;
+        helmFill.intensity = BASE.helm * p;
+        holoLight.intensity = BASE.holo * p;
+        sun.color.copy(nova.sunColor);
+        sun.intensity = nova.sun;
+        whiteMat.color.multiplyScalar(p);
+        stripMat.color.multiplyScalar(0.15 + 0.85 * p);
+        amberMat.color.multiplyScalar(0.3 + 0.7 * p);
+        holoMat.color.multiplyScalar(p); holoLine.color.multiplyScalar(p); holoFill.color.multiplyScalar(p);
+        for (const q of screens) q.mat.color.setScalar(1.35 * (0.12 + 0.88 * p));
+        padMat.emissiveIntensity = 1.1 * p;
+        hudMat.opacity = p;
+        sky.mat.uniforms.uSunGain.value = nova.skySun;
+      }
     },
   };
 }
