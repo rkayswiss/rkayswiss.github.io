@@ -23,6 +23,9 @@ import { createEggHunt, BUILDERS } from './eggs.js';
 import { createConsent } from './consent.js';
 import { createHoloTalk } from './holo-talk.js';
 
+// index.html already shows the page for reading, nothing here should start
+if (window.__readingPage) throw new Error('No graphics card, station not started');
+
 // Asked first: nothing outside this site loads before the visitor agrees
 const consent = createConsent();
 

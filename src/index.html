@@ -2008,12 +2008,14 @@
     <div class="no-js">
       <h1>Reat Kay</h1>
       <p>Hi, my name is Reat Kay and I build software, both the traditional way and with agentic engineering.</p>
-      <p>This page is normally a 3D space station you can fly through. It needs JavaScript and WebGL, and your browser has one of them switched off. Everything important is here to read too.</p>
+      <p>I make tools I always wished I had: music videos with AI on your own computer, fantasy maps from a single word, and a 3D space station as a home page.</p>
       <img src="./og-image.jpg" width="1200" height="630" alt="The 3D version of this page: a space station above a planet at night, with the start panel on the left">
       <h2><a href="./video-studio/">Reat's Video Studio</a></h2>
       <p>Make AI music videos on your own computer, cut to the beat. Free and open source, for Windows and Linux. There is also a <a href="./video-studio/beat-synced-music-video/">guide to beat synced videos</a>, a <a href="./video-studio/devlog/">dev log</a> and a <a href="./de/video-studio/" hreflang="de">German page</a>.</p>
       <h2><a href="./mapmaker/">Reat's MapMaker</a></h2>
       <p>Type any word and get a fantasy map on parchment. A free program for Windows that works offline.</p>
+      <h2>The 3D station</h2>
+      <p id="station-note">This page is usually a space station you can fly through. It needs JavaScript and a graphics card, so you see the version for reading here.</p>
       <h2>More</h2>
       <ul>
         <li><a href="./about/">About me</a></li>
@@ -2024,12 +2026,19 @@
     </div>
   </noscript>
   <script>
-    // JavaScript but no WebGL: the station cannot start either, so show the same page
+    // No WebGL, or only a slow one without a graphics card: the station would hang there, so show
+    // the same page to read. Anyone can still start the station with ?3d.
     (() => {
+      if (new URLSearchParams(location.search).has('3d')) return;
       const gl = document.createElement('canvas').getContext('webgl2');
-      if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return; }
+      const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const card = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (gl && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(card)) return;
+      window.__readingPage = true;
       document.body.className = '';
       document.body.innerHTML = document.getElementById('no-js-page').textContent;
+      if (gl) document.getElementById('station-note').insertAdjacentHTML('beforeend', ' <a href="?3d" rel="nofollow">Start the station anyway</a>, it may be slow.');
     })();
   </script>
 

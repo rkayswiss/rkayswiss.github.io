@@ -31,7 +31,7 @@ const browser = await chromium.launch({ executablePath: 'C:\\Program Files\\Goog
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
-await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+await page.goto(`http://127.0.0.1:${server.address().port}/index.html?3d`);
 await page.waitForFunction(() => window.__shotReady === true, { timeout: 60000 });
 console.log('renderer:', await page.evaluate(() => {
   const gl = document.createElement('canvas').getContext('webgl2');

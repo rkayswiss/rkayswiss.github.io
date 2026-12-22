@@ -29,7 +29,7 @@ const page = await browser.newPage({ viewport: { width: vw, height: vh }, ...(pr
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+await page.goto(`http://127.0.0.1:${server.address().port}/index.html?3d`);
 await page.waitForFunction(() => window.__shotReady === true, { timeout: 60000 });
 if (hide === '1') {
   await page.addStyleTag({ content: '#holo-panel,.hud-frame,.bottom-dock,#planet-labels,header,footer{opacity:0!important}' });

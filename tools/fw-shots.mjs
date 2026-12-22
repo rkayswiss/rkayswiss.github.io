@@ -23,7 +23,7 @@ const page = await browser.newPage({ viewport: { width: vw, height: vh }, ...(pr
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+await page.goto(`http://127.0.0.1:${server.address().port}/index.html?3d`);
 await page.waitForFunction(() => window.__shotReady === true, { timeout: 60000 });
 await page.evaluate(() => window.__seek(20));
 for (const t of times) {
