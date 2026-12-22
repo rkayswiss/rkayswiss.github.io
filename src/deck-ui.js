@@ -3,7 +3,7 @@ import { GLYPHS, glyphDataURL } from './stargate.js';
 
 // DOM layer for the lift and the decks: the deck picker on the platform, the
 // live screen in the Media Bay, the Spotify panel on the Party Deck and the
-// cards on the decks still under construction.
+// cards on the other decks.
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -14,10 +14,6 @@ export const PIECES = [
 const SPOTIFY_ARTIST = '0VVHch4AM20xWNIMrwiTav';
 const SPOTIFY_EMBED = `https://open.spotify.com/embed/artist/${SPOTIFY_ARTIST}?utm_source=generator&theme=0`;
 const SPOTIFY_PAGE = `https://open.spotify.com/artist/${SPOTIFY_ARTIST}`;
-
-const SITE_TEXT = {
-  quarters: 'The crew is still bolting this deck together: bunks, lockers and a galley that will one day make decent coffee. Check back soon.',
-};
 
 function el(tag, cls, html) {
   const e = document.createElement(tag);
@@ -186,19 +182,21 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
   }
   party.querySelector('.dp-lift').addEventListener('click', () => onToLift());
 
-  // ---- the decks still being built ----
-  const site = el('section', 'deck-panel deck-site');
-  site.setAttribute('aria-hidden', 'true');
-  site.innerHTML = `
-    <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code"></span></div>
+  // ---- Living Quarters: a short card and the way to walk around ----
+  const quarters = el('section', 'deck-panel deck-quarters');
+  quarters.setAttribute('aria-label', 'Living Quarters');
+  quarters.setAttribute('aria-hidden', 'true');
+  quarters.innerHTML = `
+    <div class="dp-bar"><button type="button" class="dp-lift">&#9650; LIFT</button><span class="dp-code">DECK 03 // LIVING QUARTERS</span></div>
     <div class="dp-body">
-      <div class="ds-tag">UNDER CONSTRUCTION</div>
-      <h2 class="dp-title"></h2>
-      <p class="dp-text"></p>
+      <h2 class="dp-title">Living Quarters</h2>
+      <p class="dp-text">Hydroponic gardens, a lounge with a view, six bunks and a galley that finally makes decent coffee. Sit down for a minute.</p>
+      <button type="button" class="dg-btn dc-walk">LOOK AROUND</button>
     </div>`;
-  site.inert = true;
-  document.body.appendChild(site);
-  site.querySelector('.dp-lift').addEventListener('click', () => onToLift());
+  quarters.inert = true;
+  document.body.appendChild(quarters);
+  quarters.querySelector('.dp-lift').addEventListener('click', () => onToLift());
+  quarters.querySelector('.dc-walk').addEventListener('click', () => onWalk(true));
 
   // ---- Gate Room: the dialing panel ----
   const gatePanel = el('section', 'deck-panel deck-gate');
@@ -277,10 +275,9 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
   cmd.querySelector('.dp-lift').addEventListener('click', () => onToLift());
   cmd.querySelector('.dc-walk').addEventListener('click', () => onWalk(true));
   const roamCard = el('section', 'deck-panel deck-roam');
-  roamCard.setAttribute('aria-label', 'Walking the bridge');
   roamCard.setAttribute('aria-hidden', 'true');
   roamCard.innerHTML = `
-    <div class="dp-bar"><span class="dp-code">DECK 04 // ON FOOT</span></div>
+    <div class="dp-bar"><span class="dp-code"></span></div>
     <div class="dp-body">
       <p class="dp-text dr-help"></p>
       <div class="dg-row">
@@ -290,9 +287,18 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     </div>`;
   roamCard.inert = true;
   document.body.appendChild(roamCard);
-  roamCard.querySelector('.dr-help').textContent = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
-    ? 'Drag to look around, tap the floor to walk there. The red button by the chair works too.'
-    : 'Drag to look around. Walk with WASD or the arrow keys, or click the floor. The red button by the chair works too.';
+  const onTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  // the walking card is shared: only the bridge has the red button
+  function dressRoamCard(key) {
+    const bridge = key === 'command';
+    roamCard.setAttribute('aria-label', bridge ? 'Walking the bridge' : 'Walking the living quarters');
+    roamCard.querySelector('.dp-code').textContent = `DECK ${bridge ? '04' : '03'} // ON FOOT`;
+    roamCard.querySelector('.dc-alert').hidden = !bridge;
+    roamCard.querySelector('.dr-help').textContent = (onTouch
+      ? 'Drag to look around, tap the floor to walk there.'
+      : 'Drag to look around. Walk with WASD or the arrow keys, or click the floor.')
+      + (bridge ? ' The red button by the chair works too.' : '');
+  }
   roamCard.querySelector('.dr-back').addEventListener('click', () => onWalk(false));
   const alertBtns = [...document.querySelectorAll('.dc-alert')];
   alertBtns.forEach((b) => b.addEventListener('click', () => onAlert()));
@@ -317,12 +323,15 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     live.textContent = on ? 'Red alert. All hands to stations.' : 'Standing down. Condition green.';
   }
   function roamMode(on) {
-    if (openKey !== 'command') return;
-    openPanel(cmd, !on);
+    const key = openKey;
+    const card = key === 'command' ? cmd : key === 'quarters' ? quarters : null;
+    if (!card) return;
+    if (on) dressRoamCard(key);
+    openPanel(card, !on);
     openPanel(roamCard, on);
     setTimeout(() => {
-      if (openKey !== 'command') return;
-      (on ? roamCard.querySelector('.dr-back') : cmd.querySelector('.dc-walk')).focus({ preventScroll: true });
+      if (openKey !== key) return;
+      (on ? roamCard.querySelector('.dr-back') : card.querySelector('.dc-walk')).focus({ preventScroll: true });
     }, 600);
   }
 
@@ -362,7 +371,6 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
   function openDeck(key) {
     closeDeck();
     openKey = key;
-    const d = DECKS.find((x) => x.key === key);
     if (key === 'media') {
       selectPiece(piece);
       last.x = last.y = last.w = last.h = -1;
@@ -386,13 +394,9 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     } else if (key === 'command') {
       openPanel(cmd, true);
       setTimeout(() => { if (openKey === 'command') cmd.querySelector('.dc-walk').focus({ preventScroll: true }); }, 700);
-    } else {
-      site.setAttribute('aria-label', d.title);
-      site.querySelector('.dp-code').textContent = d.code;
-      site.querySelector('.dp-title').textContent = d.title;
-      site.querySelector('.dp-text').textContent = SITE_TEXT[key] || '';
-      openPanel(site, true);
-      setTimeout(() => { if (openKey === key) site.querySelector('.dp-lift').focus({ preventScroll: true }); }, 700);
+    } else if (key === 'quarters') {
+      openPanel(quarters, true);
+      setTimeout(() => { if (openKey === 'quarters') quarters.querySelector('.dc-walk').focus({ preventScroll: true }); }, 700);
     }
   }
   function closeDeck() {
@@ -414,8 +418,9 @@ export function createDeckUI({ consent, onPick, onStepOff, onToLift, onMedia = (
     } else if (openKey === 'command') {
       openPanel(cmd, false);
       openPanel(roamCard, false);
-    } else {
-      openPanel(site, false);
+    } else if (openKey === 'quarters') {
+      openPanel(quarters, false);
+      openPanel(roamCard, false);
     }
     openKey = null;
   }

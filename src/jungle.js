@@ -78,7 +78,7 @@ function canvasTex(w, h, draw, { srgb = true, repeat = false } = {}) {
 }
 
 // ---- textures ----
-function leafClusterTex() {
+export function leafClusterTex() {
   return canvasTex(512, 512, (g, w) => {
     g.clearRect(0, 0, w, w);
     const r = seeded(21);
@@ -105,7 +105,7 @@ function leafClusterTex() {
     }
   });
 }
-function frondTex() {
+export function frondTex() {
   return canvasTex(256, 512, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const r = seeded(5);
@@ -126,7 +126,7 @@ function frondTex() {
     }
   });
 }
-function broadLeafTex() {
+export function broadLeafTex() {
   return canvasTex(256, 512, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const grd = g.createLinearGradient(0, 0, w, 0);
@@ -269,7 +269,7 @@ function waterNormalTex() {
   }, { srgb: false, repeat: true });
 }
 // ---- wind and light through the leaves, added to the standard material ----
-function foliageMaterial(map, { amp = 1, trans = 0.6, shared }) {
+export function foliageMaterial(map, { amp = 1, trans = 0.6, shared }) {
   const mat = new THREE.MeshStandardMaterial({
     map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
   });
@@ -314,7 +314,7 @@ function foliageMaterial(map, { amp = 1, trans = 0.6, shared }) {
 }
 
 // a frond bent along its length, base at the origin, growing along +y
-function bentPlane(w, h, segH, curl, cup = 0) {
+export function bentPlane(w, h, segH, curl, cup = 0) {
   const g = new THREE.PlaneGeometry(w, h, 2, segH);
   g.translate(0, h / 2, 0);
   const p = g.attributes.position;

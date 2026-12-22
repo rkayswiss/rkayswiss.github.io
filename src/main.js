@@ -409,7 +409,7 @@ window.addEventListener('keydown', (e) => {
     // in the jungle and in transit Escape only closes cards; the way back is the gate
     if (studio.where === 'jungle' || studio.where === 'wormhole') return;
     if (studio.where === 'deck') {
-      if (decks.stage === 'roam') stopBridgeWalk();
+      if (decks.stage === 'roam') stopWalk();
       else if (decks.stage === 'deck') deckToLift();
       else if (decks.stage === 'lift') pickDeck(decks.key);
       return;
@@ -652,15 +652,17 @@ const deckUI = createDeckUI({
   onThrough: () => stepThrough(),
   onHome: () => { if (jungle) jungle.dialHome(); },
   onAlert: () => { const b = bridgeDeck(); if (b) setAlert(!b.alerting); },
-  onWalk: (on) => (on ? startBridgeWalk() : stopBridgeWalk()),
+  onWalk: (on) => (on ? startWalk() : stopWalk()),
 });
 
 // ---- The bridge on deck 04: the red alert and walking around ----
 let alertTimer = 0;
 function bridgeDeck() { return decks && decks.commandDeck; }
-function onBridge() {
-  return studio.stage === 'inside' && studio.where === 'deck' && decks && decks.key === 'command' && (decks.stage === 'deck' || decks.stage === 'roam') && studio.cutT < 0;
+// standing on a deck that can be walked: the bridge or the living quarters
+function onWalkDeck() {
+  return studio.stage === 'inside' && studio.where === 'deck' && decks && (decks.key === 'command' || decks.key === 'quarters') && (decks.stage === 'deck' || decks.stage === 'roam') && studio.cutT < 0;
 }
+function onBridge() { return onWalkDeck() && decks.key === 'command'; }
 function setAlert(on) {
   const b = bridgeDeck();
   if (!b || b.alerting === on || (on && !onBridge())) return;
@@ -674,8 +676,8 @@ function setAlert(on) {
     sfx.play('alertOff');
   }
 }
-function startBridgeWalk() {
-  if (!onBridge() || decks.stage !== 'deck') return;
+function startWalk() {
+  if (!onWalkDeck() || decks.stage !== 'deck') return;
   if (decks.startRoam()) deckUI.roamMode(true);
 }
 // the hologram of Reat: a click and it says one of its lines
@@ -686,8 +688,8 @@ const holoTalk = createHoloTalk({
     ambience.setDucked(on);
   },
 });
-function stopBridgeWalk() {
-  if (!onBridge() || decks.stage !== 'roam') return;
+function stopWalk() {
+  if (!onWalkDeck() || decks.stage !== 'roam') return;
   deckUI.roamMode(false);
   decks.stopRoam();
 }
@@ -957,7 +959,7 @@ window.addEventListener('mousemove', (e) => {
       if (e.target === canvas && !e.buttons) document.body.style.cursor = jungle.hover(pointerNDC) ? 'pointer' : '';
       return;
     }
-    if (studio.where === 'deck' && e.target === canvas && onBridge()) {
+    if (studio.where === 'deck' && e.target === canvas && onWalkDeck()) {
       if (e.buttons) return;
       document.body.style.cursor = decks.hoverButton(pointerNDC) ? 'pointer' : decks.stage === 'roam' ? 'grab' : '';
       return;
@@ -1015,7 +1017,7 @@ window.addEventListener('click', (e) => {
       jungle.tap(pointerNDC);
       return;
     }
-    if (e.target === canvas && onBridge()) {
+    if (e.target === canvas && onWalkDeck()) {
       if (decks.consumeDrag()) return;
       pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
       const what = decks.tap(pointerNDC);

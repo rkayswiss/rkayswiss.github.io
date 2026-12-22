@@ -1075,20 +1075,17 @@
       font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; letter-spacing: 0.16em;
     }
     .dp-link:hover, .dp-link:focus-visible { border-color: var(--accent); color: #fff; outline: none; background: rgba(255, 92, 210, 0.12); }
-    .deck-site {
-      --accent: #e8b82a;
+    /* Living Quarters: warm wood and leaf green */
+    .deck-quarters {
+      --accent: #e8c98a;
       width: min(380px, 36vw);
-      background: linear-gradient(145deg, rgba(28, 22, 6, 0.8), rgba(10, 8, 4, 0.68));
-      border-color: rgba(232, 184, 42, 0.4);
-      box-shadow: 0 0 50px rgba(232, 184, 42, 0.12), 0 30px 90px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(145deg, rgba(32, 26, 18, 0.84), rgba(12, 18, 13, 0.74));
+      border-color: rgba(232, 201, 138, 0.36);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
     }
-    .deck-site .dp-title { color: #fff4d6; }
-    .deck-site .dp-text { color: #e4d8bc; margin: 0; }
-    .ds-tag {
-      display: inline-block; margin-bottom: 12px; padding: 4px 10px;
-      background: #e8b82a; border-left: 10px solid #141414; box-shadow: inset 4px 0 0 #e8b82a;
-      color: #141414; font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
-    }
+    .deck-quarters .dp-title { color: #fff3dc; }
+    .deck-quarters .dp-text { color: #e2d9c4; }
+    .deck-quarters .dc-walk { margin-bottom: 0; }
     /* Gate Room: a dialing panel in cold blue with amber glyph keys */
     .deck-gate {
       --accent: #6cb8ff;
@@ -1169,6 +1166,7 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
       transition: transform 0.1s, filter 0.2s;
     }
+    .dc-alert[hidden] { display: none; }
     .dc-alert:hover .dc-alert-l, .dc-alert:focus-visible .dc-alert-l { filter: brightness(1.18); }
     .dc-alert:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .dc-alert:active .dc-alert-l { transform: translateY(2px); }

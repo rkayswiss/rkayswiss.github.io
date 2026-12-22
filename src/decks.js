@@ -4,6 +4,7 @@ import { makeGlowSprite } from './station.js';
 import { seeded, canvasTex, makeWallTexture, makeConeMaterial } from './hangar.js';
 import { buildGate, drawGlyph, GLYPHS, R_OUT } from './stargate.js';
 import { buildBridge } from './bridge.js';
+import { buildQuarters } from './quarters.js';
 
 // ---------------------------------------------------------------------------
 // The decks above Hangar 03. The lift platform in the hangar climbs, the view
@@ -14,7 +15,7 @@ import { buildBridge } from './bridge.js';
 export const DECKS = [
   { key: 'media', num: '01', code: 'DECK 01 // MEDIA BAY', title: 'Media Bay', building: false },
   { key: 'party', num: '02', code: 'DECK 02 // PARTY DECK', title: 'Party Deck', building: false },
-  { key: 'quarters', num: '03', code: 'DECK 03 // LIVING QUARTERS', title: 'Living Quarters', building: true },
+  { key: 'quarters', num: '03', code: 'DECK 03 // LIVING QUARTERS', title: 'Living Quarters', building: false },
   { key: 'command', num: '04', code: 'DECK 04 // COMMAND DECK', title: 'Command Deck', building: false },
   { key: 'gate', num: '05', code: 'DECK 05 // GATE ROOM', title: 'Gate Room', building: false },
 ];
@@ -548,225 +549,6 @@ function buildParty(env) {
   };
 }
 
-// ---- DECK 03: still being built ----
-function buildSite(env, variant) {
-  const W = 16, D = 18, H = 7.5;
-  const scene = newScene(env, 0x0d0c0a, 0.018);
-  const m = baseMaterials(0x7a7064, 0x4a463f);
-  const pz = buildShell(scene, { w: W, d: D, h: H, wallMat: m.wall, floorMat: m.floor, ceilMat: m.ceil, shaftMat: m.shaft });
-  const lift = buildLift(scene, pz, m);
-  const rnd = seeded(17);
-
-  // bare studs on the far wall where the plating is still missing
-  const studMat = new THREE.MeshStandardMaterial({ color: 0x5c626a, metalness: 0.7, roughness: 0.4 });
-  const studs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, H, 0.22), studMat, 14);
-  {
-    const mm = new THREE.Matrix4();
-    for (let i = 0; i < 14; i++) {
-      mm.makeTranslation(-W / 2 + 0.6 + i * ((W - 1.2) / 13), H / 2, -D / 2 + 0.35);
-      studs.setMatrixAt(i, mm);
-    }
-  }
-  scene.add(studs);
-  const voidWall = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ color: 0x050608 }));
-  voidWall.position.set(0, H / 2, -D / 2 + 0.02);
-  scene.add(voidWall);
-  // a few plates already up, some leaning against the wall
-  const plateMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, map: m.wall.map, metalness: 0.5, roughness: 0.55 });
-  for (let i = 0; i < 14; i++) {
-    if (rnd() < 0.45) continue;
-    const x = -W / 2 + 1.0 + i * ((W - 1.2) / 13);
-    const ph = 1.6 + rnd() * 2.4;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.05, ph, 0.06), plateMat);
-    p.position.set(x, ph / 2 + (rnd() < 0.3 ? 2.6 : 0), -D / 2 + 0.52);
-    scene.add(p);
-  }
-  for (let i = 0; i < 3; i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.6, 0.06), plateMat);
-    p.position.set(-W / 2 + 1.2 + i * 0.25, 1.25, -2 + i * 1.2);
-    p.rotation.set(0, Math.PI / 2, -0.28);
-    scene.add(p);
-  }
-
-  // scaffold tower on the right
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0xb8bec6, metalness: 0.85, roughness: 0.3 });
-  const plankMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.8 });
-  {
-    const X0 = W / 2 - 4.2, Z0 = -D / 2 + 1.2;
-    const pipes = [];
-    for (const i of [0, 1, 2]) for (const j of [0, 1]) pipes.push([X0 + i * 1.6, 2.6 * 1.5, Z0 + j * 1.5, 0.05, 2.6 * 3, 0.05]);
-    for (const lv of [1, 2, 3]) {
-      for (const j of [0, 1]) pipes.push([X0 + 1.6, lv * 2.6 - 0.05, Z0 + j * 1.5, 3.2, 0.05, 0.05]);
-      for (const i of [0, 1, 2]) pipes.push([X0 + i * 1.6, lv * 2.6 - 0.05, Z0 + 0.75, 0.05, 0.05, 1.5]);
-    }
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), pipeMat, pipes.length);
-    const mm = new THREE.Matrix4();
-    pipes.forEach(([x, y, z, sx, sy, sz], i) => {
-      mm.makeScale(sx, sy, sz);
-      mm.setPosition(x, y, z);
-      im.setMatrixAt(i, mm);
-    });
-    scene.add(im);
-    for (const lv of [1, 2]) {
-      const pl = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.08, 1.5), plankMat);
-      pl.position.set(X0 + 1.6, lv * 2.6 + 0.02, Z0 + 0.75);
-      scene.add(pl);
-    }
-  }
-
-  // tape across the room, a sign and a warning beacon
-  const tapeTex = hazardTex(512, 64);
-  tapeTex.repeat.set(8, 1);
-  const tapeMat = new THREE.MeshBasicMaterial({ map: tapeTex, side: THREE.DoubleSide, color: new THREE.Color(1.15, 1.15, 1.15) });
-  const tapeZ = 1.2;
-  for (const s of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 10), new THREE.MeshStandardMaterial({ color: 0xe8b82a, roughness: 0.6 }));
-    post.position.set(s * 5.2, 0.55, tapeZ);
-    scene.add(post);
-  }
-  for (const [y, tilt] of [[1.0, 0.02], [0.62, -0.03]]) {
-    const tape = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 0.12), tapeMat);
-    tape.position.set(0, y, tapeZ);
-    tape.rotation.z = tilt;
-    scene.add(tape);
-  }
-  const signTex = canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#e8b82a';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#141414';
-    g.fillRect(22, 22, w - 44, h - 44);
-    g.fillStyle = '#e8b82a';
-    g.textAlign = 'center';
-    g.font = '700 54px Consolas, monospace';
-    g.fillText('UNDER CONSTRUCTION', w / 2, 140);
-    g.font = '400 italic 104px Georgia, "Times New Roman", serif';
-    g.fillStyle = '#fff1d0';
-    g.fillText('Living Quarters', w / 2, 290);
-    g.font = '30px Consolas, monospace';
-    g.fillStyle = 'rgba(232,184,42,0.85)';
-    g.fillText('HARD HATS BEYOND THIS POINT', w / 2, 400);
-  });
-  const signGrp = new THREE.Group();
-  signGrp.position.set(-1.6, 0, -2.6);
-  signGrp.rotation.y = 0.18;
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.4), new THREE.MeshBasicMaterial({ map: signTex, color: new THREE.Color(1.05, 1.05, 1.05) }));
-  board.position.y = 1.65;
-  signGrp.add(board);
-  for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), pipeMat);
-    leg.position.set(s * 1.2, 1.2, -0.05);
-    signGrp.add(leg);
-  }
-  scene.add(signGrp);
-  const beaconPos = new THREE.Vector3(4.6, 2.0, -1.0);
-  const beaconPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 8), pipeMat);
-  beaconPost.position.set(beaconPos.x, 0.9, beaconPos.z);
-  scene.add(beaconPost);
-  const beaconGlow = makeGlowSprite(AMBER.clone(), 1.4);
-  beaconGlow.position.copy(beaconPos);
-  scene.add(beaconGlow);
-  const beamGeo = new THREE.CylinderGeometry(0.1, 1.4, 7, 24, 1, true);
-  beamGeo.translate(0, -3.5, 0);
-  const beamMat = makeConeMaterial(0xff9a3c, 0.16);
-  const beamPivot = new THREE.Group();
-  beamPivot.position.copy(beaconPos);
-  const beam = new THREE.Mesh(beamGeo, beamMat);
-  beam.rotation.z = Math.PI / 2 - 0.12;
-  beamPivot.add(beam);
-  scene.add(beamPivot);
-  const beaconLight = new THREE.PointLight(0xff9a3c, 0, 12, 1.6);
-  beaconLight.position.copy(beaconPos);
-  scene.add(beaconLight);
-
-  // crates, a cable drum and the start of the furniture
-  const crateMat = new THREE.MeshStandardMaterial({ color: 0x8a949f, map: m.wall.map, metalness: 0.4, roughness: 0.6 });
-  for (const [x, y, z, s, ry] of [[-5.6, 0.5, -5.5, 1.0, 0.3], [-4.5, 0.6, -6.2, 1.2, -0.2], [-5.0, 1.6, -5.9, 0.9, 0.5], [1.8, 0.45, -6.4, 0.9, 0.1]]) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
-    c.position.set(x, y, z);
-    c.rotation.y = ry;
-    scene.add(c);
-  }
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.7, 24), new THREE.MeshStandardMaterial({ color: 0x6a4424, roughness: 0.8 }));
-  drum.rotation.x = Math.PI / 2;
-  drum.position.set(-3.4, 0.6, -6.9);
-  scene.add(drum);
-  {
-    // bunk frames, not yet dressed
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, metalness: 0.8, roughness: 0.35 });
-    for (const bz of [-6.6, -3.8]) {
-      const grp = new THREE.Group();
-      grp.position.set(-W / 2 + 1.4, 0, bz);
-      for (const [x, z] of [[-0.5, -1], [0.5, -1], [-0.5, 1], [0.5, 1]]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.07), frameMat);
-        p.position.set(x, 1.2, z);
-        grp.add(p);
-      }
-      for (const y of [0.45, 1.6]) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 2.06), frameMat);
-        b.position.y = y;
-        grp.add(b);
-      }
-      scene.add(grp);
-    }
-  }
-  // sparks from a welder up on the scaffold
-  const sparkN = 90;
-  const sp = new Float32Array(sparkN * 3);
-  const sv = [];
-  const sparkOrigin = new THREE.Vector3(W / 2 - 2.6, 5.3, -D / 2 + 0.9);
-  for (let i = 0; i < sparkN; i++) sv.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: -rnd() * 1.5 });
-  const sparkGeo = new THREE.BufferGeometry();
-  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ map: dot(), color: 0xffc070, size: 0.09, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scene.add(sparks);
-  const weldGlow = makeGlowSprite(new THREE.Color(0xbfe4ff), 1.2);
-  weldGlow.position.copy(sparkOrigin);
-  scene.add(weldGlow);
-
-  scene.add(new THREE.HemisphereLight(0x8a96aa, 0x1a140c, 0.5));
-  for (const [x, z] of [[-4, 2], [4, -3]]) {
-    const work = new THREE.SpotLight(0xfff0d8, 160, 22, 0.75, 0.6, 1.5);
-    work.position.set(x, H - 0.3, z);
-    work.target.position.set(x * 0.3, 0, z - 3);
-    scene.add(work, work.target);
-  }
-
-  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return {
-    key: variant, scene, lift, pz, still: false,
-    view(aspect, narrow) {
-      if (narrow) return { pos: new THREE.Vector3(0.4, 3.4, pz - 0.4), look: new THREE.Vector3(0, 1.2, -D / 2 + 2), fov: 70 };
-      // the card sits on the right: aim a little right so the site fills the left part
-      return { pos: new THREE.Vector3(1.6, 3.1, pz - 0.8), look: new THREE.Vector3(2.4, 2.1, -D / 2), fov: 60 };
-    },
-    update(t, dt) {
-      beamPivot.rotation.y = t * (reduced ? 0.6 : 2.4);
-      beamMat.uniforms.uTime.value = t;
-      const pulse = 0.5 + 0.5 * Math.sin(t * (reduced ? 0.6 : 2.4) * 2);
-      beaconGlow.material.opacity = 0.5 + 0.5 * pulse;
-      beaconLight.intensity = 6 + 10 * pulse;
-      // the welder works in bursts
-      const on = Math.sin(t * 1.3) > -0.2 && !reduced;
-      weldGlow.material.opacity = on ? 0.5 + Math.random() * 0.5 : 0;
-      for (let i = 0; i < sparkN; i++) {
-        const s = sv[i];
-        s.life -= dt;
-        if (s.life <= 0) {
-          if (!on) { sp[i * 3 + 1] = -50; continue; }
-          s.x = sparkOrigin.x; s.y = sparkOrigin.y; s.z = sparkOrigin.z;
-          s.vx = (Math.random() - 0.5) * 2.4; s.vy = Math.random() * 1.6; s.vz = Math.random() * 1.8;
-          s.life = 0.6 + Math.random() * 0.9;
-        }
-        s.vy -= 9.8 * dt;
-        s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-        if (s.y < 0.02) { s.y = 0.02; s.vy *= -0.3; s.vx *= 0.6; s.vz *= 0.6; }
-        sp[i * 3] = s.x; sp[i * 3 + 1] = s.y; sp[i * 3 + 2] = s.z;
-      }
-      sparkGeo.attributes.position.needsUpdate = true;
-    },
-  };
-}
-
 // ---- DECK 05: the gate room, a ring on a dais, a ramp and a dialing pedestal ----
 const GATE_Z = -9.5;
 const DAIS = 0.7;
@@ -1030,7 +812,7 @@ export function createDecks(renderer) {
         pmrem.dispose();
       }
       built[key] = key === 'media' ? buildMedia(env) : key === 'party' ? buildParty(env) : key === 'gate' ? buildGateRoom(env)
-        : key === 'command' ? buildBridge(env, { newScene, buildPit, buildLift, dot }) : buildSite(env, key);
+        : (key === 'command' ? buildBridge : buildQuarters)(env, { newScene, buildPit, buildLift, dot });
     }
     return built[key];
   }
@@ -1113,7 +895,7 @@ export function createDecks(renderer) {
     queue = []; seg = null; onArrive = null;
   }
 
-  // ---- walking around a deck that allows it (the bridge): keys, drag to look, click to walk ----
+  // ---- walking around a deck that allows it (the bridge, the living quarters): keys, drag to look, click to walk ----
   const roam = { x: 0, z: 0, yaw: 0, pitch: 0, eye: 1.6, fov: 56, keys: new Set(), drag: null, dragged: false, target: null, bob: 0 };
   const canvas = renderer.domElement;
   const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
