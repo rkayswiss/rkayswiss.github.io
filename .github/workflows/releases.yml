@@ -1,0 +1,47 @@
+# Keeps the site on the newest release of Reat's Video Studio: version, download links and a dev log entry.
+# Looks once an hour and only commits when a release is new or changed. Start it by hand to update right away:
+#   gh workflow run releases.yml --repo rkayswiss/rkayswiss.github.io
+name: Follow studio releases
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: releases
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TZ: Europe/Zurich
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Look for a new release
+        id: look
+        run: |
+          node tools/sync-releases.mjs
+          if [ -n "$(git status --porcelain src/releases.json)" ]; then echo "new=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Build and check the pages
+        if: steps.look.outputs.new
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node tools/build.mjs
+          node tools/check-seo.mjs
+      - name: Publish
+        if: steps.look.outputs.new
+        run: |
+          git config user.name TronTronicEnt
+          git config user.email rkummerch@gmail.com
+          git add -A
+          git commit -m "Show Video Studio $(node -p 'require("./src/releases.json")[0].version') on the site"
+          # the gateway commits to this branch as well
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; [ "$i" = 3 ] && exit 1; sleep 5; done
+          # a push from a workflow does not start the Pages build by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

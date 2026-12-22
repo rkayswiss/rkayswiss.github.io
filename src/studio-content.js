@@ -2,6 +2,11 @@
 // Reels (vertical MP4 with sound plus a .webp poster of the same name) live in ./studio/reels.
 // Facts come from the studio's README, CHANGELOG and commit history. No dashes as punctuation in the copy.
 
+import RELEASES from './releases.json';
+
+// Written by tools/sync-releases.mjs, newest first
+const NOW = RELEASES[0];
+
 // What each picture shows, for people who cannot see it. Captions say why it is there, this says what is in it.
 export const IMG_ALT = {
   'audio-to-video': 'Audio to video form with the waveform of a song, one loop marked in orange, the button Detect loopable areas and a text field for the prompt',
@@ -78,7 +83,7 @@ export const WHAT_IS = {
     },
   ],
   specs: [
-    ['STATUS', 'Beta 0.9.2'],
+    ['STATUS', `Beta ${NOW.version}`],
     ['SYSTEM', 'Windows 10/11, Linux x86_64'],
     ['GPU', 'NVIDIA, 12 GB VRAM or more'],
     ['RAM', '32 GB, 64 GB recommended'],
@@ -89,18 +94,18 @@ export const WHAT_IS = {
   ],
 };
 
-// Bay 03: the repository and the current release. Plain links only, nothing is fetched.
+// Bay 03: the repository and the current release. Plain links only, nothing is fetched in the browser.
 const REPO_URL = 'https://github.com/trontronicent/reats-video-studio';
 export const SOURCE = {
   repo: 'trontronicent/reats-video-studio',
-  release: 'v0.9.2',
+  release: `v${NOW.version}`,
   url: REPO_URL,
-  releaseUrl: `${REPO_URL}/releases/tag/v0.9.2`,
+  releaseUrl: `${REPO_URL}/releases/tag/v${NOW.version}`,
   latestUrl: `${REPO_URL}/releases/latest`,
   issueUrl: `${REPO_URL}/issues/new/choose`,
   downloads: [
-    { os: 'Windows', file: 'reats-video-studio-0.9.2.zip', note: 'Unpack it and start install.bat.' },
-    { os: 'Linux', file: 'reats-video-studio-0.9.2.tar.gz', note: 'Keeps the executable bit. Start ./install.sh.' },
+    { os: 'Windows', file: `reats-video-studio-${NOW.version}.zip`, note: 'Unpack it and start install.bat.' },
+    { os: 'Linux', file: `reats-video-studio-${NOW.version}.tar.gz`, note: 'Keeps the executable bit. Start ./install.sh.' },
   ],
   lead:
     'The studio is open source under the Apache 2.0 license. The code, the installer, the tests and the full history ' +
@@ -121,9 +126,9 @@ export const SOURCE = {
   terminal: [
     '$ git clone github.com/trontronicent/',
     '      reats-video-studio',
-    '# release v0.9.2, public beta',
-    '  reats-video-studio-0.9.2.zip',
-    '  reats-video-studio-0.9.2.tar.gz',
+    `# release v${NOW.version}, public beta`,
+    `  reats-video-studio-${NOW.version}.zip`,
+    `  reats-video-studio-${NOW.version}.tar.gz`,
     '$ install.bat        # Windows',
     '$ ./install.sh       # Linux',
     '# wizard opens in the browser',
@@ -131,18 +136,16 @@ export const SOURCE = {
     '  python venv ......... ok',
     '  comfyui + ltx 2.3 ... ok',
     '  studio on :8190 ..... ok',
-    '$ git log --oneline -4',
-    '  ce21d34 Add a bug report form',
-    '  3acdd43 Release 0.9.2',
-    '  8eb5ae0 Release 0.9.1',
-    '  4535ae7 Release 0.9.0',
+    '$ git log --oneline --grep Release',
+    ...[...RELEASES.map((r) => `  ${r.commit} Release ${r.version}`), '  8eb5ae0 Release 0.9.1', '  4535ae7 Release 0.9.0'].slice(0, 4),
     '# license: Apache 2.0',
     '',
   ],
 };
 
-// Newest first
-export const DEVLOG = [
+// Newest first. A release without an entry here gets one from its release notes; write an entry with the version in
+// its title to replace that one.
+const WRITTEN = [
   {
     date: '2026-12-22', tag: 'BETA', title: 'The source bay opens: public beta 0.9.2',
     body: [
@@ -224,6 +227,11 @@ export const DEVLOG = [
     ],
   },
 ];
+const written = (v) => WRITTEN.some((e) => e.title.split(/[^\d.]+/).some((w) => w.replace(/\.$/, '') === v));
+export const DEVLOG = [
+  ...RELEASES.filter((r) => !written(r.version)).map((r) => ({ date: r.date, tag: 'RELEASE', title: r.title, body: r.body })),
+  ...WRITTEN,
+].sort((a, b) => b.date.localeCompare(a.date));       // the same day keeps this order
 
 // What the two holo screens in Bay 01 cycle through: every screenshot once, then every reel
 export const HOLO_SHOTS = (() => {
