@@ -11,6 +11,7 @@ const local = (url) => {
   const p = path.join(root, decodeURIComponent(new URL(url).pathname));
   return fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
 };
+if (!fs.existsSync(path.join(root, 'consent.js'))) problems.push('consent.js is missing, run node tools/build.mjs');
 const isCanvas = (url) => /\/(a-little-weight|twenty-minutes)\/$/.test(url) || url === SITE;
 
 for (const url of [...urls, SITE + '404.html']) {
@@ -18,6 +19,12 @@ for (const url of [...urls, SITE + '404.html']) {
   if (!fs.existsSync(local(url))) { bad('file missing'); continue; }
   const full = fs.readFileSync(local(url), 'utf8');
   const html = full.replace(/<script(?! type="application\/ld)[^>]*>[\s\S]*?<\/script>/g, '');
+  if (!isCanvas(url)) {
+    // the consent banner is the only script on a plain page, everything else has to work without it
+    const scripts = [...full.matchAll(/<script(?! type="application\/ld)([^>]*)>([\s\S]*?)<\/script>/g)];
+    const src = scripts[0]?.[1].match(/ src="([^"]+)"/)?.[1];
+    if (scripts.length !== 1 || scripts[0][2] || !src || new URL(src, url).href !== SITE + 'consent.js') bad('expected consent.js as the only script');
+  }
   const one = (re, what) => { const m = [...html.matchAll(re)]; if (m.length !== 1) bad(`${m.length} x ${what}`); return m[0]?.[1] || ''; };
   const title = one(/<title>([^<]*)<\/title>/g, 'title');
   const description = one(/<meta name="description" content="([^"]*)"/g, 'description');

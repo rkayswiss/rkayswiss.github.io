@@ -15,6 +15,13 @@ const res = await esbuild.build({
   logLevel: 'info',
 });
 
+// the consent banner of the plain pages, one small file shared by all of them
+await esbuild.build({
+  entryPoints: [path.join(root, 'src', 'page-consent.js')],
+  outfile: path.join(root, 'consent.js'),
+  bundle: true, minify: true, format: 'iife', charset: 'utf8', target: ['es2020'], logLevel: 'info',
+});
+
 const js = res.outputFiles[0].text;
 const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
 const seo = await buildSeo();

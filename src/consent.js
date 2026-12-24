@@ -22,7 +22,8 @@ function readChoice() {
   }
 }
 
-export function createConsent() {
+// page: texts for the small banner on the plain pages, which only asks about statistics (src/page-consent.js)
+export function createConsent({ page = null } = {}) {
   let choice = readChoice();
   let gaLoaded = false;
   const listeners = [];
@@ -38,7 +39,7 @@ export function createConsent() {
     gaLoaded = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function gtag() { window.dataLayer.push(arguments); };
-    // statistics only: no advertising, no signals, no ad personalization
+    // statistics only: no advertising data. Google signals is on in the GA account, the privacy page says so
     window.gtag('consent', 'default', {
       analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
     });
@@ -93,7 +94,14 @@ export function createConsent() {
   const what = hasStats
     ? 'count visits with Google Analytics and load outside content like the Spotify player and live GitHub data'
     : 'load outside content like the Spotify player and live GitHub data';
-  el.innerHTML = `
+  if (page) el.dataset.nosnippet = ''; // keeps the question out of search results
+  el.innerHTML = page ? `
+    <p class="consent-title" id="consent-title">${esc(page.title)}</p>
+    <p class="consent-text">${esc(page.text)} <a href="${esc(page.privacyUrl)}">${esc(page.link)}</a></p>
+    <div class="consent-actions">
+      <button type="button" data-act="stats">${esc(page.yes)}</button>
+      <button type="button" data-act="no-stats">${esc(page.no)}</button>
+    </div>` : `
     <div class="consent-eyebrow" id="consent-title">PRIVACY // YOUR CHOICE</div>
     <p class="consent-text">This station runs without cookies. With your OK, I would like to ${esc(what)}.
       Nothing leaves this page until you say yes. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy notice</a></p>
@@ -119,6 +127,9 @@ export function createConsent() {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'all') save({ stats: true, media: true });
     else if (act === 'none') save({ stats: false, media: false });
+    // an earlier answer about outside media stays as it is
+    else if (act === 'stats') save({ ...choice, stats: true });
+    else if (act === 'no-stats') save({ ...choice, stats: false });
     else if (act === 'choose') {
       if (opts.hidden) {
         opts.hidden = false;
@@ -134,10 +145,13 @@ export function createConsent() {
 
   function show(force = false) {
     if (!force && choice) return;
-    for (const i of opts.querySelectorAll('input')) i.checked = has(i.dataset.cat);
-    opts.hidden = !force;
-    chooseBtn.textContent = force ? 'SAVE CHOICE' : 'CHOOSE';
+    if (!page) {
+      for (const i of opts.querySelectorAll('input')) i.checked = has(i.dataset.cat);
+      opts.hidden = !force;
+      chooseBtn.textContent = force ? 'SAVE CHOICE' : 'CHOOSE';
+    }
     el.hidden = false;
+    if (page && force) el.querySelector('button').focus();
     document.body.classList.add('consent-open');
     requestAnimationFrame(() => el.classList.add('on'));
   }

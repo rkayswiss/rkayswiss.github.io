@@ -1,5 +1,6 @@
 // The plain HTML pages next to the 3D station: what search engines index and what people
-// get when they just want to read. No scripts, no outside requests, same facts as the station.
+// get when they just want to read. Same facts as the station, complete without JavaScript.
+// The only script is consent.js: it asks before Google Analytics loads, nothing else comes from outside.
 // Copy rules: no dashes as punctuation, no GPU model names (say 24 GB VRAM).
 
 export const SITE = 'https://rkayswiss.github.io/';
@@ -112,6 +113,7 @@ function render(p) {
   <meta name="twitter:card" content="summary_large_image" />
   ${p.noindex ? '' : ldScript(graph)}
   <style>${CSS}</style>
+  <script src="${up}consent.js" defer></script>
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
