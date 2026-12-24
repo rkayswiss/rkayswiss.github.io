@@ -46,7 +46,7 @@ async function buildSeo() {
   const text = `<section class="sr-only" id="text-version" aria-label="About this page">
     <p>This page is a 3D space station you can fly through. Everything in it can also be read on plain pages:
       Reat's Video Studio makes AI music videos on your own computer, Reat's MapMaker draws fantasy maps from a seed,
-      and the about page tells the story behind them. The links are in the panel above.</p>
+      The Meridian is a 3D sci-fi series made in Blender, and the about page tells the story behind them. The links are in the panel above.</p>
   </section>`;
   return { jsonld, text, pages: buildPages({ ...content, tools }) };
 }

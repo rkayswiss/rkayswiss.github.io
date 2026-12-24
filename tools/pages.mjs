@@ -13,6 +13,8 @@ const APP_ID = SITE + 'video-studio/#app';
 const REELS_UPLOADED = '2026-12-16T12:00:00+01:00';
 // The personal opening of this chapter belongs to the 3D station only, not to pages made for search.
 const WHY_I_BUILD = 'I started building the tools I always wished I had, in the hope that they will be useful to someone.';
+const MERIDIAN_CHANNEL = 'https://www.youtube.com/@TheMeridian3D';
+const MERIDIAN_SHORT = 'https://www.youtube.com/shorts/JBfPJhDyBoc';
 const MAP_REPO = 'https://github.com/trontronicent/reatsmapmaker-release';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -65,8 +67,8 @@ footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; 
 `;
 
 const T = {
-  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
-  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
+  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
+  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
 };
 
 // p: { path, lang, title, description, h1, crumbs: [[name, path]], og: {file, alt}, body, graph, alt: {lang: path}, noindex }
@@ -113,7 +115,7 @@ function render(p) {
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
-  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('about/', t.about)}
+  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('the-meridian/', t.meridian)} ${link('about/', t.about)}
 </nav></header>
 <main>
   ${p.crumbs.length > 1 ? `<p class="crumbs">${p.crumbs.slice(0, -1).map(([n, path]) => `<a href="${up}${path}">${esc(n)}</a>`).join(' / ')} / ${esc(p.crumbs.at(-1)[0])}</p>` : ''}
@@ -356,6 +358,67 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   </ul>`,
   };
 
+  // The Meridian: only what the Short, the channel and the trailer already tell. No plot, no names of crew.
+  const MERIDIAN_ID = SITE + 'the-meridian/#series';
+  const meridianShot = (up, name, alt, cap, lazy = true) => `<figure><img src="${up}studio/meridian/${name}.webp" width="1600" height="900" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
+  const meridian = {
+    path: 'the-meridian/', ogType: 'article',
+    title: 'The Meridian · A 3D Sci-Fi Series Made in Blender',
+    description: 'The Meridian is an animated sci-fi series in the making, rendered in Blender. Meet the 700 meter battlecarrier and watch the opening shot in the Arkanus Sector.',
+    h1: 'The Meridian: a sci-fi series I am making in Blender',
+    crumbs: [['The Meridian', 'the-meridian/']],
+    og: { file: 'studio/og/meridian.jpg', alt: 'The battlecarrier Meridian above a planet, with a burning orange star behind her stern' },
+    graph: [person, {
+      '@type': 'CreativeWorkSeries', '@id': MERIDIAN_ID, name: 'The Meridian', url: SITE + 'the-meridian/', genre: 'Science fiction', inLanguage: 'en',
+      description: 'Short cinematic sci-fi episodes that follow the battlecarrier Meridian on her journey, rendered in Blender.',
+      image: SITE + 'studio/og/meridian.jpg', sameAs: MERIDIAN_CHANNEL, creator: { '@id': PERSON_ID },
+    }, {
+      '@type': 'Article', headline: 'The Meridian: a sci-fi series I am making in Blender',
+      description: 'The ship, the opening shot and how it is built.',
+      image: SITE + 'studio/og/meridian.jpg', author: { '@id': PERSON_ID }, publisher: { '@id': PERSON_ID },
+      datePublished: '2026-12-24', dateModified: '2026-12-24', about: { '@id': MERIDIAN_ID }, mainEntityOfPage: SITE + 'the-meridian/',
+    }, {
+      '@type': 'VideoObject', name: 'Somewhere in the Arkanus Sector', description: 'The Meridian enters the Arkanus Sector. Her lights come on in the dark, then a star rises behind the hull. Rendered in Blender.',
+      thumbnailUrl: SITE + 'studio/meridian/arkanus-sector.webp', contentUrl: SITE + 'studio/meridian/arkanus-sector.mp4',
+      uploadDate: '2026-12-24T00:13:59-08:00', duration: 'PT9S', isPartOf: { '@id': MERIDIAN_ID }, creator: { '@id': PERSON_ID },
+    }],
+    body: (up) => `
+  <p class="lead">The Meridian is a 3D animated sci-fi series about a single ship: the last battlecarrier of an empire that fell silent two hundred years ago. I am building it in Blender, and the first shot is ready to watch.</p>
+  <div class="actions">
+    <a class="btn main" href="${MERIDIAN_CHANNEL}">Follow @TheMeridian3D on YouTube</a>
+    <a class="btn" href="${MERIDIAN_SHORT}">Watch the Short on YouTube</a>
+  </div>
+  ${meridianShot(up, 'hero', 'The long grey battlecarrier Meridian above a blue planet, with a huge orange star burning behind her stern', 'The Meridian in front of the star of the Arkanus Sector.', false)}
+
+  <section class="feature"><div>
+    <h2>The first shot: somewhere in the Arkanus Sector</h2>
+    <p>It starts almost black. The lights of the ship come on one after another, from bow to stern, and for a moment they are all you can see. Then a star rises behind the hull and you get an idea of how big she is.</p>
+    <p>This is the opening of a longer sequence I am working on. The Short went up on my own channel. Everything that comes next goes to <a href="${MERIDIAN_CHANNEL}">@TheMeridian3D</a>, so that is the place to follow.</p>
+  </div><figure><video controls playsinline preload="none" poster="${up}studio/meridian/arkanus-sector.webp" src="${up}studio/meridian/arkanus-sector.mp4" width="720" height="1280" aria-label="Somewhere in the Arkanus Sector"></video><figcaption>Somewhere in the Arkanus Sector (0:09)</figcaption></figure></section>
+
+  <h2>The ship</h2>
+  <p>When the Terran Imperium fell, its fleets scattered and its shipyards went cold. One battlecarrier never stood down. She has no fleet behind her and no orders left to follow.</p>
+  <div class="scroll"><table>
+    <tr><th scope="row">Class</th><td>Battlecarrier, the last of her kind</td></tr>
+    <tr><th scope="row">Length</th><td>700 meters</td></tr>
+    <tr><th scope="row">Guns</th><td>89: 23 heavy turrets with four barrels each, and 66 flak guns</td></tr>
+    <tr><th scope="row">Fighters</th><td>30</td></tr>
+    <tr><th scope="row">Hangars</th><td>2</td></tr>
+  </table></div>
+  ${meridianShot(up, 'hangar', 'Open hangar in the side of the ship with parked fighters, a transport and small crew figures, while two fighters fly past outside', 'Hangar 1. The small figures on the deck are crew.')}
+  ${meridianShot(up, 'core', 'View along a deep gap in the hull with lit windows on both walls and a glowing orange core at the bottom', 'The ship is built around a burning core. You can look down into it from above.')}
+
+  <h2>How it is made in Blender</h2>
+  <p>The ship is modeled at real size, one Blender unit is one meter. That keeps everything honest: a deck is as high as a person needs it, a fighter has to fit through the hangar door, and a turret has to turn without hitting the one next to it.</p>
+  <p>The pictures are rendered with Cycles. Turrets, hangar doors, missile hatches, engines and the armor over the core all move and have their own controls, so one model works for a quiet flyby and for a battle.</p>
+  <p>The star is real geometry too, with a corona and flares. The ship stands in its light and the planet throws its shadow the right way.</p>
+  ${meridianShot(up, 'turret', 'Close view of a heavy gun turret with four worn barrels on riveted grey armor plates', 'One of the 23 heavy turrets.')}
+
+  <h2>What comes next</h2>
+  <p>I am working on the intro, a film of about a minute and a half with the ship, her fighters and her first battle on screen. Short episodes should follow after that. There is no date yet, because I would rather finish a shot than announce it.</p>
+  <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
+  };
+
   const about = {
     path: 'about/', title: 'About Reat Kay · Software Engineer and Former DJ',
     description: 'Reat Kay is a software and machine learning engineer, former hard trance DJ and producer. The story behind Reat\'s Video Studio, MapMaker and the 3D station.',
@@ -376,6 +439,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <ul>
     <li><a href="${up}video-studio/">Reat's Video Studio</a>: music videos with AI on your own computer</li>
     <li><a href="${up}mapmaker/">Reat's MapMaker</a>: fantasy maps from a seed</li>
+    <li><a href="${up}the-meridian/">The Meridian</a>: a 3D sci-fi series made in Blender</li>
     <li><a href="${up}a-little-weight/">A Little Weight</a>: a twilight highway that plays with the song</li>
     <li><a href="${up}twenty-minutes/">Twenty Minutes</a>: a real time music film</li>
     ${tools.filter((t) => t.description && !/reats-video-studio|reatsmapmaker/.test(t.name)).map((t) => `<li><a href="${esc(t.url)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('\n    ')}
@@ -446,10 +510,11 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="/">The 3D station</a></li>
     <li><a href="/video-studio/">Reat's Video Studio</a></li>
     <li><a href="/mapmaker/">Reat's MapMaker</a></li>
+    <li><a href="/the-meridian/">The Meridian</a></li>
     <li><a href="/about/">About Reat Kay</a></li>
   </ul>`,
   };
 
-  return [studio, guide, devlog, mapmaker, about, studioDe, notFound]
+  return [studio, guide, devlog, mapmaker, meridian, about, studioDe, notFound]
     .map((p) => ({ path: p.path, file: p.file || `${p.path}index.html`, indexed: !p.noindex, html: render(p) }));
 }

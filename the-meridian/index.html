@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Meridian · A 3D Sci-Fi Series Made in Blender</title>
+  <meta name="description" content="The Meridian is an animated sci-fi series in the making, rendered in Blender. Meet the 700 meter battlecarrier and watch the opening shot in the Arkanus Sector." />
+  <meta name="author" content="Reat Kay" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+  <meta name="theme-color" content="#04101c" />
+  <link rel="canonical" href="https://rkayswiss.github.io/the-meridian/" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reat Kay" />
+  <meta property="og:title" content="The Meridian · A 3D Sci-Fi Series Made in Blender" />
+  <meta property="og:description" content="The Meridian is an animated sci-fi series in the making, rendered in Blender. Meet the 700 meter battlecarrier and watch the opening shot in the Arkanus Sector." />
+  <meta property="og:url" content="https://rkayswiss.github.io/the-meridian/" />
+  <meta property="og:image" content="https://rkayswiss.github.io/studio/og/meridian.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The battlecarrier Meridian above a planet, with a burning orange star behind her stern" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":"Software Engineer","sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, former DJ and producer. Maker of Reat's Video Studio and Reat's MapMaker.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"CreativeWorkSeries","@id":"https://rkayswiss.github.io/the-meridian/#series","name":"The Meridian","url":"https://rkayswiss.github.io/the-meridian/","genre":"Science fiction","inLanguage":"en","description":"Short cinematic sci-fi episodes that follow the battlecarrier Meridian on her journey, rendered in Blender.","image":"https://rkayswiss.github.io/studio/og/meridian.jpg","sameAs":"https://www.youtube.com/@TheMeridian3D","creator":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"Article","headline":"The Meridian: a sci-fi series I am making in Blender","description":"The ship, the opening shot and how it is built.","image":"https://rkayswiss.github.io/studio/og/meridian.jpg","author":{"@id":"https://rkayswiss.github.io/#person"},"publisher":{"@id":"https://rkayswiss.github.io/#person"},"datePublished":"2026-12-24","dateModified":"2026-12-24","about":{"@id":"https://rkayswiss.github.io/the-meridian/#series"},"mainEntityOfPage":"https://rkayswiss.github.io/the-meridian/"},{"@type":"VideoObject","name":"Somewhere in the Arkanus Sector","description":"The Meridian enters the Arkanus Sector. Her lights come on in the dark, then a star rises behind the hull. Rendered in Blender.","thumbnailUrl":"https://rkayswiss.github.io/studio/meridian/arkanus-sector.webp","contentUrl":"https://rkayswiss.github.io/studio/meridian/arkanus-sector.mp4","uploadDate":"2026-12-24T00:13:59-08:00","duration":"PT9S","isPartOf":{"@id":"https://rkayswiss.github.io/the-meridian/#series"},"creator":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"The Meridian","item":"https://rkayswiss.github.io/the-meridian/"}]}]}</script>
+  <style>
+:root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #04101c; color: #cfe6f0; font: 17px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.top { border-bottom: 1px solid var(--line); }
+.top nav { max-width: 1060px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; }
+.top a { text-decoration: none; padding: 4px 0; }
+.top a:first-child { color: var(--head); font-weight: 600; margin-right: auto; }
+.top a[aria-current] { color: var(--amber); }
+main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 72px; }
+main > p, main > ul, main > ol, main > h2, main > h3, .prose { max-width: 720px; }
+.crumbs { font-size: 14px; margin: 0 0 20px; color: #8ab4cc; }
+h1 { color: var(--head); font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 860px; text-wrap: balance; }
+h2 { color: var(--head); font-size: 27px; line-height: 1.25; margin: 56px 0 12px; }
+h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.lead { font-size: 20px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
+.btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
+.btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+figure { margin: 24px 0; }
+figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.feature h3 { font-size: 23px; }
+.feature h3:first-child, .feature h2:first-child { margin-top: 0; }
+.feature figure { margin: 0; }
+.reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.reels figure { margin: 0; }
+.reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font-weight: 600; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
+pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
+li { margin: 6px 0; }
+footer { border-top: 1px solid var(--line); }
+footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<header class="top"><nav aria-label="Main">
+  <a href="../">Reat Kay</a> <a href="../video-studio/">Video Studio</a> <a href="../mapmaker/">MapMaker</a> <a href="../the-meridian/" aria-current="page">The Meridian</a> <a href="../about/">About</a>
+</nav></header>
+<main>
+  <h1>The Meridian: a sci-fi series I am making in Blender</h1>
+
+  <p class="lead">The Meridian is a 3D animated sci-fi series about a single ship: the last battlecarrier of an empire that fell silent two hundred years ago. I am building it in Blender, and the first shot is ready to watch.</p>
+  <div class="actions">
+    <a class="btn main" href="https://www.youtube.com/@TheMeridian3D">Follow @TheMeridian3D on YouTube</a>
+    <a class="btn" href="https://www.youtube.com/shorts/JBfPJhDyBoc">Watch the Short on YouTube</a>
+  </div>
+  <figure><img src="../studio/meridian/hero.webp" width="1600" height="900" alt="The long grey battlecarrier Meridian above a blue planet, with a huge orange star burning behind her stern" decoding="async"><figcaption>The Meridian in front of the star of the Arkanus Sector.</figcaption></figure>
+
+  <section class="feature"><div>
+    <h2>The first shot: somewhere in the Arkanus Sector</h2>
+    <p>It starts almost black. The lights of the ship come on one after another, from bow to stern, and for a moment they are all you can see. Then a star rises behind the hull and you get an idea of how big she is.</p>
+    <p>This is the opening of a longer sequence I am working on. The Short went up on my own channel. Everything that comes next goes to <a href="https://www.youtube.com/@TheMeridian3D">@TheMeridian3D</a>, so that is the place to follow.</p>
+  </div><figure><video controls playsinline preload="none" poster="../studio/meridian/arkanus-sector.webp" src="../studio/meridian/arkanus-sector.mp4" width="720" height="1280" aria-label="Somewhere in the Arkanus Sector"></video><figcaption>Somewhere in the Arkanus Sector (0:09)</figcaption></figure></section>
+
+  <h2>The ship</h2>
+  <p>When the Terran Imperium fell, its fleets scattered and its shipyards went cold. One battlecarrier never stood down. She has no fleet behind her and no orders left to follow.</p>
+  <div class="scroll"><table>
+    <tr><th scope="row">Class</th><td>Battlecarrier, the last of her kind</td></tr>
+    <tr><th scope="row">Length</th><td>700 meters</td></tr>
+    <tr><th scope="row">Guns</th><td>89: 23 heavy turrets with four barrels each, and 66 flak guns</td></tr>
+    <tr><th scope="row">Fighters</th><td>30</td></tr>
+    <tr><th scope="row">Hangars</th><td>2</td></tr>
+  </table></div>
+  <figure><img src="../studio/meridian/hangar.webp" width="1600" height="900" alt="Open hangar in the side of the ship with parked fighters, a transport and small crew figures, while two fighters fly past outside" loading="lazy" decoding="async"><figcaption>Hangar 1. The small figures on the deck are crew.</figcaption></figure>
+  <figure><img src="../studio/meridian/core.webp" width="1600" height="900" alt="View along a deep gap in the hull with lit windows on both walls and a glowing orange core at the bottom" loading="lazy" decoding="async"><figcaption>The ship is built around a burning core. You can look down into it from above.</figcaption></figure>
+
+  <h2>How it is made in Blender</h2>
+  <p>The ship is modeled at real size, one Blender unit is one meter. That keeps everything honest: a deck is as high as a person needs it, a fighter has to fit through the hangar door, and a turret has to turn without hitting the one next to it.</p>
+  <p>The pictures are rendered with Cycles. Turrets, hangar doors, missile hatches, engines and the armor over the core all move and have their own controls, so one model works for a quiet flyby and for a battle.</p>
+  <p>The star is real geometry too, with a corona and flares. The ship stands in its light and the planet throws its shadow the right way.</p>
+  <figure><img src="../studio/meridian/turret.webp" width="1600" height="900" alt="Close view of a heavy gun turret with four worn barrels on riveted grey armor plates" loading="lazy" decoding="async"><figcaption>One of the 23 heavy turrets.</figcaption></figure>
+
+  <h2>What comes next</h2>
+  <p>I am working on the intro, a film of about a minute and a half with the ship, her fighters and her first battle on screen. Short episodes should follow after that. There is no date yet, because I would rather finish a shot than announce it.</p>
+  <p>If you want to see it grow, follow <a href="https://www.youtube.com/@TheMeridian3D">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="../">3D space station</a> you can fly through right in the browser.</p>
+</main>
+<footer><div>
+  <a href="../">Enter the 3D station</a>
+  <a href="https://github.com/trontronicent">GitHub</a>
+  <a href="https://www.instagram.com/reatkay">Instagram</a>
+  <a href="../privacy/">Privacy</a>
+</div></footer>
+</body>
+</html>
