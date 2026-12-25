@@ -9,7 +9,7 @@
 - [Beat-Synced Music Video Guide](https://rkayswiss.github.io/video-studio/beat-synced-music-video/): Walkthrough of the audio-to-video and beat-grid workflow inside Reat's Video Studio.
 - [Reat's Video Studio Devlog](https://rkayswiss.github.io/video-studio/devlog/): Development notes and release history for Reat's Video Studio.
 - [Reat's MapMaker](https://rkayswiss.github.io/mapmaker/): Free procedural fantasy map generator for Windows. Grows a world from a seed, works offline and saves each map as a PNG.
-- [StellaREAT](https://rkayswiss.github.io/stellareat/): Blender 5.1+ add-on in development, planned as free and open-source under GPL-3.0+. Generates animated cinematic stars from spectral classes O to M, plus the Signature preset from The Meridian, with plasma, sunspots, corona, moving arcs, custom colors, and matching scene lighting.
+- [StellaREAT](https://rkayswiss.github.io/stellareat/): Free, open-source (GPL-3.0-or-later) add-on for Blender 5.1+, in beta, with a direct download. Tested on Windows with Blender 5.1 and 5.3 in Cycles, Eevee and Workbench; not yet tested on Mac, Linux, or AMD and Intel GPUs. Generates animated cinematic stars from spectral classes O to M, plus the Signature preset from The Meridian, with plasma, sunspots, corona, moving arcs, custom colors, and matching scene lighting.
 - [StellaREAT Gallery](https://rkayswiss.github.io/stellareat/gallery/): Full-resolution gallery of procedural stars rendered in Blender with StellaREAT.
 
 ## 3D Sci-Fi Series
@@ -38,4 +38,4 @@ Reat Kay is a DJ and electronic music producer. Earlier music production, collab
 
 ## Project Status
 
-Project status follows the latest information on each linked page. In particular, StellaREAT is currently in development; its planned licensing and availability are not the same as an already released product.
+Project status follows the latest information on each linked page. In particular, StellaREAT is a public beta offered on its own page and not yet listed on the Blender Extensions platform.

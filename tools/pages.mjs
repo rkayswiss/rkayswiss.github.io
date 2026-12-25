@@ -3,6 +3,8 @@
 // The only script is consent.js: it asks before Google Analytics loads, nothing else comes from outside.
 // Copy rules: no dashes as punctuation, no GPU model names (say 24 GB VRAM).
 
+import fs from 'node:fs';
+
 export const SITE = 'https://rkayswiss.github.io/';
 export const PERSON_ID = SITE + '#person';
 const PROFILE = {
@@ -64,6 +66,8 @@ figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
 .reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
 .reels figure { margin: 0; }
 .reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.note { max-width: 720px; border-left: 3px solid var(--amber); padding: 4px 0 4px 18px; margin: 0 0 36px; }
+.note p { margin: 8px 0; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
 th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -444,13 +448,18 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
   };
 
-  // StellaREAT: a page to look at. There is no download yet, so it says so and links to none.
+  // StellaREAT: the zip lies next to the list Blender reads for updates. For a new version replace the zip, then
+  // blender --command extension server-generate --repo-dir=stellareat/download
+  // The parameters let Blender add the list as a repository when the link is dragged into its window.
+  const stellaPkg = JSON.parse(fs.readFileSync(new URL('../stellareat/download/index.json', import.meta.url), 'utf8')).data[0];
+  const stellaZip = `stellareat/download/${stellaPkg.archive_url.replace('./', '')}`;
+  const stellaDrag = `${stellaZip}?repository=.%2Findex.json&amp;blender_version_min=${stellaPkg.blender_version_min}`;
   const STELLA_ID = SITE + 'stellareat/#app';
   const starShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => `<figure><img src="${up}studio/stellareat/${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
   const stellareat = {
     path: 'stellareat/', ogType: 'article',
     title: 'StellaREAT · A Star Generator Add-on for Blender',
-    description: 'StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. In the making, not released yet.',
+    description: 'StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. Free and open source, now in beta.',
     h1: 'StellaREAT: stars for Blender, from a spectral class',
     crumbs: [['StellaREAT', 'stellareat/']],
     logo: { file: 'studio/stellareat/logo.webp', size: [1040, 280], alt: 'StellaREAT logo: a golden star with orbits' },
@@ -458,12 +467,23 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     graph: [person, {
       '@type': 'SoftwareApplication', '@id': STELLA_ID, name: 'StellaREAT', url: SITE + 'stellareat/',
       applicationCategory: 'MultimediaApplication', applicationSubCategory: 'Blender add-on', operatingSystem: 'Windows', softwareRequirements: 'Blender 5.1 or newer',
-      description: 'Blender add-on that builds animated, cinematic stars from a spectral class. Not released yet.',
-      image: SITE + 'studio/og/stellareat.jpg', creativeWorkStatus: 'In development', author: { '@id': PERSON_ID },
+      description: 'Blender add-on that builds animated, cinematic stars from a spectral class.',
+      softwareVersion: stellaPkg.version, downloadUrl: SITE + stellaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+      image: SITE + 'studio/og/stellareat.jpg', creativeWorkStatus: 'Beta', author: { '@id': PERSON_ID },
     }],
     body: (up) => `
   <p class="lead">Pick a spectral class, press one button, and a complete star stands in your Blender scene: boiling plasma, sunspots, a corona, arcs that move, and a lamp that lights everything around it.</p>
-  <p>It started with the star of <a href="${up}the-meridian/">The Meridian</a>, my sci-fi series. Now I am turning it into an add-on that can make all kinds of stars. <strong>It is not released yet</strong>, this page shows where it stands.</p>
+  <p>It started with the star of <a href="${up}the-meridian/">The Meridian</a>, my sci-fi series. I turned it into an add-on that can make all kinds of stars. It is free, open source and in beta.</p>
+  <div class="actions">
+    <a class="btn main" href="${up}${stellaDrag}">Download StellaREAT ${stellaPkg.version}</a>
+    <a class="btn" href="#install">How to install it</a>
+  </div>
+  <div class="note">
+    <p><strong>This is a beta.</strong> It can still have bugs, and settings may change before version 1.0. Save your scene before you try it.</p>
+    <p><strong>Tested:</strong> Windows with Blender 5.1 and 5.3, in Cycles (NVIDIA GPU and processor), Eevee and Workbench. Workbench only shows a plain preview.</p>
+    <p><strong>Not tested yet:</strong> Mac, Linux, AMD and Intel GPUs. Other render engines like Octane or Redshift are not supported.</p>
+  </div>
   ${starShot(up, 'hero', 'Orange star with a network of dark and bright plasma, long corona streamers and plasma arcs at its edge', 'Signature, the star of The Meridian. It is one of seven presets.', undefined, false)}
 
   <h2>From blue giants to red dwarfs</h2>
@@ -502,9 +522,17 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
 
   <p>There are more pictures, and larger ones, in the <a href="${up}stellareat/gallery/">StellaREAT gallery</a>.</p>
 
+  <h2 id="install">Install it</h2>
+  <p>You need Blender 5.1 or newer. There are two ways:</p>
+  <ul>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${stellaDrag}">download link</a> from your browser into its window. Blender asks before it goes online and adds this page as a repository, so it can find updates later.</li>
+    <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
+  </ul>
+  <p>Then press N in the 3D view, open the StellaREAT tab and press Create Star. Switch the view to Rendered to see it glow.</p>
+
   <h2>Where it stands</h2>
-  <p>The add-on works and is being tested in Blender 5.1 and 5.3. Cycles gives the best picture, Eevee comes close. Nothing has to be installed besides Blender, and it needs no internet connection.</p>
-  <p>There is no download and no date yet. The plan is to offer it free of charge and as open source (GPL 3 or later) on the Blender Extensions platform, and to link it here. Whatever you render with it is yours. Until then you can see its star at work in <a href="${up}the-meridian/">The Meridian</a>.</p>`,
+  <p>Version ${stellaPkg.version} is the first public beta. Cycles gives the best picture, Eevee comes close. The add-on needs nothing besides Blender, and once installed it works offline.</p>
+  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. I also plan to offer it on the Blender Extensions platform and will link it here when it is there. You can see its star at work in <a href="${up}the-meridian/">The Meridian</a>.</p>`,
   };
 
   // [file, width, height of the large picture, title, alt text, one line about it]
@@ -565,7 +593,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="${up}video-studio/">Reat's Video Studio</a>: music videos with AI on your own computer</li>
     <li><a href="${up}mapmaker/">Reat's MapMaker</a>: fantasy maps from a seed</li>
     <li><a href="${up}the-meridian/">The Meridian</a>: a 3D sci-fi series made in Blender</li>
-    <li><a href="${up}stellareat/">StellaREAT</a>: a star generator for Blender, in the making</li>
+    <li><a href="${up}stellareat/">StellaREAT</a>: a free star generator for Blender, in beta</li>
     <li><a href="${up}a-little-weight/">A Little Weight</a>: a twilight highway that plays with the song</li>
     <li><a href="${up}twenty-minutes/">Twenty Minutes</a>: a real time music film</li>
     ${tools.filter((t) => t.description && !/reats-video-studio|reatsmapmaker/.test(t.name)).map((t) => `<li><a href="${esc(t.url)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('\n    ')}

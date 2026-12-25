@@ -1,0 +1,33 @@
+{
+  "version": "v1",
+  "blocklist": [],
+  "data": [
+    {
+      "schema_version": "1.0.0",
+      "id": "stellareat",
+      "name": "StellaREAT",
+      "tagline": "Cinematic stars by spectral class, blue giants to red dwarfs",
+      "version": "0.3.0",
+      "type": "add-on",
+      "maintainer": "Reat",
+      "license": [
+        "SPDX:GPL-3.0-or-later"
+      ],
+      "blender_version_min": "5.1.0",
+      "copyright": [
+        "2026 Reat"
+      ],
+      "permissions": {
+        "clipboard": "Copy a credit line when you press the button"
+      },
+      "tags": [
+        "Add Mesh",
+        "Material",
+        "Lighting"
+      ],
+      "archive_url": "./stellareat-0.3.0.zip",
+      "archive_size": 49475,
+      "archive_hash": "sha256:09c24b6675643f86e5255adf7a0e92ca2b18a4736b7a0f70e67ee6e2ec8252da"
+    }
+  ]
+}
