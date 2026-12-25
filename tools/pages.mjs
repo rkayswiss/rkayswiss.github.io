@@ -525,10 +525,11 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2 id="install">Install it</h2>
   <p>You need Blender 5.1 or newer. There are two ways:</p>
   <ul>
-    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${stellaDrag}">download link</a> from your browser into its window. Blender asks before it goes online and adds this page as a repository, so it can find updates later.</li>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${stellaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
     <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
   </ul>
   <p>Then press N in the 3D view, open the StellaREAT tab and press Create Star. Switch the view to Rendered to see it glow.</p>
+  <p>Does Eevee say "Shadow buffer full" when you are close to the star? The star itself looks the same, but shadows in your scene can go missing. Open the Render properties, then Performance, Memory, and set Shadow Pool to 1 GB.</p>
 
   <h2>Where it stands</h2>
   <p>Version ${stellaPkg.version} is the first public beta. Cycles gives the best picture, Eevee comes close. The add-on needs nothing besides Blender, and once installed it works offline.</p>
