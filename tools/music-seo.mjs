@@ -2,7 +2,7 @@
 // Usage: node tools/music-seo.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE, PERSON_ID, SAME_AS, esc, ldScript } from './pages.mjs';
+import { SITE, PERSON_ID, SAME_AS, ALTERNATE_NAMES, JOBS, esc, ldScript } from './pages.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PAGES = {
@@ -44,7 +44,7 @@ export function addMusicSeo(html, slug) {
 <meta name="twitter:card" content="summary_large_image">
 ${ldScript([
     { '@type': 'MusicRecording', name: p.name, url, image, duration: p.duration, byArtist: { '@id': PERSON_ID } },
-    { '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', url: SITE, sameAs: SAME_AS },
+    { '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', alternateName: ALTERNATE_NAMES, url: SITE, jobTitle: JOBS, sameAs: SAME_AS },
   ])}
 <!--/seo-->`;
   const end = html.indexOf('</head>');

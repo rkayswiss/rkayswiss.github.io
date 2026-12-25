@@ -63,7 +63,7 @@ export const ABOUT_CHAPTERS = [
   {
     id: 'music',
     code: 'PLANET 03 // SOUND',
-    title: 'Former DJ & Producer',
+    title: 'DJ & Producer',
     short: 'DJ & Producer',
     subtitle: 'A Previous Life in Music',
     body: 'For years I also lived a second life in music, as a DJ and producer of electronic tracks. Reading a room, building tension and letting it drop never really left me. It still shapes how I think about timing, rhythm and atmosphere in everything I make.',

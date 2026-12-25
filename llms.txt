@@ -1,6 +1,6 @@
 # Reat Kay
 
-> Reat Kay (also known as Reto Kummer, @reatkay, and rkayswiss) is the creative and technical identity of a Swiss software engineer, machine learning practitioner, 3D filmmaker, and former DJ and music producer. He develops local-first AI software, open-source creative tools, procedural generation systems, and the Blender 3D sci-fi series The Meridian.
+> Reat Kay (also known as Reto Kummer, @reatkay, and rkayswiss) is the creative and technical identity of a Swiss software engineer, machine learning engineer, 3D filmmaker, music producer, and DJ. He develops local-first AI software, open-source creative tools, procedural generation systems, and the Blender 3D sci-fi series The Meridian.
 
 ## Software & Tools
 
@@ -8,14 +8,14 @@
 - [Reat's Video Studio (Deutsch)](https://rkayswiss.github.io/de/video-studio/): German overview of Reat's Video Studio.
 - [Beat-Synced Music Video Guide](https://rkayswiss.github.io/video-studio/beat-synced-music-video/): Walkthrough of the audio-to-video and beat-grid workflow inside Reat's Video Studio.
 - [Reat's Video Studio Devlog](https://rkayswiss.github.io/video-studio/devlog/): Development notes and release history for Reat's Video Studio.
-- [Reat's MapMaker](https://rkayswiss.github.io/mapmaker/): Procedural fantasy map generator built from a seed, exporting high-resolution maps locally.
+- [Reat's MapMaker](https://rkayswiss.github.io/mapmaker/): Free procedural fantasy map generator for Windows. Grows a world from a seed, works offline and saves each map as a PNG.
 - [StellaREAT](https://rkayswiss.github.io/stellareat/): Blender 5.1+ add-on in development, planned as free and open-source under GPL-3.0+. Generates animated cinematic stars from spectral classes O to M, plus the Signature preset from The Meridian, with plasma, sunspots, corona, moving arcs, custom colors, and matching scene lighting.
 - [StellaREAT Gallery](https://rkayswiss.github.io/stellareat/gallery/): Full-resolution gallery of procedural stars rendered in Blender with StellaREAT.
 
 ## 3D Sci-Fi Series
 
-- [The Meridian](https://rkayswiss.github.io/the-meridian/): Short cinematic sci-fi episodes following the battlecarrier Meridian across uncharted space, crafted and rendered in Blender 3D.
-- [The Meridian on YouTube (@TheMeridian3D)](https://www.youtube.com/@TheMeridian3D): Official YouTube channel for episodes, sci-fi shorts, Blender breakdowns, ship showcases, and tools.
+- [The Meridian](https://rkayswiss.github.io/the-meridian/): 3D animated sci-fi series in the making about the battlecarrier Meridian, built and rendered in Blender. The first shot is ready to watch.
+- [The Meridian on YouTube (@TheMeridian3D)](https://www.youtube.com/@TheMeridian3D): Official YouTube channel of the series, where new shorts and episodes appear.
 
 ## Technical Background & Expertise
 
@@ -23,7 +23,7 @@ Reto Kummer has a background in software engineering, including software archite
 
 ## Music
 
-Reat Kay is a former DJ and electronic music producer. Earlier music production, collaboration, and label activities were also associated with TronTronic Entertainment.
+Reat Kay is a DJ and electronic music producer. Earlier music production, collaboration, and label activities were also associated with TronTronic Entertainment.
 
 - [A Little Weight](https://rkayswiss.github.io/a-little-weight/): Interactive audio page for the track "A Little Weight" by Reat Kay.
 - [Twenty Minutes](https://rkayswiss.github.io/twenty-minutes/): Interactive audio page for the track "Twenty Minutes" by Reat Kay.

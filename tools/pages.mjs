@@ -5,12 +5,14 @@
 
 export const SITE = 'https://rkayswiss.github.io/';
 export const PERSON_ID = SITE + '#person';
-export const SAME_AS = [
-  'https://github.com/trontronicent',
-  'https://www.instagram.com/reatkay',
-  'https://www.youtube.com/@TheMeridian3D',
-  'https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav',
-];
+const PROFILE = {
+  github: 'https://github.com/trontronicent',
+  instagram: 'https://www.instagram.com/reatkay',
+  youtube: 'https://www.youtube.com/@TheMeridian3D',
+  spotify: 'https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav',
+};
+export const SAME_AS = Object.values(PROFILE);
+export const JOBS = ['Software Engineer', 'Machine Learning Engineer', 'Music Producer', 'DJ'];
 export const ALTERNATE_NAMES = [
   'Reto Kummer',
   '@reatkay',
@@ -181,8 +183,8 @@ const reelLd = (r, description) => {
 export const personLd = (chapters) => ({
   '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', alternateName: ALTERNATE_NAMES, url: SITE,
   image: SITE + 'studio/welcome/hologram-still.webp',
-  jobTitle: 'Software Engineer', sameAs: SAME_AS,
-  description: 'Software and machine learning engineer, 3D filmmaker, former DJ and producer. Maker of Reat\'s Video Studio, Reat\'s MapMaker, StellaREAT and The Meridian.',
+  jobTitle: JOBS, sameAs: SAME_AS,
+  description: 'Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat\'s Video Studio, Reat\'s MapMaker, StellaREAT and The Meridian.',
   knowsAbout: [...new Set(chapters.slice(0, 3).flatMap((c) => c.tags))],
 });
 
@@ -286,7 +288,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       '@type': 'Article', headline: 'How to make an AI music video that follows the beat',
       description: 'A local workflow with audio to video, a beat grid and clip lengths that fit whole bars.',
       image: SITE + 'studio/og/beat-guide.jpg', author: { '@id': PERSON_ID }, publisher: { '@id': PERSON_ID },
-      datePublished: '2026-12-22', dateModified: '2026-12-22', about: { '@id': APP_ID }, mainEntityOfPage: SITE + 'video-studio/beat-synced-music-video/',
+      datePublished: '2026-12-22', dateModified: '2026-12-22', about: { '@type': 'Thing', '@id': APP_ID, name: "Reat's Video Studio", url: SITE + 'video-studio/' }, mainEntityOfPage: SITE + 'video-studio/beat-synced-music-video/',
     }, ...editorReels.map(({ r, about }) => reelLd(r, about))],
     body: (up) => `
   <p class="lead">Most AI clips look fine alone and fall apart under a song, because their length has nothing to do with the music. The fix is to decide the length in bars first and generate second. I was a DJ before I built video tools, so this is the order that made sense to me.</p>
@@ -529,7 +531,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     crumbs: [['StellaREAT', 'stellareat/'], ['Gallery', 'stellareat/gallery/']],
     og: { file: 'studio/og/stellareat-gallery.jpg', alt: ART[0][4] },
     graph: [person, {
-      '@type': 'ImageGallery', name: 'StellaREAT Gallery', url: SITE + 'stellareat/gallery/', author: { '@id': PERSON_ID }, about: { '@id': STELLA_ID },
+      '@type': 'ImageGallery', name: 'StellaREAT Gallery', url: SITE + 'stellareat/gallery/', author: { '@id': PERSON_ID }, about: { '@type': 'Thing', '@id': STELLA_ID, name: 'StellaREAT', url: SITE + 'stellareat/' },
       image: ART.map(([file, w, h, title, alt]) => ({ '@type': 'ImageObject', name: title, description: alt, contentUrl: `${SITE}${ART_DIR}${file}.webp`, thumbnailUrl: `${SITE}${ART_DIR}${file}-small.webp`, width: w, height: h, creator: { '@id': PERSON_ID } })),
     }],
     body: (up) => `
@@ -542,13 +544,14 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   };
 
   const about = {
-    path: 'about/', title: 'About Reat Kay · Software Engineer and Former DJ',
-    description: 'Reat Kay is a software and machine learning engineer, former hard trance DJ and producer. The story behind Reat\'s Video Studio, MapMaker and the 3D station.',
+    path: 'about/', title: 'About Reat Kay · Software Engineer, Producer and DJ',
+    description: 'Reat Kay is a software and machine learning engineer, music producer and DJ. The story behind Reat\'s Video Studio, MapMaker and the 3D station.',
     h1: 'About Reat Kay', ogType: 'profile',
     crumbs: [['About', 'about/']], og: { file: 'og-image.jpg', alt: 'The 3D station of Reat Kay above a planet at night' },
     graph: [{ '@type': 'ProfilePage', url: SITE + 'about/', mainEntity: { '@id': PERSON_ID } }, person],
     body: (up) => `
   <p class="lead">Hi, my name is Reat Kay and I build software, both the traditional way and with agentic engineering. This is the reading version of the planets in my <a href="${up}">3D station</a>.</p>
+  <p>You may also know me as ${ALTERNATE_NAMES.slice(0, -1).join(', ')} or ${ALTERNATE_NAMES.at(-1)}.</p>
   ${ABOUT_CHAPTERS.map((c) => {
     const body = c.id === 'legacy' ? WHY_I_BUILD : c.body;
     // some chapters open their details with the body again, word for word or nearly
@@ -567,7 +570,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="${up}twenty-minutes/">Twenty Minutes</a>: a real time music film</li>
     ${tools.filter((t) => t.description && !/reats-video-studio|reatsmapmaker/.test(t.name)).map((t) => `<li><a href="${esc(t.url)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('\n    ')}
   </ul>
-  <p>You can find me on <a href="https://github.com/trontronicent">GitHub</a>, <a href="https://www.instagram.com/reatkay">Instagram</a> and <a href="${SAME_AS[2]}">Spotify</a>.</p>`,
+  <p>You can find me on <a href="${PROFILE.github}">GitHub</a>, <a href="${PROFILE.instagram}">Instagram</a>, <a href="${PROFILE.youtube}">YouTube</a> and <a href="${PROFILE.spotify}">Spotify</a>.</p>`,
   };
 
   const deReel = {

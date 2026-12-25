@@ -51,6 +51,10 @@ for (const url of [...urls, SITE + '404.html']) {
     if (abs.origin !== new URL(SITE).origin) { if (attr !== 'href') bad(`loads from outside: ${ref}`); continue; }
     if (!fs.existsSync(local(abs.href))) bad(`broken link ${ref}`);
   }
+  // a link named after a profile has to lead there
+  for (const [, ref, name] of html.matchAll(/<a\b[^>]* href="([^"]+)"[^>]*>(GitHub|Instagram|YouTube|Spotify)<\/a>/g)) {
+    if (!new URL(ref, url).hostname.includes(name.toLowerCase())) bad(`${name} link goes to ${ref}`);
+  }
   for (const [, l, alt] of html.matchAll(/hreflang="([\w-]+)" href="(https[^"]+)"/g)) {
     if (!fs.readFileSync(local(alt), 'utf8').includes(`href="${url}"`)) bad(`hreflang ${l} is not answered by ${alt}`);
   }
@@ -65,5 +69,9 @@ for (const url of [...urls, SITE + '404.html']) {
     if (/\bRTX\b|4090/.test(html)) bad('names a GPU model');
   }
 }
+// llms.txt lists the same pages as the sitemap
+const llms = [...fs.readFileSync(path.join(root, 'llms.txt'), 'utf8').matchAll(/\]\((https?:[^)]+)\)/g)].map((m) => m[1]);
+for (const u of urls) if (!llms.includes(u)) problems.push(`llms.txt: ${u} is missing`);
+for (const u of llms) if (u.startsWith(SITE) && !urls.includes(u)) problems.push(`llms.txt: ${u} is not in the sitemap`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`${urls.length} pages checked, no problems`);
