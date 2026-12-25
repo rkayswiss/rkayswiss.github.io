@@ -20,8 +20,9 @@ for (const url of [...urls, SITE + '404.html']) {
   const full = fs.readFileSync(local(url), 'utf8');
   const html = full.replace(/<script(?! type="application\/ld)[^>]*>[\s\S]*?<\/script>/g, '');
   if (!isCanvas(url)) {
-    // the consent banner is the only script on a plain page, everything else has to work without it
+    // the consent banner is the only script on a plain page (the gallery also has its viewer), everything else has to work without it
     const scripts = [...full.matchAll(/<script(?! type="application\/ld)([^>]*)>([\s\S]*?)<\/script>/g)];
+    if (url === SITE + 'stellareat/gallery/' && / src="[^"]*\/gallery\.js"/.test(scripts[1]?.[1]) && !scripts[1][2]) scripts.pop();
     const src = scripts[0]?.[1].match(/ src="([^"]+)"/)?.[1];
     if (scripts.length !== 1 || scripts[0][2] || !src || new URL(src, url).href !== SITE + 'consent.js') bad('expected consent.js as the only script');
   }

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StellaREAT · A Star Generator Add-on for Blender</title>
+  <meta name="description" content="StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. In the making, not released yet." />
+  <meta name="author" content="Reat Kay" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+  <meta name="theme-color" content="#04101c" />
+  <link rel="canonical" href="https://rkayswiss.github.io/stellareat/" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reat Kay" />
+  <meta property="og:title" content="StellaREAT · A Star Generator Add-on for Blender" />
+  <meta property="og:description" content="StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. In the making, not released yet." />
+  <meta property="og:url" content="https://rkayswiss.github.io/stellareat/" />
+  <meta property="og:image" content="https://rkayswiss.github.io/studio/og/stellareat.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="A glowing orange star with a corona and plasma arcs, next to the StellaREAT logo" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":"Software Engineer","sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, former DJ and producer. Maker of Reat's Video Studio and Reat's MapMaker.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"SoftwareApplication","@id":"https://rkayswiss.github.io/stellareat/#app","name":"StellaREAT","url":"https://rkayswiss.github.io/stellareat/","applicationCategory":"MultimediaApplication","applicationSubCategory":"Blender add-on","operatingSystem":"Windows","softwareRequirements":"Blender 5.1 or newer","description":"Blender add-on that builds animated, cinematic stars from a spectral class. Not released yet.","image":"https://rkayswiss.github.io/studio/og/stellareat.jpg","creativeWorkStatus":"In development","author":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"StellaREAT","item":"https://rkayswiss.github.io/stellareat/"}]}]}</script>
+  <style>
+:root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #04101c; color: #cfe6f0; font: 17px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.top { border-bottom: 1px solid var(--line); }
+.top nav { max-width: 1060px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; }
+.top a { text-decoration: none; padding: 4px 0; }
+.top a:first-child { color: var(--head); font-weight: 600; margin-right: auto; }
+.top a[aria-current] { color: var(--amber); }
+main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 72px; }
+main > p, main > ul, main > ol, main > h2, main > h3, .prose { max-width: 720px; }
+.crumbs { font-size: 14px; margin: 0 0 20px; color: #8ab4cc; }
+h1 { color: var(--head); font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 860px; text-wrap: balance; }
+h2 { color: var(--head); font-size: 27px; line-height: 1.25; margin: 56px 0 12px; }
+h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.lead { font-size: 20px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
+.btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
+.btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.logo { width: min(100%, 520px); margin: 0 0 28px; }
+figure { margin: 24px 0; }
+figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.feature h3 { font-size: 23px; }
+.feature h3:first-child, .feature h2:first-child { margin-top: 0; }
+.feature figure { margin: 0; }
+.reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.reels figure { margin: 0; }
+.reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font-weight: 600; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
+pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
+li { margin: 6px 0; }
+.gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0; }
+.gallery figure { margin: 0; flex: calc(var(--w) / var(--h) * 100) 1 calc(var(--w) / var(--h) * 280px); }
+.gallery a { display: block; text-decoration: none; }
+.gallery img { width: 100%; }
+.gallery a:hover img { filter: brightness(1.12); }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.viewer div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; font-size: 15px; }
+.viewer p { margin: 0 auto 0 0; }
+.viewer button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.viewer button:hover { border-color: var(--amber); }
+.viewer button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); }
+footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
+</style>
+  <script src="../consent.js" defer></script>
+</head>
+<body>
+<header class="top"><nav aria-label="Main">
+  <a href="../">Reat Kay</a> <a href="../video-studio/">Video Studio</a> <a href="../mapmaker/">MapMaker</a> <a href="../the-meridian/">The Meridian</a> <a href="../stellareat/" aria-current="page">StellaREAT</a> <a href="../about/">About</a>
+</nav></header>
+<main>
+  <img class="logo" src="../studio/stellareat/logo.webp" width="1040" height="280" alt="StellaREAT logo: a golden star with orbits">
+  <h1>StellaREAT: stars for Blender, from a spectral class</h1>
+
+  <p class="lead">Pick a spectral class, press one button, and a complete star stands in your Blender scene: boiling plasma, sunspots, a corona, arcs that move, and a lamp that lights everything around it.</p>
+  <p>It started with the star of <a href="../the-meridian/">The Meridian</a>, my sci-fi series. Now I am turning it into an add-on that can make all kinds of stars. <strong>It is not released yet</strong>, this page shows where it stands.</p>
+  <figure><img src="../studio/stellareat/hero.webp" width="1600" height="900" alt="Orange star with a network of dark and bright plasma, long corona streamers and plasma arcs at its edge" decoding="async"><figcaption>Signature, the star of The Meridian. It is one of seven presets.</figcaption></figure>
+
+  <h2>From blue giants to red dwarfs</h2>
+  <p>The classes O, B, A, F, G, K and M are the ones astronomers use, from the hottest to the coolest. Color, spots and arcs follow from that: hot stars are smooth and blue with a wide wind, cool ones are orange or red with dark spots and big arcs.</p>
+  <figure><img src="../studio/stellareat/classes.webp" width="1600" height="798" alt="Eight stars side by side: blue O and B stars, a white A star, a pale F star, a golden G star, orange K stars and a red M star" loading="lazy" decoding="async"><figcaption>All seven classes, and the Signature star.</figcaption></figure>
+  <p>It is made for film, so some things are bent on purpose. A real star is nearly white and far too bright to show any detail. Here the colors are deeper and the corona is much brighter than it would be.</p>
+
+  <h2>Close enough to land on</h2>
+  <p>A detail slider adds finer and finer plasma, so the camera can go from the whole disc down to just above the surface. A star can have a radius of ten kilometers in the scene, and one button places a camera at the edge or over the ground.</p>
+  <figure><img src="../studio/stellareat/edge.webp" width="1600" height="900" alt="Close view of the edge of a star with huge plasma arcs rising from the surface" loading="lazy" decoding="async"><figcaption>At the edge of the Signature star.</figcaption></figure>
+  <figure><img src="../studio/stellareat/giant.webp" width="1600" height="900" alt="View across the surface of a giant star toward a sunspot with plasma rising above it" loading="lazy" decoding="async"><figcaption>Just above a star with a radius of one kilometer.</figcaption></figure>
+
+  <h2>Simple, or every single knob</h2>
+  <p>Simple mode has a handful of sliders: class, activity, size, detail, seed. Custom mode opens up the rest, and everything stays editable after the star is made.</p>
+  <ul>
+    <li><strong>Arcs:</strong> number, height, width, thickness, how much they differ, how they sway, and an eruption slider that lets them burst out of the surface</li>
+    <li><strong>Surface and spots:</strong> turbulence, granules, size and number of spots, bright veins around them</li>
+    <li><strong>Corona and halo:</strong> brightness, reach, heat and streamers</li>
+    <li><strong>Animation:</strong> speed for each part, rotation, or everything frozen</li>
+    <li><strong>Seeds:</strong> the same number always gives the same star, and spots and arcs can have their own</li>
+  </ul>
+  <figure><img src="../studio/stellareat/arcs.webp" width="1400" height="1400" alt="Nine versions of the same orange star with narrow, wide, high, thin, thick, equal and very different arcs" loading="lazy" decoding="async"><figcaption>One star, nine settings for the arcs.</figcaption></figure>
+
+  <h2>It moves</h2>
+  <p>Plasma, arcs and corona move without a single keyframe. For this two second clip I sped them up so that you can see the flow, and used the eruption slider to let the arcs grow. Normally a star is calmer than that.</p>
+  <figure><video controls muted playsinline preload="none" poster="../studio/stellareat/animation.webp" src="../studio/stellareat/animation.mp4" width="1920" height="1080" aria-label="Two second clip of an orange star: the plasma flows, the arcs grow and the camera moves slowly closer. No sound."></video><figcaption>Two seconds, no sound. Also in <a href="../studio/stellareat/animation-4k.mp4">4K</a>.</figcaption></figure>
+
+  <h2>Your own colors</h2>
+  <p>Surface, spots, edge, corona, arcs and halo can each have their own color or a gradient. That is where physics ends and the fun begins.</p>
+  <figure><img src="../studio/stellareat/golden-arcs.webp" width="1600" height="900" alt="Deep blue star with golden plasma arcs around its edge" loading="lazy" decoding="async"><figcaption>A blue star with golden arcs.</figcaption></figure>
+  <figure><img src="../studio/stellareat/nebula.webp" width="1600" height="900" alt="Violet star surface below a huge arc that fades from violet to pink and cream" loading="lazy" decoding="async"><figcaption>The Nebula gradient, close up.</figcaption></figure>
+
+  <h2>It lights your scene</h2>
+  <p>Every star brings its own lamp in the matching color. The light gets weaker with distance, like real light, so a planet gets its crescent without any extra work.</p>
+  <figure><img src="../studio/stellareat/planet.webp" width="1600" height="900" alt="Golden star on the left and the thin lit crescent of a dark planet on the right" loading="lazy" decoding="async"><figcaption>Golden Sun with a planet. The star is the only light.</figcaption></figure>
+
+  <p>There are more pictures, and larger ones, in the <a href="../stellareat/gallery/">StellaREAT gallery</a>.</p>
+
+  <h2>Where it stands</h2>
+  <p>The add-on works and is being tested in Blender 5.1 and 5.3. Cycles gives the best picture, Eevee comes close. Nothing has to be installed besides Blender, and it needs no internet connection.</p>
+  <p>There is no download and no date yet. The plan is to offer it free of charge and as open source (GPL 3 or later) on the Blender Extensions platform, and to link it here. Whatever you render with it is yours. Until then you can see its star at work in <a href="../the-meridian/">The Meridian</a>.</p>
+</main>
+<footer><div>
+  <a href="../">Enter the 3D station</a>
+  <a href="https://github.com/trontronicent">GitHub</a>
+  <a href="https://www.instagram.com/reatkay">Instagram</a>
+  <a href="../privacy/">Privacy</a>
+</div></footer>
+</body>
+</html>

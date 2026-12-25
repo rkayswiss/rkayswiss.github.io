@@ -51,6 +51,7 @@ h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; 
 .btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
 .btn:hover { border-color: var(--amber); }
 img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.logo { width: min(100%, 520px); margin: 0 0 28px; }
 figure { margin: 24px 0; }
 figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
@@ -67,6 +68,19 @@ th { color: var(--head); font-weight: 600; }
 code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
 pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
 li { margin: 6px 0; }
+.gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0; }
+.gallery figure { margin: 0; flex: calc(var(--w) / var(--h) * 100) 1 calc(var(--w) / var(--h) * 280px); }
+.gallery a { display: block; text-decoration: none; }
+.gallery img { width: 100%; }
+.gallery a:hover img { filter: brightness(1.12); }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.viewer div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; font-size: 15px; }
+.viewer p { margin: 0 auto 0 0; }
+.viewer button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.viewer button:hover { border-color: var(--amber); }
+.viewer button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 footer { border-top: 1px solid var(--line); }
 footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 @media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
@@ -75,7 +89,7 @@ footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; 
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
-  <a href="../../">Reat Kay</a> <a href="../../de/video-studio/" aria-current="page">Video Studio</a> <a href="../../mapmaker/">MapMaker</a> <a href="../../the-meridian/">The Meridian</a> <a href="../../about/">Über mich</a>
+  <a href="../../">Reat Kay</a> <a href="../../de/video-studio/" aria-current="page">Video Studio</a> <a href="../../mapmaker/">MapMaker</a> <a href="../../the-meridian/">The Meridian</a> <a href="../../stellareat/">StellaREAT</a> <a href="../../about/">Über mich</a>
 </nav></header>
 <main>
   <h1>KI Musikvideos auf dem eigenen Computer erstellen</h1>

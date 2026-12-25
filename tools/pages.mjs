@@ -46,6 +46,7 @@ h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; 
 .btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
 .btn:hover { border-color: var(--amber); }
 img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.logo { width: min(100%, 520px); margin: 0 0 28px; }
 figure { margin: 24px 0; }
 figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
@@ -62,14 +63,27 @@ th { color: var(--head); font-weight: 600; }
 code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
 pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
 li { margin: 6px 0; }
+.gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0; }
+.gallery figure { margin: 0; flex: calc(var(--w) / var(--h) * 100) 1 calc(var(--w) / var(--h) * 280px); }
+.gallery a { display: block; text-decoration: none; }
+.gallery img { width: 100%; }
+.gallery a:hover img { filter: brightness(1.12); }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.viewer div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; font-size: 15px; }
+.viewer p { margin: 0 auto 0 0; }
+.viewer button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.viewer button:hover { border-color: var(--amber); }
+.viewer button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 footer { border-top: 1px solid var(--line); }
 footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 @media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
 `;
 
 const T = {
-  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
-  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
+  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
+  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
 };
 
 // p: { path, lang, title, description, h1, crumbs: [[name, path]], og: {file, alt}, body, graph, alt: {lang: path}, noindex }
@@ -113,14 +127,15 @@ function render(p) {
   <meta name="twitter:card" content="summary_large_image" />
   ${p.noindex ? '' : ldScript(graph)}
   <style>${CSS}</style>
-  <script src="${up}consent.js" defer></script>
+  <script src="${up}consent.js" defer></script>${p.script ? `\n  <script src="${up}${p.script}" defer></script>` : ''}
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
-  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('the-meridian/', t.meridian)} ${link('about/', t.about)}
+  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('the-meridian/', t.meridian)} ${link('stellareat/', t.stella)} ${link('about/', t.about)}
 </nav></header>
 <main>
   ${p.crumbs.length > 1 ? `<p class="crumbs">${p.crumbs.slice(0, -1).map(([n, path]) => `<a href="${up}${path}">${esc(n)}</a>`).join(' / ')} / ${esc(p.crumbs.at(-1)[0])}</p>` : ''}
+  ${p.logo ? `<img class="logo" src="${up}${p.logo.file}" width="${p.logo.size[0]}" height="${p.logo.size[1]}" alt="${esc(p.logo.alt)}">` : ''}
   <h1>${esc(p.h1)}</h1>
 ${p.body(up)}
 </main>
@@ -413,12 +428,111 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2>How it is made in Blender</h2>
   <p>The ship is modeled at real size, one Blender unit is one meter. That keeps everything honest: a deck is as high as a person needs it, a fighter has to fit through the hangar door, and a turret has to turn without hitting the one next to it.</p>
   <p>The pictures are rendered with Cycles. Turrets, hangar doors, missile hatches, engines and the armor over the core all move and have their own controls, so one model works for a quiet flyby and for a battle.</p>
-  <p>The star is real geometry too, with a corona and flares. The ship stands in its light and the planet throws its shadow the right way.</p>
+  <p>The star is real geometry too, with a corona and flares. The ship stands in its light and the planet throws its shadow the right way. I am turning it into an add-on for Blender called <a href="${up}stellareat/">StellaREAT</a>.</p>
   ${meridianShot(up, 'turret', 'Close view of a heavy gun turret with four worn barrels on riveted grey armor plates', 'One of the 23 heavy turrets.')}
 
   <h2>What comes next</h2>
   <p>I am working on the intro, a film of about a minute and a half with the ship, her fighters and her first battle on screen. Short episodes should follow after that. There is no date yet, because I would rather finish a shot than announce it.</p>
   <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
+  };
+
+  // StellaREAT: a page to look at. There is no download yet, so it says so and links to none.
+  const STELLA_ID = SITE + 'stellareat/#app';
+  const starShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => `<figure><img src="${up}studio/stellareat/${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
+  const stellareat = {
+    path: 'stellareat/', ogType: 'article',
+    title: 'StellaREAT · A Star Generator Add-on for Blender',
+    description: 'StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. In the making, not released yet.',
+    h1: 'StellaREAT: stars for Blender, from a spectral class',
+    crumbs: [['StellaREAT', 'stellareat/']],
+    logo: { file: 'studio/stellareat/logo.webp', size: [1040, 280], alt: 'StellaREAT logo: a golden star with orbits' },
+    og: { file: 'studio/og/stellareat.jpg', alt: 'A glowing orange star with a corona and plasma arcs, next to the StellaREAT logo' },
+    graph: [person, {
+      '@type': 'SoftwareApplication', '@id': STELLA_ID, name: 'StellaREAT', url: SITE + 'stellareat/',
+      applicationCategory: 'MultimediaApplication', applicationSubCategory: 'Blender add-on', operatingSystem: 'Windows', softwareRequirements: 'Blender 5.1 or newer',
+      description: 'Blender add-on that builds animated, cinematic stars from a spectral class. Not released yet.',
+      image: SITE + 'studio/og/stellareat.jpg', creativeWorkStatus: 'In development', author: { '@id': PERSON_ID },
+    }],
+    body: (up) => `
+  <p class="lead">Pick a spectral class, press one button, and a complete star stands in your Blender scene: boiling plasma, sunspots, a corona, arcs that move, and a lamp that lights everything around it.</p>
+  <p>It started with the star of <a href="${up}the-meridian/">The Meridian</a>, my sci-fi series. Now I am turning it into an add-on that can make all kinds of stars. <strong>It is not released yet</strong>, this page shows where it stands.</p>
+  ${starShot(up, 'hero', 'Orange star with a network of dark and bright plasma, long corona streamers and plasma arcs at its edge', 'Signature, the star of The Meridian. It is one of seven presets.', undefined, false)}
+
+  <h2>From blue giants to red dwarfs</h2>
+  <p>The classes O, B, A, F, G, K and M are the ones astronomers use, from the hottest to the coolest. Color, spots and arcs follow from that: hot stars are smooth and blue with a wide wind, cool ones are orange or red with dark spots and big arcs.</p>
+  ${starShot(up, 'classes', 'Eight stars side by side: blue O and B stars, a white A star, a pale F star, a golden G star, orange K stars and a red M star', 'All seven classes, and the Signature star.', [1600, 798])}
+  <p>It is made for film, so some things are bent on purpose. A real star is nearly white and far too bright to show any detail. Here the colors are deeper and the corona is much brighter than it would be.</p>
+
+  <h2>Close enough to land on</h2>
+  <p>A detail slider adds finer and finer plasma, so the camera can go from the whole disc down to just above the surface. A star can have a radius of ten kilometers in the scene, and one button places a camera at the edge or over the ground.</p>
+  ${starShot(up, 'edge', 'Close view of the edge of a star with huge plasma arcs rising from the surface', 'At the edge of the Signature star.')}
+  ${starShot(up, 'giant', 'View across the surface of a giant star toward a sunspot with plasma rising above it', 'Just above a star with a radius of one kilometer.')}
+
+  <h2>Simple, or every single knob</h2>
+  <p>Simple mode has a handful of sliders: class, activity, size, detail, seed. Custom mode opens up the rest, and everything stays editable after the star is made.</p>
+  <ul>
+    <li><strong>Arcs:</strong> number, height, width, thickness, how much they differ, how they sway, and an eruption slider that lets them burst out of the surface</li>
+    <li><strong>Surface and spots:</strong> turbulence, granules, size and number of spots, bright veins around them</li>
+    <li><strong>Corona and halo:</strong> brightness, reach, heat and streamers</li>
+    <li><strong>Animation:</strong> speed for each part, rotation, or everything frozen</li>
+    <li><strong>Seeds:</strong> the same number always gives the same star, and spots and arcs can have their own</li>
+  </ul>
+  ${starShot(up, 'arcs', 'Nine versions of the same orange star with narrow, wide, high, thin, thick, equal and very different arcs', 'One star, nine settings for the arcs.', [1400, 1400])}
+
+  <h2>It moves</h2>
+  <p>Plasma, arcs and corona move without a single keyframe. For this two second clip I sped them up so that you can see the flow, and used the eruption slider to let the arcs grow. Normally a star is calmer than that.</p>
+  <figure><video controls muted playsinline preload="none" poster="${up}studio/stellareat/animation.webp" src="${up}studio/stellareat/animation.mp4" width="1920" height="1080" aria-label="Two second clip of an orange star: the plasma flows, the arcs grow and the camera moves slowly closer. No sound."></video><figcaption>Two seconds, no sound. Also in <a href="${up}studio/stellareat/animation-4k.mp4">4K</a>.</figcaption></figure>
+
+  <h2>Your own colors</h2>
+  <p>Surface, spots, edge, corona, arcs and halo can each have their own color or a gradient. That is where physics ends and the fun begins.</p>
+  ${starShot(up, 'golden-arcs', 'Deep blue star with golden plasma arcs around its edge', 'A blue star with golden arcs.')}
+  ${starShot(up, 'nebula', 'Violet star surface below a huge arc that fades from violet to pink and cream', 'The Nebula gradient, close up.')}
+
+  <h2>It lights your scene</h2>
+  <p>Every star brings its own lamp in the matching color. The light gets weaker with distance, like real light, so a planet gets its crescent without any extra work.</p>
+  ${starShot(up, 'planet', 'Golden star on the left and the thin lit crescent of a dark planet on the right', 'Golden Sun with a planet. The star is the only light.')}
+
+  <p>There are more pictures, and larger ones, in the <a href="${up}stellareat/gallery/">StellaREAT gallery</a>.</p>
+
+  <h2>Where it stands</h2>
+  <p>The add-on works and is being tested in Blender 5.1 and 5.3. Cycles gives the best picture, Eevee comes close. Nothing has to be installed besides Blender, and it needs no internet connection.</p>
+  <p>There is no download and no date yet. The plan is to offer it free of charge and as open source (GPL 3 or later) on the Blender Extensions platform, and to link it here. Whatever you render with it is yours. Until then you can see its star at work in <a href="${up}the-meridian/">The Meridian</a>.</p>`,
+  };
+
+  // [file, width, height of the large picture, title, alt text, one line about it]
+  const ART = [
+    ['eclipse', 3840, 2160, 'Eclipse', 'A black planet exactly in front of an orange star, so only a ring of fire, tall plasma arcs and long corona streamers are visible around it', 'A planet covers the whole disc and leaves the corona.'],
+    ['ringed', 3840, 1646, 'Blue giant with a ringed planet', 'A dark planet with wide gray rings in the foreground, a thin blue light on its edge, and a huge pale blue star glowing behind it on the right', 'Class O, the hottest there is.'],
+    ['tower', 2304, 2880, 'Signature', 'Upright view of an orange star with a large loop of plasma standing on its upper edge and faint corona clouds above it', 'The star of The Meridian.'],
+    ['ice-gold', 2304, 2880, 'Ice and gold', 'Upright view of a deep blue star with bright white patches and several golden plasma arcs along its left edge', 'Two gradients, one star.'],
+    ['abstract', 2304, 2880, 'Straight down', 'Close view of plasma filling the whole picture, with fine orange threads swirling around bright and dark patches', 'Just above a star with a radius of one kilometer.'],
+    ['nebula', 3840, 1646, 'Violet gate', 'Curved violet star surface with two broad columns of glowing threads rising left and right like a gate, and pink haze between them', 'The Nebula gradient at the edge.'],
+    ['eruption', 3840, 2160, 'Restless dwarf', 'Red orange star at the lower right with large and small plasma loops bursting from its edge into a dark red sky', 'A young red dwarf, eruption turned up.'],
+    ['mono', 3840, 2160, 'Without color', 'Black and white picture of a star with rough bright and dark plasma and three pale loops standing on its edge', 'Every part set to the White gradient.'],
+    ['aurora', 3840, 1646, 'Green tide', 'Green star surface with a tall braided arc that fades from blue at its feet to pale cream at the top, and smaller loops on the right', 'The Aurora gradient at the edge.'],
+    ['transit', 3840, 2160, 'Passing by', 'Large orange star at the upper left with fiery plasma, and a small planet to the right of it, lit as a thin crescent', 'The star is the only light in the scene.'],
+    ['binary', 3840, 2160, 'Two suns', 'A blue star on the left, a smaller orange star with arcs at the upper right, and the blue lit edge of a planet in the lower right corner', 'Every star brings its own lamp.'],
+    ['ember', 3840, 2160, 'Ember', 'Dim, deep red star with one large arc at the upper left, and a small golden crescent moon far away on the right', 'A late M star, one of the presets.'],
+    ['sunrise', 3840, 2160, 'Sunrise', 'A bright golden star with a glowing corona and one tall arc, half risen behind the dark, curved horizon of a planet', 'Seen from low above a planet.'],
+  ];
+  const ART_DIR = 'studio/stellareat/gallery/';
+  const gallery = {
+    path: 'stellareat/gallery/', script: 'gallery.js', title: 'StellaREAT Gallery · Stars Rendered in Blender',
+    description: 'An eclipse, a ringed planet in front of a blue giant, violet and green plasma arcs: large pictures of stars made with the Blender add-on StellaREAT.',
+    h1: 'Stars, made in Blender',
+    crumbs: [['StellaREAT', 'stellareat/'], ['Gallery', 'stellareat/gallery/']],
+    og: { file: 'studio/og/stellareat-gallery.jpg', alt: ART[0][4] },
+    graph: [person, {
+      '@type': 'ImageGallery', name: 'StellaREAT Gallery', url: SITE + 'stellareat/gallery/', author: { '@id': PERSON_ID }, about: { '@id': STELLA_ID },
+      image: ART.map(([file, w, h, title, alt]) => ({ '@type': 'ImageObject', name: title, description: alt, contentUrl: `${SITE}${ART_DIR}${file}.webp`, thumbnailUrl: `${SITE}${ART_DIR}${file}-small.webp`, width: w, height: h, creator: { '@id': PERSON_ID } })),
+    }],
+    body: (up) => `
+  <p class="lead">Every star here comes from <a href="${up}stellareat/">StellaREAT</a>, my star generator for Blender. Each picture is one render: no photo, no painting, and nothing added afterwards.</p>
+  <p>Select a picture to see it large.</p>
+  <div class="gallery">
+  ${ART.map(([file, w, h, title, alt, line], i) => `<figure style="--w:${w};--h:${h}"><a href="${up}${ART_DIR}${file}.webp"><img src="${up}${ART_DIR}${file}-small.webp" width="${Math.round(w / 4)}" height="${Math.round(h / 4)}" alt="${esc(alt)}"${i > 2 ? ' loading="lazy"' : ''} decoding="async"></a><figcaption><strong>${esc(title)}.</strong> ${esc(line)}</figcaption></figure>`).join('\n  ')}
+  </div>
+  <dialog class="viewer" aria-label="Large picture"><div><p aria-live="polite"></p><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button><button type="button" data-close>Close</button></div></dialog>`,
   };
 
   const about = {
@@ -442,6 +556,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="${up}video-studio/">Reat's Video Studio</a>: music videos with AI on your own computer</li>
     <li><a href="${up}mapmaker/">Reat's MapMaker</a>: fantasy maps from a seed</li>
     <li><a href="${up}the-meridian/">The Meridian</a>: a 3D sci-fi series made in Blender</li>
+    <li><a href="${up}stellareat/">StellaREAT</a>: a star generator for Blender, in the making</li>
     <li><a href="${up}a-little-weight/">A Little Weight</a>: a twilight highway that plays with the song</li>
     <li><a href="${up}twenty-minutes/">Twenty Minutes</a>: a real time music film</li>
     ${tools.filter((t) => t.description && !/reats-video-studio|reatsmapmaker/.test(t.name)).map((t) => `<li><a href="${esc(t.url)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('\n    ')}
@@ -513,10 +628,11 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="/video-studio/">Reat's Video Studio</a></li>
     <li><a href="/mapmaker/">Reat's MapMaker</a></li>
     <li><a href="/the-meridian/">The Meridian</a></li>
+    <li><a href="/stellareat/">StellaREAT</a></li>
     <li><a href="/about/">About Reat Kay</a></li>
   </ul>`,
   };
 
-  return [studio, guide, devlog, mapmaker, meridian, about, studioDe, notFound]
+  return [studio, guide, devlog, mapmaker, meridian, stellareat, gallery, about, studioDe, notFound]
     .map((p) => ({ path: p.path, file: p.file || `${p.path}index.html`, indexed: !p.noindex, html: render(p) }));
 }
