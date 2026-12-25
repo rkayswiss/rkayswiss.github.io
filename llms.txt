@@ -1,0 +1,41 @@
+# Reat Kay
+
+> Reat Kay (also known as Reto Kummer, @reatkay, and rkayswiss) is the creative and technical identity of a Swiss software engineer, machine learning practitioner, 3D filmmaker, and former DJ and music producer. He develops local-first AI software, open-source creative tools, procedural generation systems, and the Blender 3D sci-fi series The Meridian.
+
+## Software & Tools
+
+- [Reat's Video Studio](https://rkayswiss.github.io/video-studio/): Free, open-source (Apache 2.0) local AI music video studio for Windows and Linux. Generates beat-synced clips from audio on local hardware without cloud subscriptions.
+- [Reat's Video Studio (Deutsch)](https://rkayswiss.github.io/de/video-studio/): German overview of Reat's Video Studio.
+- [Beat-Synced Music Video Guide](https://rkayswiss.github.io/video-studio/beat-synced-music-video/): Walkthrough of the audio-to-video and beat-grid workflow inside Reat's Video Studio.
+- [Reat's Video Studio Devlog](https://rkayswiss.github.io/video-studio/devlog/): Development notes and release history for Reat's Video Studio.
+- [Reat's MapMaker](https://rkayswiss.github.io/mapmaker/): Procedural fantasy map generator built from a seed, exporting high-resolution maps locally.
+- [StellaREAT](https://rkayswiss.github.io/stellareat/): Blender 5.1+ add-on in development, planned as free and open-source under GPL-3.0+. Generates animated cinematic stars from spectral classes O to M, plus the Signature preset from The Meridian, with plasma, sunspots, corona, moving arcs, custom colors, and matching scene lighting.
+- [StellaREAT Gallery](https://rkayswiss.github.io/stellareat/gallery/): Full-resolution gallery of procedural stars rendered in Blender with StellaREAT.
+
+## 3D Sci-Fi Series
+
+- [The Meridian](https://rkayswiss.github.io/the-meridian/): Short cinematic sci-fi episodes following the battlecarrier Meridian across uncharted space, crafted and rendered in Blender 3D.
+- [The Meridian on YouTube (@TheMeridian3D)](https://www.youtube.com/@TheMeridian3D): Official YouTube channel for episodes, sci-fi shorts, Blender breakdowns, ship showcases, and tools.
+
+## Technical Background & Expertise
+
+Reto Kummer has a background in software engineering, including software architecture, C#/.NET development, Microsoft SQL Server, distributed systems, data acquisition systems, and automation. Current focus areas include local LLM inference and quantized models, generative AI and Stable Diffusion, AI-assisted video workflows, Python ML pipelines, Blender procedural generation, and interactive Three.js 3D web applications.
+
+## Music
+
+Reat Kay is a former DJ and electronic music producer. Earlier music production, collaboration, and label activities were also associated with TronTronic Entertainment.
+
+- [A Little Weight](https://rkayswiss.github.io/a-little-weight/): Interactive audio page for the track "A Little Weight" by Reat Kay.
+- [Twenty Minutes](https://rkayswiss.github.io/twenty-minutes/): Interactive audio page for the track "Twenty Minutes" by Reat Kay.
+- [Spotify Artist Profile](https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav): Published music releases by Reat Kay.
+
+## About & Profiles
+
+- [3D Space Station Home](https://rkayswiss.github.io/): Interactive Three.js 3D space station portfolio presenting projects and interactive elements.
+- [About Reat Kay](https://rkayswiss.github.io/about/): Background on software engineering, machine learning, DJ and production history, and current projects.
+- [GitHub (trontronicent)](https://github.com/trontronicent): Open-source repositories and software releases.
+- [Instagram (@reatkay)](https://www.instagram.com/reatkay): Behind-the-scenes reels, 3D renders, and development updates.
+
+## Project Status
+
+Project status follows the latest information on each linked page. In particular, StellaREAT is currently in development; its planned licensing and availability are not the same as an already released product.

@@ -8,7 +8,13 @@ export const PERSON_ID = SITE + '#person';
 export const SAME_AS = [
   'https://github.com/trontronicent',
   'https://www.instagram.com/reatkay',
+  'https://www.youtube.com/@TheMeridian3D',
   'https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav',
+];
+export const ALTERNATE_NAMES = [
+  'Reto Kummer',
+  '@reatkay',
+  'rkayswiss',
 ];
 const APP_ID = SITE + 'video-studio/#app';
 const REELS_UPLOADED = '2026-12-16T12:00:00+01:00';
@@ -173,10 +179,10 @@ const reelLd = (r, description) => {
 };
 
 export const personLd = (chapters) => ({
-  '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', url: SITE,
+  '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', alternateName: ALTERNATE_NAMES, url: SITE,
   image: SITE + 'studio/welcome/hologram-still.webp',
   jobTitle: 'Software Engineer', sameAs: SAME_AS,
-  description: 'Software and machine learning engineer, former DJ and producer. Maker of Reat\'s Video Studio and Reat\'s MapMaker.',
+  description: 'Software and machine learning engineer, 3D filmmaker, former DJ and producer. Maker of Reat\'s Video Studio, Reat\'s MapMaker, StellaREAT and The Meridian.',
   knowsAbout: [...new Set(chapters.slice(0, 3).flatMap((c) => c.tags))],
 });
 
