@@ -15,6 +15,8 @@
 ## 3D Sci-Fi Series
 
 - [The Meridian](https://rkayswiss.github.io/the-meridian/): 3D animated sci-fi series in the making about the battlecarrier Meridian, built and rendered in Blender. The first shot is ready to watch.
+- [The Meridian Devlog](https://rkayswiss.github.io/the-meridian/devlog/): Behind the scenes of the series: how the ship, uniforms and shots are made in Blender.
+- [The Captain's Uniform](https://rkayswiss.github.io/the-meridian/devlog/captains-uniform/): Devlog entry about the officer insignia (braided shoulder boards, brass badges, buckle, buttons), with a zoomable 15360 x 8640 Cycles render.
 - [The Meridian on YouTube (@TheMeridian3D)](https://www.youtube.com/@TheMeridian3D): Official YouTube channel of the series, where new shorts and episodes appear.
 
 ## Technical Background & Expertise

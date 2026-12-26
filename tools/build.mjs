@@ -22,6 +22,12 @@ await esbuild.build({
   bundle: true, minify: true, format: 'iife', charset: 'utf8', target: ['es2020'], logLevel: 'info',
 });
 
+// the library behind zoom.js, served from here and with its license in front
+const osd = path.join(root, 'node_modules', 'openseadragon');
+fs.mkdirSync(path.join(root, 'vendor'), { recursive: true });
+fs.writeFileSync(path.join(root, 'vendor', 'openseadragon.min.js'), `/*!\n${fs.readFileSync(path.join(osd, 'LICENSE.txt'), 'utf8').trim()}\n*/\n`
+  + fs.readFileSync(path.join(osd, 'build', 'openseadragon', 'openseadragon.min.js'), 'utf8').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n'), 'utf8');
+
 const js = res.outputFiles[0].text;
 const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
 const seo = await buildSeo();

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sci-Fi Uniform Insignia in Blender, in 16K · The Meridian</title>
+  <meta name="description" content="Braided shoulder boards, worn brass badges and real cloth: how I built the officer insignia of The Meridian in Blender. With a 16K render to zoom into." />
+  <meta name="author" content="Reat Kay" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+  <meta name="theme-color" content="#04101c" />
+  <link rel="canonical" href="https://rkayswiss.github.io/the-meridian/devlog/captains-uniform/" />
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" type="application/xml" href="../../../sitemap.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reat Kay" />
+  <meta property="og:title" content="Sci-Fi Uniform Insignia in Blender, in 16K · The Meridian" />
+  <meta property="og:description" content="Braided shoulder boards, worn brass badges and real cloth: how I built the officer insignia of The Meridian in Blender. With a 16K render to zoom into." />
+  <meta property="og:url" content="https://rkayswiss.github.io/the-meridian/devlog/captains-uniform/" />
+  <meta property="og:image" content="https://rkayswiss.github.io/studio/og/meridian-uniform.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Gold uniform parts laid out on dark navy cloth: two braided shoulder boards, badges with a blade in front of a globe, pilot wings, a belt buckle, five buttons and sleeve stripes" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","alternateName":["Reto Kummer","@reatkay","rkayswiss"],"url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":["Software Engineer","Machine Learning Engineer","Music Producer","DJ"],"sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://www.youtube.com/@TheMeridian3D","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat's Video Studio, Reat's MapMaker, StellaREAT and The Meridian.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"CreativeWorkSeries","@id":"https://rkayswiss.github.io/the-meridian/#series","name":"The Meridian","url":"https://rkayswiss.github.io/the-meridian/"},{"@type":"BlogPosting","headline":"The captain's uniform, close enough to count the threads","description":"The badges, buttons and braids of the officer uniform in one picture with 133 megapixels. You can zoom in until you see single fibers.","inLanguage":"en","image":[{"@type":"ImageObject","name":"Officer insignia of The Meridian","description":"Gold uniform parts laid out on dark navy cloth: two braided shoulder boards, badges with a blade in front of a globe, pilot wings, a belt buckle, five buttons and sleeve stripes","contentUrl":"https://rkayswiss.github.io/studio/meridian/devlog/uniform/insignia-large.webp","width":3840,"height":2160,"creator":{"@id":"https://rkayswiss.github.io/#person"}},"https://rkayswiss.github.io/studio/og/meridian-uniform.jpg"],"author":{"@id":"https://rkayswiss.github.io/#person"},"publisher":{"@id":"https://rkayswiss.github.io/#person"},"datePublished":"2026-12-26","dateModified":"2026-12-26","about":{"@id":"https://rkayswiss.github.io/the-meridian/#series"},"isPartOf":{"@type":"Blog","@id":"https://rkayswiss.github.io/the-meridian/devlog/#blog","name":"The Meridian Devlog","url":"https://rkayswiss.github.io/the-meridian/devlog/"},"mainEntityOfPage":"https://rkayswiss.github.io/the-meridian/devlog/captains-uniform/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"The Meridian","item":"https://rkayswiss.github.io/the-meridian/"},{"@type":"ListItem","position":3,"name":"Devlog","item":"https://rkayswiss.github.io/the-meridian/devlog/"},{"@type":"ListItem","position":4,"name":"The captain's uniform","item":"https://rkayswiss.github.io/the-meridian/devlog/captains-uniform/"}]}]}</script>
+  <style>
+:root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #04101c; color: #cfe6f0; font: 17px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.top { border-bottom: 1px solid var(--line); }
+.top nav { max-width: 1060px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; }
+.top a { text-decoration: none; padding: 4px 0; }
+.top a:first-child { color: var(--head); font-weight: 600; margin-right: auto; }
+.top a[aria-current] { color: var(--amber); }
+main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 72px; }
+main > p, main > ul, main > ol, main > h2, main > h3, .prose { max-width: 720px; }
+.crumbs { font-size: 14px; margin: 0 0 20px; color: #8ab4cc; }
+h1 { color: var(--head); font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 860px; text-wrap: balance; }
+h2 { color: var(--head); font-size: 27px; line-height: 1.25; margin: 56px 0 12px; }
+h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.lead { font-size: 20px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
+.btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
+.btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.logo { width: min(100%, 520px); margin: 0 0 28px; }
+figure { margin: 24px 0; }
+figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.feature h3 { font-size: 23px; }
+.feature h3:first-child, .feature h2:first-child { margin-top: 0; }
+.feature figure { margin: 0; }
+.reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.reels figure { margin: 0; }
+.reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.note { max-width: 720px; border-left: 3px solid var(--amber); padding: 4px 0 4px 18px; margin: 0 0 36px; }
+.note p { margin: 8px 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font-weight: 600; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
+pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
+li { margin: 6px 0; }
+.gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0; }
+.gallery figure { margin: 0; flex: calc(var(--w) / var(--h) * 100) 1 calc(var(--w) / var(--h) * 280px); }
+.gallery a { display: block; text-decoration: none; }
+.gallery img { width: 100%; }
+.gallery a:hover img { filter: brightness(1.12); }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.viewer div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; font-size: 15px; }
+.viewer p { margin: 0 auto 0 0; }
+.viewer button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.viewer button:hover { border-color: var(--amber); }
+.viewer button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); }
+footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
+
+.zoom-link { display: block; text-decoration: none; }
+.zoom-link:hover img { filter: brightness(1.12); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+@media (max-width: 780px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.zoom[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.zoom .stage { min-width: 0; min-height: 0; }
+html:has(.zoom[open]) { overflow: hidden; }
+.zoom .stage :focus { outline: none; }
+.zoom .stage:has(:focus-visible) + .bar { box-shadow: 0 -2px var(--amber); }
+.zoom .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px; font-size: 15px; }
+.zoom .bar p { margin: 0 auto 0 0; }
+.zoom button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; min-height: 44px; padding: 6px 14px; cursor: pointer; }
+.zoom button:hover { border-color: var(--amber); }
+.zoom button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+</style>
+  <script src="../../../consent.js" defer></script>
+  <script src="../../../zoom.js" defer></script>
+</head>
+<body>
+<header class="top"><nav aria-label="Main">
+  <a href="../../../">Reat Kay</a> <a href="../../../video-studio/">Video Studio</a> <a href="../../../mapmaker/">MapMaker</a> <a href="../../../the-meridian/">The Meridian</a> <a href="../../../stellareat/">StellaREAT</a> <a href="../../../about/">About</a>
+</nav></header>
+<main>
+  <p class="crumbs"><a href="../../../the-meridian/">The Meridian</a> / <a href="../../../the-meridian/devlog/">Devlog</a> / The captain's uniform</p>
+  <h1>The captain's uniform, close enough to count the threads</h1>
+
+  <p class="crumbs"><time datetime="2026-12-26">2026-12-26</time></p>
+  <p class="lead">The officers of the Meridian wear navy blue with gold. I laid out the badges, buttons and braids of that uniform on its own cloth and rendered it at 15360 x 8640 pixels, so you can look at each piece as closely as you like.</p>
+  <div class="note"><p><strong>New here?</strong> <a href="../../../the-meridian/">The Meridian</a> is a 3D animated sci-fi series I am making in Blender. It is about a single ship, the last battlecarrier of a fallen empire. New shots appear on YouTube at <a href="https://www.youtube.com/@TheMeridian3D">@TheMeridian3D</a>.</p></div>
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom=""><img src="../../../studio/meridian/devlog/uniform/insignia.webp" width="1600" height="900" alt="Gold uniform parts laid out on dark navy cloth: two braided shoulder boards, badges with a blade in front of a globe, pilot wings, a belt buckle, five buttons and sleeve stripes" decoding="async"></a><figcaption>All parts at the size they have on the uniform. Select the picture to zoom in.</figcaption></figure>
+  <div class="actions"><a class="btn main" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="">Zoom into the 16K render</a></div>
+
+  <h2>Braided shoulder boards</h2>
+  <p>Only the captain wears the braided boards, all other officers have flat ones covered in gold cloth. The braid is real geometry: three strands with three cords each, and every cord is twisted from three thinner ones. A small relaxation step pushes the cords apart until they rest on each other instead of cutting through.</p>
+  <p>This close up, the ends were the hard part. On the uniform you never see where the cords stop. Here you would, so I braided them longer. Now they run around the edge of the board and end underneath it.</p>
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="864,960,3456,4272"><img src="../../../studio/meridian/devlog/uniform/braids.webp" width="1200" height="1500" alt="Two shoulder boards side by side, each covered by a thick braid of twisted golden cords" loading="lazy" decoding="async"></a><figcaption>The shoulder boards of the captain. Select any picture here to jump to that spot in the 16K render.</figcaption></figure>
+
+  <h2>Badges of old brass</h2>
+  <p>The sign of the ship is a blade in front of an open globe, with a small star in the gap of the ring. It sits on the cap, and each side of the collar carries one half of it. The three windows are the badge of the bridge crew, the wings belong to the pilots.</p>
+  <p>The badges are dull and tarnished, dark in the recesses and bright along the edges. The color of the metal is not a guess: gold and brass are calculated from measured optical data, and the tarnish is a film of oxide only a few nanometers thick.</p>
+  <p>The little star on the cap is a separate piece, and on this cloth it would have floated in the air. I had to cut it loose so that it lies down like everything else.</p>
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="5376,1008,3936,1392"><img src="../../../studio/meridian/devlog/uniform/emblem.webp" width="1600" height="900" alt="Three brass emblems on navy cloth: a full globe with a blade and a small star in the middle, and one half of it on each side" loading="lazy" decoding="async"></a><figcaption>The cap emblem in the middle, the two collar halves beside it.</figcaption></figure>
+  <div class="pair">
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="4752,2736,2592,1248"><img src="../../../studio/meridian/devlog/uniform/bridge-badge.webp" width="1600" height="900" alt="Brass badge with three window frames, a four pointed star in the middle one and two bars below" loading="lazy" decoding="async"></a><figcaption>The bridge badge. The second, thin bar is only for the captain.</figcaption></figure>
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="6000,4224,2736,1296"><img src="../../../studio/meridian/devlog/uniform/wings.webp" width="1600" height="900" alt="Brass pilot wings with three curved feathers on each side of an upright blade" loading="lazy" decoding="async"></a><figcaption>The wings of the pilots.</figcaption></figure>
+  </div>
+
+  <h2>Buckle and buttons</h2>
+  <p>The first buckle was fine on a belt, but at this size you could see small steps around the round recess. I rebuilt its surface from a height map: same shape, no steps. The buttons carry the same seal and have scratches from being worn.</p>
+  <div class="pair">
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="864,5520,2832,2160"><img src="../../../studio/meridian/devlog/uniform/buckle.webp" width="1500" height="1000" alt="Rectangular golden belt buckle with a round dark recess that holds the brass seal of the ship" loading="lazy" decoding="async"></a><figcaption>The belt buckle with the seal of the ship.</figcaption></figure>
+  <figure><a class="zoom-link" href="../../../studio/meridian/devlog/uniform/insignia-large.webp" data-zoom="4080,6288,5088,1104"><img src="../../../studio/meridian/devlog/uniform/buttons.webp" width="1600" height="900" alt="Five round golden buttons with a corded rim, each turned a little differently on navy cloth" loading="lazy" decoding="async"></a><figcaption>Five buttons, all turned a little differently.</figcaption></figure>
+  </div>
+
+  <h2>The picture in numbers</h2>
+  <div class="scroll"><table>
+    <tr><th scope="row">Size</th><td>15360 x 8640 pixels, 133 megapixels</td></tr>
+    <tr><th scope="row">Renderer</th><td>Blender 5.1 with Cycles, 2048 samples per pixel</td></tr>
+    <tr><th scope="row">Render time</th><td>1 hour and 9 minutes, in 16 overlapping parts</td></tr>
+    <tr><th scope="row">Camera</th><td>100 mm at f/64, so everything stays sharp</td></tr>
+  </table></div>
+  <p>The cloth gives way a little under each piece, and the fine hairs on it are real curves. Zoom in on an empty spot and you will find them.</p>
+  <p>The original file has about 700 MB. The viewer on this page only loads the small tiles you are looking at, so it also works on a phone.</p>
+
+  <h2>More from the ship</h2>
+  <p>These uniforms belong to the officers of a 700 meter battlecarrier. You can see her, and the first shot of the series, on <a href="../../../the-meridian/">the main page of The Meridian</a>. What I write next goes into the <a href="../../../the-meridian/devlog/">devlog</a>.</p>
+  <div class="actions">
+    <a class="btn main" href="https://www.youtube.com/@TheMeridian3D">Follow @TheMeridian3D on YouTube</a>
+    <a class="btn" href="../../../the-meridian/">More about The Meridian</a>
+  </div>
+  <dialog class="zoom" aria-label="Zoom into the 16K render" data-tiles="studio/meridian/devlog/uniform/tiles/" data-width="15360" data-height="8640"><div class="stage"></div><div class="bar"><p aria-live="polite">Scroll or pinch to zoom, drag to move.</p><button type="button" data-zoom-by="1.6">Zoom in</button><button type="button" data-zoom-by="0.625">Zoom out</button><button type="button" data-all>Show all</button><button type="button" data-close>Close</button></div></dialog>
+</main>
+<footer><div>
+  <a href="../../../">Enter the 3D station</a>
+  <a href="https://github.com/trontronicent">GitHub</a>
+  <a href="https://www.instagram.com/reatkay">Instagram</a>
+  <a href="../../../privacy/">Privacy</a>
+</div></footer>
+</body>
+</html>

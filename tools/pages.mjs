@@ -1,6 +1,7 @@
 // The plain HTML pages next to the 3D station: what search engines index and what people
 // get when they just want to read. Same facts as the station, complete without JavaScript.
-// The only script is consent.js: it asks before Google Analytics loads, nothing else comes from outside.
+// Every page has consent.js: it asks before Google Analytics loads, nothing else comes from outside.
+// Two pages add a picture viewer (gallery.js, zoom.js), and both work without it.
 // Copy rules: no dashes as punctuation, no GPU model names (say 24 GB VRAM).
 
 import fs from 'node:fs';
@@ -93,6 +94,25 @@ footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; 
 @media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
 `;
 
+// The full screen viewer for very large pictures, only on pages that use zoom.js
+const ZOOM_CSS = `
+.zoom-link { display: block; text-decoration: none; }
+.zoom-link:hover img { filter: brightness(1.12); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+@media (max-width: 780px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.zoom[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.zoom .stage { min-width: 0; min-height: 0; }
+html:has(.zoom[open]) { overflow: hidden; }
+.zoom .stage :focus { outline: none; }
+.zoom .stage:has(:focus-visible) + .bar { box-shadow: 0 -2px var(--amber); }
+.zoom .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px; font-size: 15px; }
+.zoom .bar p { margin: 0 auto 0 0; }
+.zoom button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; min-height: 44px; padding: 6px 14px; cursor: pointer; }
+.zoom button:hover { border-color: var(--amber); }
+.zoom button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+`;
+
 const T = {
   en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
   de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
@@ -138,7 +158,7 @@ function render(p) {
   <meta property="og:locale" content="${lang === 'de' ? 'de_DE' : 'en_US'}" />
   <meta name="twitter:card" content="summary_large_image" />
   ${p.noindex ? '' : ldScript(graph)}
-  <style>${CSS}</style>
+  <style>${CSS}${p.css || ''}</style>
   <script src="${up}consent.js" defer></script>${p.script ? `\n  <script src="${up}${p.script}" defer></script>` : ''}
 </head>
 <body>
@@ -389,6 +409,20 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
 
   // The Meridian: only what the Short, the channel and the trailer already tell. No plot, no names of crew.
   const MERIDIAN_ID = SITE + 'the-meridian/#series';
+  const meridianLd = { '@type': 'CreativeWorkSeries', '@id': MERIDIAN_ID, name: 'The Meridian', url: SITE + 'the-meridian/' };
+  // Every devlog page starts with this, because many readers arrive from a search and never saw the main page
+  const aboutMeridian = (up) => `<div class="note"><p><strong>New here?</strong> <a href="${up}the-meridian/">The Meridian</a> is a 3D animated sci-fi series I am making in Blender. It is about a single ship, the last battlecarrier of a fallen empire. New shots appear on YouTube at <a href="${MERIDIAN_CHANNEL}">@TheMeridian3D</a>.</p></div>`;
+  const followMeridian = (up) => `<div class="actions">
+    <a class="btn main" href="${MERIDIAN_CHANNEL}">Follow @TheMeridian3D on YouTube</a>
+    <a class="btn" href="${up}the-meridian/">More about The Meridian</a>
+  </div>`;
+  const UNIFORM_DIR = 'studio/meridian/devlog/uniform/';
+  const INSIGNIA_ALT = 'Gold uniform parts laid out on dark navy cloth: two braided shoulder boards, badges with a blade in front of a globe, pilot wings, a belt buckle, five buttons and sleeve stripes';
+  const UNIFORM = {
+    path: 'the-meridian/devlog/captains-uniform/', date: '2026-12-26',
+    h1: 'The captain\'s uniform, close enough to count the threads',
+    teaser: 'The badges, buttons and braids of the officer uniform in one picture with 133 megapixels. You can zoom in until you see single fibers.',
+  };
   const meridianShot = (up, name, alt, cap, lazy = true) => `<figure><img src="${up}studio/meridian/${name}.webp" width="1600" height="900" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
   const meridian = {
     path: 'the-meridian/', ogType: 'article',
@@ -405,7 +439,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       '@type': 'Article', headline: 'The Meridian: a sci-fi series I am making in Blender',
       description: 'The ship, the opening shot and how it is built.',
       image: SITE + 'studio/og/meridian.jpg', author: { '@id': PERSON_ID }, publisher: { '@id': PERSON_ID },
-      datePublished: '2026-12-24', dateModified: '2026-12-24', about: { '@id': MERIDIAN_ID }, mainEntityOfPage: SITE + 'the-meridian/',
+      datePublished: '2026-12-24', dateModified: '2026-12-26', about: { '@id': MERIDIAN_ID }, mainEntityOfPage: SITE + 'the-meridian/',
     }, {
       '@type': 'VideoObject', name: 'Somewhere in the Arkanus Sector', description: 'The Meridian enters the Arkanus Sector. Her lights come on in the dark, then a star rises behind the hull. Rendered in Blender.',
       thumbnailUrl: SITE + 'studio/meridian/arkanus-sector.webp', contentUrl: SITE + 'studio/meridian/arkanus-sector.mp4',
@@ -443,9 +477,98 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <p>The star is real geometry too, with a corona and flares. The ship stands in its light and the planet throws its shadow the right way. I am turning it into an add-on for Blender called <a href="${up}stellareat/">StellaREAT</a>.</p>
   ${meridianShot(up, 'turret', 'Close view of a heavy gun turret with four worn barrels on riveted grey armor plates', 'One of the 23 heavy turrets.')}
 
+  <section class="feature"><div>
+    <h2>From the devlog</h2>
+    <h3><a href="${up}${UNIFORM.path}">${esc(UNIFORM.h1)}</a></h3>
+    <p>${esc(UNIFORM.teaser)}</p>
+    <p><a href="${up}the-meridian/devlog/">All devlog entries</a></p>
+  </div><figure><a href="${up}${UNIFORM.path}"><img src="${up}${UNIFORM_DIR}insignia.webp" width="1600" height="900" alt="${esc(INSIGNIA_ALT)}" loading="lazy" decoding="async"></a></figure></section>
+
   <h2>What comes next</h2>
   <p>I am working on the intro, a film of about a minute and a half with the ship, her fighters and her first battle on screen. Short episodes should follow after that. There is no date yet, because I would rather finish a shot than announce it.</p>
   <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
+  };
+
+  // [file, width, height, part of the 16K picture (left, top, width, height), alt text, caption]
+  const zoomShot = (up, [file, w, h, part, alt, cap], lazy = true) => `<figure><a class="zoom-link" href="${up}${UNIFORM_DIR}insignia-large.webp" data-zoom="${part}"><img src="${up}${UNIFORM_DIR}${file}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"></a><figcaption>${esc(cap)}</figcaption></figure>`;
+  const uniform = {
+    path: UNIFORM.path, ogType: 'article', script: 'zoom.js', css: ZOOM_CSS,
+    title: 'Sci-Fi Uniform Insignia in Blender, in 16K · The Meridian',
+    description: 'Braided shoulder boards, worn brass badges and real cloth: how I built the officer insignia of The Meridian in Blender. With a 16K render to zoom into.',
+    h1: UNIFORM.h1,
+    crumbs: [['The Meridian', 'the-meridian/'], ['Devlog', 'the-meridian/devlog/'], ['The captain\'s uniform', UNIFORM.path]],
+    og: { file: 'studio/og/meridian-uniform.jpg', alt: INSIGNIA_ALT },
+    graph: [person, meridianLd, {
+      '@type': 'BlogPosting', headline: UNIFORM.h1, description: UNIFORM.teaser, inLanguage: 'en',
+      image: [{ '@type': 'ImageObject', name: 'Officer insignia of The Meridian', description: INSIGNIA_ALT, contentUrl: `${SITE}${UNIFORM_DIR}insignia-large.webp`, width: 3840, height: 2160, creator: { '@id': PERSON_ID } }, SITE + 'studio/og/meridian-uniform.jpg'],
+      author: { '@id': PERSON_ID }, publisher: { '@id': PERSON_ID }, datePublished: UNIFORM.date, dateModified: UNIFORM.date,
+      about: { '@id': MERIDIAN_ID }, isPartOf: { '@type': 'Blog', '@id': SITE + 'the-meridian/devlog/#blog', name: 'The Meridian Devlog', url: SITE + 'the-meridian/devlog/' }, mainEntityOfPage: SITE + UNIFORM.path,
+    }],
+    body: (up) => `
+  <p class="crumbs"><time datetime="${UNIFORM.date}">${UNIFORM.date}</time></p>
+  <p class="lead">The officers of the Meridian wear navy blue with gold. I laid out the badges, buttons and braids of that uniform on its own cloth and rendered it at 15360 x 8640 pixels, so you can look at each piece as closely as you like.</p>
+  ${aboutMeridian(up)}
+  ${zoomShot(up, ['insignia', 1600, 900, '', INSIGNIA_ALT, 'All parts at the size they have on the uniform. Select the picture to zoom in.'], false)}
+  <div class="actions"><a class="btn main" href="${up}${UNIFORM_DIR}insignia-large.webp" data-zoom="">Zoom into the 16K render</a></div>
+
+  <h2>Braided shoulder boards</h2>
+  <p>Only the captain wears the braided boards, all other officers have flat ones covered in gold cloth. The braid is real geometry: three strands with three cords each, and every cord is twisted from three thinner ones. A small relaxation step pushes the cords apart until they rest on each other instead of cutting through.</p>
+  <p>This close up, the ends were the hard part. On the uniform you never see where the cords stop. Here you would, so I braided them longer. Now they run around the edge of the board and end underneath it.</p>
+  ${zoomShot(up, ['braids', 1200, 1500, '864,960,3456,4272', 'Two shoulder boards side by side, each covered by a thick braid of twisted golden cords', 'The shoulder boards of the captain. Select any picture here to jump to that spot in the 16K render.'])}
+
+  <h2>Badges of old brass</h2>
+  <p>The sign of the ship is a blade in front of an open globe, with a small star in the gap of the ring. It sits on the cap, and each side of the collar carries one half of it. The three windows are the badge of the bridge crew, the wings belong to the pilots.</p>
+  <p>The badges are dull and tarnished, dark in the recesses and bright along the edges. The color of the metal is not a guess: gold and brass are calculated from measured optical data, and the tarnish is a film of oxide only a few nanometers thick.</p>
+  <p>The little star on the cap is a separate piece, and on this cloth it would have floated in the air. I had to cut it loose so that it lies down like everything else.</p>
+  ${zoomShot(up, ['emblem', 1600, 900, '5376,1008,3936,1392', 'Three brass emblems on navy cloth: a full globe with a blade and a small star in the middle, and one half of it on each side', 'The cap emblem in the middle, the two collar halves beside it.'])}
+  <div class="pair">
+  ${zoomShot(up, ['bridge-badge', 1600, 900, '4752,2736,2592,1248', 'Brass badge with three window frames, a four pointed star in the middle one and two bars below', 'The bridge badge. The second, thin bar is only for the captain.'])}
+  ${zoomShot(up, ['wings', 1600, 900, '6000,4224,2736,1296', 'Brass pilot wings with three curved feathers on each side of an upright blade', 'The wings of the pilots.'])}
+  </div>
+
+  <h2>Buckle and buttons</h2>
+  <p>The first buckle was fine on a belt, but at this size you could see small steps around the round recess. I rebuilt its surface from a height map: same shape, no steps. The buttons carry the same seal and have scratches from being worn.</p>
+  <div class="pair">
+  ${zoomShot(up, ['buckle', 1500, 1000, '864,5520,2832,2160', 'Rectangular golden belt buckle with a round dark recess that holds the brass seal of the ship', 'The belt buckle with the seal of the ship.'])}
+  ${zoomShot(up, ['buttons', 1600, 900, '4080,6288,5088,1104', 'Five round golden buttons with a corded rim, each turned a little differently on navy cloth', 'Five buttons, all turned a little differently.'])}
+  </div>
+
+  <h2>The picture in numbers</h2>
+  <div class="scroll"><table>
+    <tr><th scope="row">Size</th><td>15360 x 8640 pixels, 133 megapixels</td></tr>
+    <tr><th scope="row">Renderer</th><td>Blender 5.1 with Cycles, 2048 samples per pixel</td></tr>
+    <tr><th scope="row">Render time</th><td>1 hour and 9 minutes, in 16 overlapping parts</td></tr>
+    <tr><th scope="row">Camera</th><td>100 mm at f/64, so everything stays sharp</td></tr>
+  </table></div>
+  <p>The cloth gives way a little under each piece, and the fine hairs on it are real curves. Zoom in on an empty spot and you will find them.</p>
+  <p>The original file has about 700 MB. The viewer on this page only loads the small tiles you are looking at, so it also works on a phone.</p>
+
+  <h2>More from the ship</h2>
+  <p>These uniforms belong to the officers of a 700 meter battlecarrier. You can see her, and the first shot of the series, on <a href="${up}the-meridian/">the main page of The Meridian</a>. What I write next goes into the <a href="${up}the-meridian/devlog/">devlog</a>.</p>
+  ${followMeridian(up)}
+  <dialog class="zoom" aria-label="Zoom into the 16K render" data-tiles="${UNIFORM_DIR}tiles/" data-width="15360" data-height="8640"><div class="stage"></div><div class="bar"><p aria-live="polite">Scroll or pinch to zoom, drag to move.</p><button type="button" data-zoom-by="1.6">Zoom in</button><button type="button" data-zoom-by="0.625">Zoom out</button><button type="button" data-all>Show all</button><button type="button" data-close>Close</button></div></dialog>`,
+  };
+
+  const meridianLog = {
+    path: 'the-meridian/devlog/', title: 'The Meridian Devlog · Making a Sci-Fi Series in Blender',
+    description: 'Behind the scenes of The Meridian: how the ship, the uniforms and the shots of a 3D animated sci-fi series are made in Blender.',
+    h1: 'Devlog: how The Meridian is made',
+    crumbs: [['The Meridian', 'the-meridian/'], ['Devlog', 'the-meridian/devlog/']],
+    og: { file: 'studio/og/meridian-uniform.jpg', alt: INSIGNIA_ALT },
+    graph: [person, meridianLd, {
+      '@type': 'Blog', '@id': SITE + 'the-meridian/devlog/#blog', name: 'The Meridian Devlog', url: SITE + 'the-meridian/devlog/', inLanguage: 'en',
+      about: { '@id': MERIDIAN_ID }, author: { '@id': PERSON_ID },
+      blogPost: [{ '@type': 'BlogPosting', headline: UNIFORM.h1, url: SITE + UNIFORM.path, datePublished: UNIFORM.date, image: SITE + 'studio/og/meridian-uniform.jpg', author: { '@id': PERSON_ID } }],
+    }],
+    body: (up) => `
+  <p class="lead">Ships, uniforms, light and the things that went wrong on the way. Newest entry first.</p>
+  ${aboutMeridian(up)}
+  <section class="feature"><div>
+    <h2><a href="${up}${UNIFORM.path}">${esc(UNIFORM.h1)}</a></h2>
+    <p class="crumbs"><time datetime="${UNIFORM.date}">${UNIFORM.date}</time></p>
+    <p>${esc(UNIFORM.teaser)}</p>
+  </div><figure><a href="${up}${UNIFORM.path}"><img src="${up}${UNIFORM_DIR}insignia.webp" width="1600" height="900" alt="${esc(INSIGNIA_ALT)}" decoding="async"></a></figure></section>
+  ${followMeridian(up)}`,
   };
 
   // StellaREAT: the zip lies next to the list Blender reads for updates. For a new version replace the zip, then
@@ -671,6 +794,6 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   </ul>`,
   };
 
-  return [studio, guide, devlog, mapmaker, meridian, stellareat, gallery, about, studioDe, notFound]
+  return [studio, guide, devlog, mapmaker, meridian, meridianLog, uniform, stellareat, gallery, about, studioDe, notFound]
     .map((p) => ({ path: p.path, file: p.file || `${p.path}index.html`, indexed: !p.noindex, html: render(p) }));
 }
