@@ -28,6 +28,7 @@ export function addMusicSeo(html, slug) {
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
 <meta name="author" content="Reat Kay">
+<meta name="p:domain_verify" content="f8d0aae0b340ff62cb578f4027d59539">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">

@@ -140,6 +140,7 @@ function render(p) {
   <title>${esc(p.title)}</title>
   <meta name="description" content="${esc(p.description)}" />
   <meta name="author" content="Reat Kay" />
+  <meta name="p:domain_verify" content="f8d0aae0b340ff62cb578f4027d59539" />
   <meta name="robots" content="${p.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-video-preview:-1'}" />
   <meta name="theme-color" content="#04101c" />
   ${p.noindex ? '' : `<link rel="canonical" href="${url}" />`}

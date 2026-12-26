@@ -19,6 +19,7 @@ for (const url of [...urls, SITE + '404.html']) {
   if (!fs.existsSync(local(url))) { bad('file missing'); continue; }
   const full = fs.readFileSync(local(url), 'utf8');
   const html = full.replace(/<script(?! type="application\/ld)[^>]*>[\s\S]*?<\/script>/g, '');
+  if (!html.includes('<meta name="p:domain_verify" content="f8d0aae0b340ff62cb578f4027d59539"')) bad('Pinterest verification is missing');
   if (!isCanvas(url)) {
     // the consent banner is the only script on a plain page (two pages also have a picture viewer), everything else has to work without it
     const scripts = [...full.matchAll(/<script(?! type="application\/ld)([^>]*)>([\s\S]*?)<\/script>/g)];
