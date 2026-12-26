@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.9.4",
+    "date": "2026-12-26",
+    "title": "Version 0.9.4",
+    "body": [
+      "Copy before an update: the first start of a new version copies libraries, projects and drafts (no media files) to backups/, and the README describes how to go back.",
+      "Updates are noticed: a bar says when the page and the studio do not match, and your edits are kept in the browser until they do. The studio looks for a new release at most once a day, with a switch in the settings.",
+      "Your work: the last edit before closing the page survives a stopped studio, saving is tried again when a virus scanner holds a file, and a damaged project stays visible in the list instead of vanishing.",
+      "Studio trash: an interruption or a damaged index no longer leads to files being deleted at the next start.",
+      "Export: a waiting export renders the project as it was when you started it, and never an older version because saving failed.",
+      "Deleting media: the delete dialogs name every editor project that uses the item."
+    ],
+    "commit": "280acde"
+  },
+  {
     "version": "0.9.3",
     "date": "2026-12-22",
     "title": "0.9.3: bug fixes after a full review of the code",
