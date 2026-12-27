@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanetaREAT · A Planet Generator Add-on for Blender</title>
+  <meta name="description" content="PlanetaREAT is a Blender add-on for cinematic planets: ten types, moving clouds, atmosphere, city lights, lava and rings. Free, open source, in early alpha." />
+  <meta name="author" content="Reat Kay" />
+  <meta name="p:domain_verify" content="f8d0aae0b340ff62cb578f4027d59539" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+  <meta name="theme-color" content="#04101c" />
+  <link rel="canonical" href="https://rkayswiss.github.io/planetareat/" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reat Kay" />
+  <meta property="og:title" content="PlanetaREAT · A Planet Generator Add-on for Blender" />
+  <meta property="og:description" content="PlanetaREAT is a Blender add-on for cinematic planets: ten types, moving clouds, atmosphere, city lights, lava and rings. Free, open source, in early alpha." />
+  <meta property="og:url" content="https://rkayswiss.github.io/planetareat/" />
+  <meta property="og:image" content="https://rkayswiss.github.io/studio/og/planetareat.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The curved horizon of a blue planet with clouds, next to the PlanetaREAT logo and the words Early Alpha" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","alternateName":["Reto Kummer","@reatkay","rkayswiss"],"url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":["Software Engineer","Machine Learning Engineer","Music Producer","DJ"],"sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://www.youtube.com/@TheMeridian3D","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat's Video Studio, Reat's MapMaker, StellaREAT, PlanetaREAT and The Meridian.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"SoftwareApplication","@id":"https://rkayswiss.github.io/planetareat/#app","name":"PlanetaREAT","url":"https://rkayswiss.github.io/planetareat/","applicationCategory":"MultimediaApplication","applicationSubCategory":"Blender add-on","operatingSystem":"Windows, Linux","softwareRequirements":"Blender 5.1 or newer","description":"Blender add-on that builds animated, cinematic planets from a type and a seed.","softwareVersion":"0.1.0","downloadUrl":"https://rkayswiss.github.io/planetareat/download/planetareat-0.1.0.zip","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"image":"https://rkayswiss.github.io/studio/og/planetareat.jpg","creativeWorkStatus":"Alpha","author":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"PlanetaREAT","item":"https://rkayswiss.github.io/planetareat/"}]}]}</script>
+  <style>
+:root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #04101c; color: #cfe6f0; font: 17px/1.65 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.top { border-bottom: 1px solid var(--line); }
+.top nav { max-width: 1060px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; }
+.top a { text-decoration: none; padding: 4px 0; }
+.top a:first-child { color: var(--head); font-weight: 600; margin-right: auto; }
+.top a[aria-current] { color: var(--amber); }
+main { max-width: 1060px; margin: 0 auto; padding: 40px 24px 72px; }
+main > p, main > ul, main > ol, main > h2, main > h3, .prose { max-width: 720px; }
+.crumbs { font-size: 14px; margin: 0 0 20px; color: #8ab4cc; }
+h1 { color: var(--head); font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 860px; text-wrap: balance; }
+h2 { color: var(--head); font-size: 27px; line-height: 1.25; margin: 56px 0 12px; }
+h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.lead { font-size: 20px; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
+.btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
+.btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.logo { width: min(100%, 520px); margin: 0 0 28px; }
+figure { margin: 24px 0; }
+figcaption { font-size: 14px; color: #8ab4cc; margin-top: 8px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.feature h3 { font-size: 23px; }
+.feature h3:first-child, .feature h2:first-child { margin-top: 0; }
+.feature figure { margin: 0; }
+.reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.reels figure { margin: 0; }
+.reels video { width: 100%; aspect-ratio: 9 / 16; background: #02050a; }
+.note { max-width: 720px; border-left: 3px solid var(--amber); padding: 4px 0 4px 18px; margin: 0 0 36px; }
+.note p { margin: 8px 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 16px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font-weight: 600; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 15px; color: #ffcf96; }
+pre { background: #02080f; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; max-width: 720px; }
+li { margin: 6px 0; }
+.gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0; }
+.gallery figure { margin: 0; flex: calc(var(--w) / var(--h) * 100) 1 calc(var(--w) / var(--h) * 280px); }
+.gallery a { display: block; text-decoration: none; }
+.gallery img { width: 100%; }
+.gallery a:hover img { filter: brightness(1.12); }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; color: #cfe6f0; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.viewer div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; font-size: 15px; }
+.viewer p { margin: 0 auto 0 0; }
+.viewer button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.viewer button:hover { border-color: var(--amber); }
+.viewer button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); }
+footer div { max-width: 1060px; margin: 0 auto; padding: 24px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 780px) { .feature { grid-template-columns: minmax(0, 1fr); } .top nav { gap: 6px 16px; font-size: 14px; } }
+
+.alpha { background: var(--amber); color: #04101c; }
+.alpha div { max-width: 1060px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.alpha strong { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; white-space: nowrap; }
+.alpha p { flex: 1 1 380px; margin: 0; line-height: 1.5; }
+.alpha a { color: inherit; font-weight: 600; }
+.alpha a:focus-visible { outline-color: #04101c; }
+main :target, main [id] { scroll-margin-top: 16px; }
+.compat { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 40px; margin: 24px 0; }
+.compat h3 { margin-top: 8px; }
+.compat ul { list-style: none; margin: 0; padding: 0; }
+.compat li { position: relative; padding: 9px 0 9px 28px; border-top: 1px solid var(--line); }
+.compat li::before { position: absolute; left: 2px; font-weight: 700; }
+.yes li::before { content: "\2713"; color: #6fe3a1; }
+.no li::before { content: "\2717"; color: #ff8a7a; }
+.open li::before { content: "?"; color: var(--amber); }
+.feature h2 { margin-top: 0; }
+</style>
+  <script src="../consent.js" defer></script>
+</head>
+<body>
+<header class="top"><nav aria-label="Main">
+  <a href="../">Reat Kay</a> <a href="../video-studio/">Video Studio</a> <a href="../mapmaker/">MapMaker</a> <a href="../the-meridian/">The Meridian</a> <a href="../stellareat/">StellaREAT</a> <a href="../planetareat/" aria-current="page">PlanetaREAT</a> <a href="../about/">About</a>
+</nav></header>
+<aside class="alpha" aria-label="Project status"><div><strong>Early Alpha</strong><p>Expect bugs and missing pieces. Save your scene before you try it, and do not build a paid job on it yet. <a href="#works">What works and what does not</a></p></div></aside>
+<main>
+  <img class="logo" src="../studio/planetareat/logo.webp" width="1040" height="254" alt="PlanetaREAT logo: a blue planet with orbits">
+  <h1>PlanetaREAT: procedural planets for Blender</h1>
+
+  <p class="lead">Pick a type, press one button, and a whole planet stands in your Blender scene: ground, seas, three layers of moving clouds, an atmosphere, and a night side with city lights.</p>
+  <p>It is the sister of <a href="../stellareat/">StellaREAT</a>, my star generator, and it began with the planet of <a href="../the-meridian/">The Meridian</a>. It is free and open source.</p>
+  <div class="actions">
+    <a class="btn main" href="../planetareat/download/planetareat-0.1.0.zip?repository=.%2Findex.json&amp;blender_version_min=5.1.0">Download alpha 0.1.0</a>
+    <a class="btn" href="#install">How to install it</a>
+  </div>
+  <figure><img src="../studio/planetareat/hero.webp" width="1600" height="900" alt="Horizon of a blue planet with streaks of cloud, brown land, a thin blue atmosphere and a red line of dusk" decoding="async"><figcaption>Signature, the planet of The Meridian.</figcaption></figure>
+
+  <h2 id="works">What works and what does not</h2>
+  <p>I tested version 0.1.0 on one computer, so this list is honest but short.</p>
+  <div class="compat">
+    <section><h3>Works with</h3>
+      <ul class="yes">
+        <li>Blender 5.1 and 5.3 on Windows</li>
+        <li>Blender 5.3 on Linux, tested in WSL</li>
+        <li>Cycles on NVIDIA GPUs (OptiX and CUDA) and on the processor</li>
+        <li>Eevee with Vulkan and OpenGL</li>
+      </ul></section>
+    <section><h3>Does not work with</h3>
+      <ul class="no">
+        <li>Blender 5.0 and older</li>
+        <li>Open Shading Language on OptiX. Leave it off, you do not need it</li>
+        <li>Cloud shadows in Eevee, they are in Cycles only</li>
+        <li>Octane, Redshift and other render engines</li>
+      </ul></section>
+    <section><h3>Not tested yet</h3>
+      <ul class="open">
+        <li>Mac</li>
+        <li>AMD and Intel GPUs</li>
+        <li>Blender 5.2</li>
+      </ul></section>
+  </div>
+  <div class="note">
+    <p><strong>The first look in Eevee takes patience.</strong> Blender has to translate each kind of planet once, and that can take a few minutes. After that it is fast, also the next time you open Blender.</p>
+    <p>Workbench and the Solid view only show a plain ball in the color of the planet.</p>
+  </div>
+
+  <h2>Ten kinds of planets</h2>
+  <p>Most types come in several looks, and the seed picks one. The same number always gives the same planet.</p>
+  <figure><img src="../studio/planetareat/types.webp" width="1600" height="720" alt="Ten planets in two rows: Terran, Ocean, Desert, Ice and Lava, then Barren, Toxic, a Gas Giant with rings, Ice Giant and Exotic" loading="lazy" decoding="async"><figcaption>All ten types, each with one of its seeds.</figcaption></figure>
+
+  <div class="feature">
+    <div>
+      <h2>Shape it live</h2>
+      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
+      <ul>
+        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
+        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
+        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
+        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
+      </ul>
+    </div>
+    <figure><video controls muted playsinline preload="none" poster="../studio/planetareat/demo.webp" src="../studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>41 seconds, no sound. Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
+  </div>
+
+  <h2>Day, night and dusk</h2>
+  <p>One slider moves the sun. Cities light up on the dark side, the air turns red at the edge, and auroras can hang over the poles. The planet brings its own sun, or you choose a lamp or a star from StellaREAT.</p>
+  <figure><img src="../studio/planetareat/night.webp" width="1600" height="900" alt="Planet half in the dark: orange city lights on the night side, a red line of dusk and bright clouds over land on the day side" loading="lazy" decoding="async"><figcaption>Terran, seed 7.</figcaption></figure>
+
+  <h2>Lava and craters</h2>
+  <p>Lava is dark for the most part. Only a seam that has just torn open is bright, and it cools from orange to red to black. Craters have an age: a younger impact wipes out the older ones in its reach.</p>
+  <figure><img src="../studio/planetareat/lava.webp" width="1600" height="900" alt="Dark lava planet with glowing orange cracks on its night side" loading="lazy" decoding="async"><figcaption>Lava, seed 2.</figcaption></figure>
+  <figure><img src="../studio/planetareat/craters.webp" width="1600" height="900" alt="Gray cratered horizon with large and small craters in low sunlight" loading="lazy" decoding="async"><figcaption>Barren, seed 3.</figcaption></figure>
+
+  <h2>Or something that does not exist</h2>
+  <p>Every color is yours to change.</p>
+  <figure><img src="../studio/planetareat/neon.webp" width="1600" height="900" alt="Pink and violet banded gas giant with a yellow storm and wide turquoise rings" loading="lazy" decoding="async"><figcaption>A gas giant with its own colors.</figcaption></figure>
+  <figure><img src="../studio/planetareat/garden.webp" width="1600" height="900" alt="Dark planet covered in glowing green patches, with violet rings in front of it" loading="lazy" decoding="async"><figcaption>Plants that shine at night.</figcaption></figure>
+  <figure><img src="../studio/planetareat/ice.webp" width="1600" height="900" alt="Pale ice planet crossed by wide dark red cracks under a red glowing atmosphere" loading="lazy" decoding="async"><figcaption>Ice with red cracks.</figcaption></figure>
+
+  <h2>Is it all procedural?</h2>
+  <p>Yes, with one exception. Every planet is computed from noise, formulas and its seed. Only the Signature planet takes the coasts and clouds of one side from two stored maps, so that it matches the film. They were made from noise as well, and the panel tells you about it. There is a version of it without the maps too.</p>
+
+  <h2 id="install">Install it</h2>
+  <p>You need Blender 5.1 or newer. There are two ways:</p>
+  <ul>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="../planetareat/download/planetareat-0.1.0.zip?repository=.%2Findex.json&amp;blender_version_min=5.1.0">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
+    <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
+  </ul>
+  <p>Then press N in the 3D view, open the PlanetaREAT tab and create a planet. Switch the view to Rendered to see it.</p>
+
+  <h2>Where it stands</h2>
+  <p>Version 0.1.0 is an early alpha. Cycles gives the best picture. The add-on is made for views from space down to low flyovers, not for landing on the ground.</p>
+  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. If something breaks, write to me on <a href="https://www.instagram.com/reatkay">Instagram</a> and tell me your Blender version and graphics card.</p>
+</main>
+<footer><div>
+  <a href="../">Enter the 3D station</a>
+  <a href="https://github.com/trontronicent">GitHub</a>
+  <a href="https://www.instagram.com/reatkay">Instagram</a>
+  <a href="../privacy/">Privacy</a>
+</div></footer>
+</body>
+</html>

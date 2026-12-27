@@ -113,9 +113,29 @@ html:has(.zoom[open]) { overflow: hidden; }
 .zoom button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 `;
 
+// The status bar and the lists of what works, on the PlanetaREAT page
+const ALPHA_CSS = `
+.alpha { background: var(--amber); color: #04101c; }
+.alpha div { max-width: 1060px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.alpha strong { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; white-space: nowrap; }
+.alpha p { flex: 1 1 380px; margin: 0; line-height: 1.5; }
+.alpha a { color: inherit; font-weight: 600; }
+.alpha a:focus-visible { outline-color: #04101c; }
+main :target, main [id] { scroll-margin-top: 16px; }
+.compat { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 40px; margin: 24px 0; }
+.compat h3 { margin-top: 8px; }
+.compat ul { list-style: none; margin: 0; padding: 0; }
+.compat li { position: relative; padding: 9px 0 9px 28px; border-top: 1px solid var(--line); }
+.compat li::before { position: absolute; left: 2px; font-weight: 700; }
+.yes li::before { content: "\\2713"; color: #6fe3a1; }
+.no li::before { content: "\\2717"; color: #ff8a7a; }
+.open li::before { content: "?"; color: var(--amber); }
+.feature h2 { margin-top: 0; }
+`;
+
 const T = {
-  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
-  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
+  en: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', planeta: 'PlanetaREAT', about: 'About', station: 'Enter the 3D station', privacy: 'Privacy', crumbs: 'Breadcrumb' },
+  de: { home: 'Reat Kay', studio: 'Video Studio', map: 'MapMaker', meridian: 'The Meridian', stella: 'StellaREAT', planeta: 'PlanetaREAT', about: 'Über mich', station: 'Zur 3D Station', privacy: 'Datenschutz', crumbs: 'Brotkrumen' },
 };
 
 // p: { path, lang, title, description, h1, crumbs: [[name, path]], og: {file, alt}, body, graph, alt: {lang: path}, noindex }
@@ -164,8 +184,9 @@ function render(p) {
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
-  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('the-meridian/', t.meridian)} ${link('stellareat/', t.stella)} ${link('about/', t.about)}
+  ${link('', t.home)} ${link(studioPath, t.studio)} ${link('mapmaker/', t.map)} ${link('the-meridian/', t.meridian)} ${link('stellareat/', t.stella)} ${link('planetareat/', t.planeta)} ${link('about/', t.about)}
 </nav></header>
+${p.banner ? p.banner(up) : ''}
 <main>
   ${p.crumbs.length > 1 ? `<p class="crumbs">${p.crumbs.slice(0, -1).map(([n, path]) => `<a href="${up}${path}">${esc(n)}</a>`).join(' / ')} / ${esc(p.crumbs.at(-1)[0])}</p>` : ''}
   ${p.logo ? `<img class="logo" src="${up}${p.logo.file}" width="${p.logo.size[0]}" height="${p.logo.size[1]}" alt="${esc(p.logo.alt)}">` : ''}
@@ -209,7 +230,7 @@ export const personLd = (chapters) => ({
   '@type': 'Person', '@id': PERSON_ID, name: 'Reat Kay', alternateName: ALTERNATE_NAMES, url: SITE,
   image: SITE + 'studio/welcome/hologram-still.webp',
   jobTitle: JOBS, sameAs: SAME_AS,
-  description: 'Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat\'s Video Studio, Reat\'s MapMaker, StellaREAT and The Meridian.',
+  description: 'Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat\'s Video Studio, Reat\'s MapMaker, StellaREAT, PlanetaREAT and The Meridian.',
   knowsAbout: [...new Set(chapters.slice(0, 3).flatMap((c) => c.tags))],
 });
 
@@ -696,6 +717,116 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <dialog class="viewer" aria-label="Large picture"><div><p aria-live="polite"></p><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button><button type="button" data-close>Close</button></div></dialog>`,
   };
 
+  // PlanetaREAT: works like StellaREAT above, for a new version replace the zip, then
+  // blender --command extension server-generate --repo-dir=planetareat/download
+  const planetaPkg = JSON.parse(fs.readFileSync(new URL('../planetareat/download/index.json', import.meta.url), 'utf8')).data[0];
+  const planetaZip = `planetareat/download/${planetaPkg.archive_url.replace('./', '')}`;
+  const planetaDrag = `${planetaZip}?repository=.%2Findex.json&amp;blender_version_min=${planetaPkg.blender_version_min}`;
+  const planetShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => starShot(up, name, alt, cap, [w, h], lazy).replace('studio/stellareat/', 'studio/planetareat/');
+  const planetareat = {
+    path: 'planetareat/', ogType: 'article', css: ALPHA_CSS,
+    title: 'PlanetaREAT · A Planet Generator Add-on for Blender',
+    description: 'PlanetaREAT is a Blender add-on for cinematic planets: ten types, moving clouds, atmosphere, city lights, lava and rings. Free, open source, in early alpha.',
+    h1: 'PlanetaREAT: procedural planets for Blender',
+    banner: () => `<aside class="alpha" aria-label="Project status"><div><strong>Early Alpha</strong><p>Expect bugs and missing pieces. Save your scene before you try it, and do not build a paid job on it yet. <a href="#works">What works and what does not</a></p></div></aside>`,
+    crumbs: [['PlanetaREAT', 'planetareat/']],
+    logo: { file: 'studio/planetareat/logo.webp', size: [1040, 254], alt: 'PlanetaREAT logo: a blue planet with orbits' },
+    og: { file: 'studio/og/planetareat.jpg', alt: 'The curved horizon of a blue planet with clouds, next to the PlanetaREAT logo and the words Early Alpha' },
+    graph: [person, {
+      '@type': 'SoftwareApplication', '@id': SITE + 'planetareat/#app', name: 'PlanetaREAT', url: SITE + 'planetareat/',
+      applicationCategory: 'MultimediaApplication', applicationSubCategory: 'Blender add-on', operatingSystem: 'Windows, Linux', softwareRequirements: 'Blender 5.1 or newer',
+      description: 'Blender add-on that builds animated, cinematic planets from a type and a seed.',
+      softwareVersion: planetaPkg.version, downloadUrl: SITE + planetaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+      image: SITE + 'studio/og/planetareat.jpg', creativeWorkStatus: 'Alpha', author: { '@id': PERSON_ID },
+    }],
+    body: (up) => `
+  <p class="lead">Pick a type, press one button, and a whole planet stands in your Blender scene: ground, seas, three layers of moving clouds, an atmosphere, and a night side with city lights.</p>
+  <p>It is the sister of <a href="${up}stellareat/">StellaREAT</a>, my star generator, and it began with the planet of <a href="${up}the-meridian/">The Meridian</a>. It is free and open source.</p>
+  <div class="actions">
+    <a class="btn main" href="${up}${planetaDrag}">Download alpha ${planetaPkg.version}</a>
+    <a class="btn" href="#install">How to install it</a>
+  </div>
+  ${planetShot(up, 'hero', 'Horizon of a blue planet with streaks of cloud, brown land, a thin blue atmosphere and a red line of dusk', 'Signature, the planet of The Meridian.', undefined, false)}
+
+  <h2 id="works">What works and what does not</h2>
+  <p>I tested version ${planetaPkg.version} on one computer, so this list is honest but short.</p>
+  <div class="compat">
+    <section><h3>Works with</h3>
+      <ul class="yes">
+        <li>Blender 5.1 and 5.3 on Windows</li>
+        <li>Blender 5.3 on Linux, tested in WSL</li>
+        <li>Cycles on NVIDIA GPUs (OptiX and CUDA) and on the processor</li>
+        <li>Eevee with Vulkan and OpenGL</li>
+      </ul></section>
+    <section><h3>Does not work with</h3>
+      <ul class="no">
+        <li>Blender 5.0 and older</li>
+        <li>Open Shading Language on OptiX. Leave it off, you do not need it</li>
+        <li>Cloud shadows in Eevee, they are in Cycles only</li>
+        <li>Octane, Redshift and other render engines</li>
+      </ul></section>
+    <section><h3>Not tested yet</h3>
+      <ul class="open">
+        <li>Mac</li>
+        <li>AMD and Intel GPUs</li>
+        <li>Blender 5.2</li>
+      </ul></section>
+  </div>
+  <div class="note">
+    <p><strong>The first look in Eevee takes patience.</strong> Blender has to translate each kind of planet once, and that can take a few minutes. After that it is fast, also the next time you open Blender.</p>
+    <p>Workbench and the Solid view only show a plain ball in the color of the planet.</p>
+  </div>
+
+  <h2>Ten kinds of planets</h2>
+  <p>Most types come in several looks, and the seed picks one. The same number always gives the same planet.</p>
+  ${planetShot(up, 'types', 'Ten planets in two rows: Terran, Ocean, Desert, Ice and Lava, then Barren, Toxic, a Gas Giant with rings, Ice Giant and Exotic', 'All ten types, each with one of its seeds.', [1600, 720])}
+
+  <div class="feature">
+    <div>
+      <h2>Shape it live</h2>
+      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
+      <ul>
+        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
+        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
+        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
+        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
+      </ul>
+    </div>
+    <figure><video controls muted playsinline preload="none" poster="${up}studio/planetareat/demo.webp" src="${up}studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>41 seconds, no sound. Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
+  </div>
+
+  <h2>Day, night and dusk</h2>
+  <p>One slider moves the sun. Cities light up on the dark side, the air turns red at the edge, and auroras can hang over the poles. The planet brings its own sun, or you choose a lamp or a star from StellaREAT.</p>
+  ${planetShot(up, 'night', 'Planet half in the dark: orange city lights on the night side, a red line of dusk and bright clouds over land on the day side', 'Terran, seed 7.')}
+
+  <h2>Lava and craters</h2>
+  <p>Lava is dark for the most part. Only a seam that has just torn open is bright, and it cools from orange to red to black. Craters have an age: a younger impact wipes out the older ones in its reach.</p>
+  ${planetShot(up, 'lava', 'Dark lava planet with glowing orange cracks on its night side', 'Lava, seed 2.')}
+  ${planetShot(up, 'craters', 'Gray cratered horizon with large and small craters in low sunlight', 'Barren, seed 3.')}
+
+  <h2>Or something that does not exist</h2>
+  <p>Every color is yours to change.</p>
+  ${planetShot(up, 'neon', 'Pink and violet banded gas giant with a yellow storm and wide turquoise rings', 'A gas giant with its own colors.')}
+  ${planetShot(up, 'garden', 'Dark planet covered in glowing green patches, with violet rings in front of it', 'Plants that shine at night.')}
+  ${planetShot(up, 'ice', 'Pale ice planet crossed by wide dark red cracks under a red glowing atmosphere', 'Ice with red cracks.')}
+
+  <h2>Is it all procedural?</h2>
+  <p>Yes, with one exception. Every planet is computed from noise, formulas and its seed. Only the Signature planet takes the coasts and clouds of one side from two stored maps, so that it matches the film. They were made from noise as well, and the panel tells you about it. There is a version of it without the maps too.</p>
+
+  <h2 id="install">Install it</h2>
+  <p>You need Blender 5.1 or newer. There are two ways:</p>
+  <ul>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${planetaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
+    <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
+  </ul>
+  <p>Then press N in the 3D view, open the PlanetaREAT tab and create a planet. Switch the view to Rendered to see it.</p>
+
+  <h2>Where it stands</h2>
+  <p>Version ${planetaPkg.version} is an early alpha. Cycles gives the best picture. The add-on is made for views from space down to low flyovers, not for landing on the ground.</p>
+  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. If something breaks, write to me on <a href="${PROFILE.instagram}">Instagram</a> and tell me your Blender version and graphics card.</p>`,
+  };
+
   const about = {
     path: 'about/', title: 'About Reat Kay · Software Engineer, Producer and DJ',
     description: 'Reat Kay is a software and machine learning engineer, music producer and DJ. The story behind Reat\'s Video Studio, MapMaker and the 3D station.',
@@ -719,6 +850,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="${up}mapmaker/">Reat's MapMaker</a>: fantasy maps from a seed</li>
     <li><a href="${up}the-meridian/">The Meridian</a>: a 3D sci-fi series made in Blender</li>
     <li><a href="${up}stellareat/">StellaREAT</a>: a free star generator for Blender, in beta</li>
+    <li><a href="${up}planetareat/">PlanetaREAT</a>: a free planet generator for Blender, in early alpha</li>
     <li><a href="${up}a-little-weight/">A Little Weight</a>: a twilight highway that plays with the song</li>
     <li><a href="${up}twenty-minutes/">Twenty Minutes</a>: a real time music film</li>
     ${tools.filter((t) => t.description && !/reats-video-studio|reatsmapmaker/.test(t.name)).map((t) => `<li><a href="${esc(t.url)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('\n    ')}
@@ -791,10 +923,11 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <li><a href="/mapmaker/">Reat's MapMaker</a></li>
     <li><a href="/the-meridian/">The Meridian</a></li>
     <li><a href="/stellareat/">StellaREAT</a></li>
+    <li><a href="/planetareat/">PlanetaREAT</a></li>
     <li><a href="/about/">About Reat Kay</a></li>
   </ul>`,
   };
 
-  return [studio, guide, devlog, mapmaker, meridian, meridianLog, uniform, stellareat, gallery, about, studioDe, notFound]
+  return [studio, guide, devlog, mapmaker, meridian, meridianLog, uniform, stellareat, gallery, planetareat, about, studioDe, notFound]
     .map((p) => ({ path: p.path, file: p.file || `${p.path}index.html`, indexed: !p.noindex, html: render(p) }));
 }

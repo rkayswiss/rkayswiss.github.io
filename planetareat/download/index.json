@@ -1,0 +1,34 @@
+{
+  "version": "v1",
+  "blocklist": [],
+  "data": [
+    {
+      "schema_version": "1.0.0",
+      "id": "planetareat",
+      "name": "PlanetaREAT",
+      "tagline": "Cinematic procedural planets with moving cloud layers",
+      "version": "0.1.0",
+      "type": "add-on",
+      "maintainer": "Reat",
+      "license": [
+        "SPDX:GPL-3.0-or-later"
+      ],
+      "blender_version_min": "5.1.0",
+      "website": "https://rkayswiss.github.io/planetareat/",
+      "copyright": [
+        "2026 Reat"
+      ],
+      "permissions": {
+        "clipboard": "Copy and paste planet codes when you press the button"
+      },
+      "tags": [
+        "Add Mesh",
+        "Material",
+        "Lighting"
+      ],
+      "archive_url": "./planetareat-0.1.0.zip",
+      "archive_size": 4443498,
+      "archive_hash": "sha256:d358457e4da8bd7eb28f1b068d2f80a2305f5329add9e6e79e18764873690baf"
+    }
+  ]
+}
