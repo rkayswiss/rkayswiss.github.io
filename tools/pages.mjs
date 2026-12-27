@@ -27,6 +27,7 @@ const REELS_UPLOADED = '2026-12-16T12:00:00+01:00';
 const WHY_I_BUILD = 'I started building the tools I always wished I had, in the hope that they will be useful to someone.';
 const MERIDIAN_CHANNEL = 'https://www.youtube.com/@TheMeridian3D';
 const MERIDIAN_SHORT = 'https://www.youtube.com/shorts/JBfPJhDyBoc';
+const PLANETA_SHORT = 'https://www.youtube.com/shorts/r6MSkjdAWts';
 const MAP_REPO = 'https://github.com/trontronicent/reatsmapmaker-release';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -131,6 +132,19 @@ main :target, main [id] { scroll-margin-top: 16px; }
 .no li::before { content: "\\2717"; color: #ff8a7a; }
 .open li::before { content: "?"; color: var(--amber); }
 .feature h2 { margin-top: 0; }
+.videos [hidden] { display: none; }
+.videos figure + figure { margin-top: 24px; }
+.yt { position: relative; display: block; }
+.yt::before { content: ""; position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; background: var(--cyan); }
+.yt::after { content: ""; position: absolute; inset: 0; margin: auto; width: 26px; height: 30px; transform: translateX(4px); background: #04101c; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.yt:hover::before { background: var(--amber); }
+.videos iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 4px; background: #000; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.picks a { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; line-height: 1.4; text-decoration: none; color: #8ab4cc; }
+.picks strong { display: block; font-size: 16px; color: var(--head); }
+.picks a:hover, .picks a[aria-current] { border-color: var(--amber); }
+.picks img { width: 45px; height: 80px; object-fit: cover; }
+@media (max-width: 780px) { .videos { order: -1; } }
 `;
 
 const T = {
@@ -724,7 +738,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   const planetaDrag = `${planetaZip}?repository=.%2Findex.json&amp;blender_version_min=${planetaPkg.blender_version_min}`;
   const planetShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => starShot(up, name, alt, cap, [w, h], lazy).replace('studio/stellareat/', 'studio/planetareat/');
   const planetareat = {
-    path: 'planetareat/', ogType: 'article', css: ALPHA_CSS,
+    path: 'planetareat/', ogType: 'article', css: ALPHA_CSS, script: 'videos.js',
     title: 'PlanetaREAT · A Planet Generator Add-on for Blender',
     description: 'PlanetaREAT is a Blender add-on for cinematic planets: ten types, moving clouds, atmosphere, city lights, lava and rings. Free, open source, in early alpha.',
     h1: 'PlanetaREAT: procedural planets for Blender',
@@ -739,6 +753,10 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       softwareVersion: planetaPkg.version, downloadUrl: SITE + planetaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
       image: SITE + 'studio/og/planetareat.jpg', creativeWorkStatus: 'Alpha', author: { '@id': PERSON_ID },
+    }, {
+      '@type': 'VideoObject', name: 'PlanetaREAT: Free Procedural Planet Add-on for Blender', description: 'A short look at the planets and the sliders of PlanetaREAT.',
+      url: PLANETA_SHORT, embedUrl: PLANETA_SHORT.replace('shorts', 'embed'), thumbnailUrl: SITE + 'studio/planetareat/short.webp',
+      uploadDate: '2026-12-27T12:00:17-08:00', duration: 'PT17S', about: { '@id': SITE + 'planetareat/#app' }, creator: { '@id': PERSON_ID },
     }],
     body: (up) => `
   <p class="lead">Pick a type, press one button, and a whole planet stands in your Blender scene: ground, seas, three layers of moving clouds, an atmosphere, and a night side with city lights.</p>
@@ -747,6 +765,27 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <a class="btn main" href="${up}${planetaDrag}">Download alpha ${planetaPkg.version}</a>
     <a class="btn" href="#install">How to install it</a>
   </div>
+  <div class="feature">
+    <div>
+      <h2>Shape it live</h2>
+      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
+      <ul>
+        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
+        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
+        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
+        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
+      </ul>
+    </div>
+    <div class="videos">
+      <figure id="short"><a class="yt" href="${PLANETA_SHORT}" data-id="${PLANETA_SHORT.split('/').pop()}" data-title="PlanetaREAT Short on YouTube"><img src="${up}studio/planetareat/short.webp" width="810" height="1440" alt="Play the Short: a planet half in the dark with city lights, under the PlanetaREAT logo"></a><figcaption>Press play to load it from YouTube. Only then does Google get data, see the <a href="${up}privacy/">privacy notice</a>.</figcaption></figure>
+      <figure id="demo"><video controls muted playsinline preload="none" poster="${up}studio/planetareat/demo.webp" src="${up}studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
+      <nav class="picks" aria-label="Choose a video">
+        <a href="#short"><img src="${up}studio/planetareat/short.webp" width="54" height="96" alt=""><span><strong>The Short</strong>17 seconds, with music</span></a>
+        <a href="#demo"><img src="${up}studio/planetareat/demo.webp" width="54" height="96" alt=""><span><strong>More in Blender</strong>41 seconds, no sound</span></a>
+      </nav>
+    </div>
+  </div>
+
   ${planetShot(up, 'hero', 'Horizon of a blue planet with streaks of cloud, brown land, a thin blue atmosphere and a red line of dusk', 'Signature, the planet of The Meridian.', undefined, false)}
 
   <h2 id="works">What works and what does not</h2>
@@ -781,20 +820,6 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2>Ten kinds of planets</h2>
   <p>Most types come in several looks, and the seed picks one. The same number always gives the same planet.</p>
   ${planetShot(up, 'types', 'Ten planets in two rows: Terran, Ocean, Desert, Ice and Lava, then Barren, Toxic, a Gas Giant with rings, Ice Giant and Exotic', 'All ten types, each with one of its seeds.', [1600, 720])}
-
-  <div class="feature">
-    <div>
-      <h2>Shape it live</h2>
-      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
-      <ul>
-        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
-        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
-        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
-        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
-      </ul>
-    </div>
-    <figure><video controls muted playsinline preload="none" poster="${up}studio/planetareat/demo.webp" src="${up}studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>41 seconds, no sound. Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
-  </div>
 
   <h2>Day, night and dusk</h2>
   <p>One slider moves the sun. Cities light up on the dark side, the air turns red at the edge, and auroras can hang over the poles. The planet brings its own sun, or you choose a lamp or a star from StellaREAT.</p>

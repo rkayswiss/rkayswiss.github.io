@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="The curved horizon of a blue planet with clouds, next to the PlanetaREAT logo and the words Early Alpha" />
   <meta property="og:locale" content="en_US" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","alternateName":["Reto Kummer","@reatkay","rkayswiss"],"url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":["Software Engineer","Machine Learning Engineer","Music Producer","DJ"],"sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://www.youtube.com/@TheMeridian3D","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat's Video Studio, Reat's MapMaker, StellaREAT, PlanetaREAT and The Meridian.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"SoftwareApplication","@id":"https://rkayswiss.github.io/planetareat/#app","name":"PlanetaREAT","url":"https://rkayswiss.github.io/planetareat/","applicationCategory":"MultimediaApplication","applicationSubCategory":"Blender add-on","operatingSystem":"Windows, Linux","softwareRequirements":"Blender 5.1 or newer","description":"Blender add-on that builds animated, cinematic planets from a type and a seed.","softwareVersion":"0.1.0","downloadUrl":"https://rkayswiss.github.io/planetareat/download/planetareat-0.1.0.zip","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"image":"https://rkayswiss.github.io/studio/og/planetareat.jpg","creativeWorkStatus":"Alpha","author":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"PlanetaREAT","item":"https://rkayswiss.github.io/planetareat/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://rkayswiss.github.io/#person","name":"Reat Kay","alternateName":["Reto Kummer","@reatkay","rkayswiss"],"url":"https://rkayswiss.github.io/","image":"https://rkayswiss.github.io/studio/welcome/hologram-still.webp","jobTitle":["Software Engineer","Machine Learning Engineer","Music Producer","DJ"],"sameAs":["https://github.com/trontronicent","https://www.instagram.com/reatkay","https://www.youtube.com/@TheMeridian3D","https://open.spotify.com/artist/0VVHch4AM20xWNIMrwiTav"],"description":"Software and machine learning engineer, 3D filmmaker, music producer and DJ. Maker of Reat's Video Studio, Reat's MapMaker, StellaREAT, PlanetaREAT and The Meridian.","knowsAbout":["C# / .NET","Windows","Automation","MSSQL","Selenium","Big Data","Machine Learning","Model Training","Data Pipelines","Local AI","Stable Diffusion","LLM Fine Tuning","Agentic Engineering","DJ","Hard Trance","Tech House","Techno","Music Production","TronTronic Entertainment"]},{"@type":"SoftwareApplication","@id":"https://rkayswiss.github.io/planetareat/#app","name":"PlanetaREAT","url":"https://rkayswiss.github.io/planetareat/","applicationCategory":"MultimediaApplication","applicationSubCategory":"Blender add-on","operatingSystem":"Windows, Linux","softwareRequirements":"Blender 5.1 or newer","description":"Blender add-on that builds animated, cinematic planets from a type and a seed.","softwareVersion":"0.1.0","downloadUrl":"https://rkayswiss.github.io/planetareat/download/planetareat-0.1.0.zip","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"image":"https://rkayswiss.github.io/studio/og/planetareat.jpg","creativeWorkStatus":"Alpha","author":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"VideoObject","name":"PlanetaREAT: Free Procedural Planet Add-on for Blender","description":"A short look at the planets and the sliders of PlanetaREAT.","url":"https://www.youtube.com/shorts/r6MSkjdAWts","embedUrl":"https://www.youtube.com/embed/r6MSkjdAWts","thumbnailUrl":"https://rkayswiss.github.io/studio/planetareat/short.webp","uploadDate":"2026-12-27T12:00:17-08:00","duration":"PT17S","about":{"@id":"https://rkayswiss.github.io/planetareat/#app"},"creator":{"@id":"https://rkayswiss.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Reat Kay","item":"https://rkayswiss.github.io/"},{"@type":"ListItem","position":2,"name":"PlanetaREAT","item":"https://rkayswiss.github.io/planetareat/"}]}]}</script>
   <style>
 :root { --cyan: #5ce1ff; --amber: #ffb35c; --line: rgba(92, 225, 255, 0.18); --head: #eef9fd; }
 * { box-sizing: border-box; }
@@ -101,8 +101,22 @@ main :target, main [id] { scroll-margin-top: 16px; }
 .no li::before { content: "\2717"; color: #ff8a7a; }
 .open li::before { content: "?"; color: var(--amber); }
 .feature h2 { margin-top: 0; }
+.videos [hidden] { display: none; }
+.videos figure + figure { margin-top: 24px; }
+.yt { position: relative; display: block; }
+.yt::before { content: ""; position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; background: var(--cyan); }
+.yt::after { content: ""; position: absolute; inset: 0; margin: auto; width: 26px; height: 30px; transform: translateX(4px); background: #04101c; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.yt:hover::before { background: var(--amber); }
+.videos iframe { display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 4px; background: #000; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.picks a { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; line-height: 1.4; text-decoration: none; color: #8ab4cc; }
+.picks strong { display: block; font-size: 16px; color: var(--head); }
+.picks a:hover, .picks a[aria-current] { border-color: var(--amber); }
+.picks img { width: 45px; height: 80px; object-fit: cover; }
+@media (max-width: 780px) { .videos { order: -1; } }
 </style>
   <script src="../consent.js" defer></script>
+  <script src="../videos.js" defer></script>
 </head>
 <body>
 <header class="top"><nav aria-label="Main">
@@ -119,6 +133,27 @@ main :target, main [id] { scroll-margin-top: 16px; }
     <a class="btn main" href="../planetareat/download/planetareat-0.1.0.zip?repository=.%2Findex.json&amp;blender_version_min=5.1.0">Download alpha 0.1.0</a>
     <a class="btn" href="#install">How to install it</a>
   </div>
+  <div class="feature">
+    <div>
+      <h2>Shape it live</h2>
+      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
+      <ul>
+        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
+        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
+        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
+        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
+      </ul>
+    </div>
+    <div class="videos">
+      <figure id="short"><a class="yt" href="https://www.youtube.com/shorts/r6MSkjdAWts" data-id="r6MSkjdAWts" data-title="PlanetaREAT Short on YouTube"><img src="../studio/planetareat/short.webp" width="810" height="1440" alt="Play the Short: a planet half in the dark with city lights, under the PlanetaREAT logo"></a><figcaption>Press play to load it from YouTube. Only then does Google get data, see the <a href="../privacy/">privacy notice</a>.</figcaption></figure>
+      <figure id="demo"><video controls muted playsinline preload="none" poster="../studio/planetareat/demo.webp" src="../studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
+      <nav class="picks" aria-label="Choose a video">
+        <a href="#short"><img src="../studio/planetareat/short.webp" width="54" height="96" alt=""><span><strong>The Short</strong>17 seconds, with music</span></a>
+        <a href="#demo"><img src="../studio/planetareat/demo.webp" width="54" height="96" alt=""><span><strong>More in Blender</strong>41 seconds, no sound</span></a>
+      </nav>
+    </div>
+  </div>
+
   <figure><img src="../studio/planetareat/hero.webp" width="1600" height="900" alt="Horizon of a blue planet with streaks of cloud, brown land, a thin blue atmosphere and a red line of dusk" decoding="async"><figcaption>Signature, the planet of The Meridian.</figcaption></figure>
 
   <h2 id="works">What works and what does not</h2>
@@ -153,20 +188,6 @@ main :target, main [id] { scroll-margin-top: 16px; }
   <h2>Ten kinds of planets</h2>
   <p>Most types come in several looks, and the seed picks one. The same number always gives the same planet.</p>
   <figure><img src="../studio/planetareat/types.webp" width="1600" height="720" alt="Ten planets in two rows: Terran, Ocean, Desert, Ice and Lava, then Barren, Toxic, a Gas Giant with rings, Ice Giant and Exotic" loading="lazy" decoding="async"><figcaption>All ten types, each with one of its seeds.</figcaption></figure>
-
-  <div class="feature">
-    <div>
-      <h2>Shape it live</h2>
-      <p>Simple mode has a handful of sliders: water, clouds, atmosphere, time of day, seed. Custom mode opens up the rest, from the width of a canyon to the color of an aurora, and everything stays editable.</p>
-      <ul>
-        <li><strong>Seeds:</strong> clouds, craters, lava, rings and cities can have their own, so you can change one and keep the others</li>
-        <li><strong>Animation:</strong> clouds, bands, lava and rings move without a single keyframe</li>
-        <li><strong>Planet code:</strong> copy a planet as text and build it again somewhere else</li>
-        <li><strong>Your own maps:</strong> use world maps for heights, colors, clouds and night lights, and leave the rest procedural</li>
-      </ul>
-    </div>
-    <figure><video controls muted playsinline preload="none" poster="../studio/planetareat/demo.webp" src="../studio/planetareat/demo.mp4" width="810" height="1440" aria-label="41 second screen recording of Blender: sliders change the water, type, time of day, lava, craters, rings and colors of a planet. No sound."></video><figcaption>41 seconds, no sound. Recorded picture by picture, so it looks smoother than Cycles does while you drag a slider.</figcaption></figure>
-  </div>
 
   <h2>Day, night and dusk</h2>
   <p>One slider moves the sun. Cities light up on the dark side, the air turns red at the edge, and auroras can hang over the poles. The planet brings its own sun, or you choose a lamp or a star from StellaREAT.</p>
