@@ -1,12 +1,15 @@
 // The plain HTML pages next to the 3D station: what search engines index and what people
 // get when they just want to read. Same facts as the station, complete without JavaScript.
-// Every page has consent.js: it asks before Google Analytics loads, nothing else comes from outside.
+// Every page has consent.js, which asks before Google Analytics loads, and the cookie free Cloudflare counter (BEACON).
+// Nothing else comes from outside.
 // Two pages add a picture viewer (gallery.js, zoom.js), and both work without it.
 // Copy rules: no dashes as punctuation, no GPU model names (say 24 GB VRAM).
 
 import fs from 'node:fs';
 
 export const SITE = 'https://rkayswiss.github.io/';
+// Cloudflare Web Analytics, the same line as in src/index.html, the music pages and the privacy page (tools/check-seo.mjs compares)
+export const BEACON = `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "fa689cdc60f646d9b7455c9e88ae0af7"}'></script><!-- End Cloudflare Web Analytics -->`;
 export const PERSON_ID = SITE + '#person';
 const PROFILE = {
   github: 'https://github.com/trontronicent',
@@ -214,6 +217,7 @@ ${p.body(up)}
   <a href="${up}privacy/">${t.privacy}</a>
   ${p.alt ? (lang === 'de' ? `<a href="${up}video-studio/" hreflang="en" lang="en">English</a>` : `<a href="${up}de/video-studio/" hreflang="de" lang="de">Deutsch</a>`) : ''}
 </div></footer>
+${BEACON}
 </body>
 </html>
 `.replace(/^[ \t]+\n/gm, '');
@@ -609,10 +613,12 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
 
   // StellaREAT: the zip lies next to the list Blender reads for updates. For a new version replace the zip, then
   // blender --command extension server-generate --repo-dir=stellareat/download
+  // That writes a path next to the list, change archive_url to the GitHub release afterwards (both work here).
   // The parameters let Blender add the list as a repository when the link is dragged into its window.
   const stellaPkg = JSON.parse(fs.readFileSync(new URL('../stellareat/download/index.json', import.meta.url), 'utf8')).data[0];
-  const stellaZip = `stellareat/download/${stellaPkg.archive_url.replace('./', '')}`;
-  const stellaDrag = `${stellaZip}?repository=.%2Findex.json&amp;blender_version_min=${stellaPkg.blender_version_min}`;
+  const stellaRepo = 'https://github.com/rkayswiss/stellareat';
+  const stellaZip = new URL(stellaPkg.archive_url, SITE + 'stellareat/download/').href;
+  const stellaDrag = `${stellaZip}?repository=${encodeURIComponent(SITE + 'stellareat/download/index.json')}&amp;blender_version_min=${stellaPkg.blender_version_min}`;
   const STELLA_ID = SITE + 'stellareat/#app';
   const starShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => `<figure><img src="${up}studio/stellareat/${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
   const stellareat = {
@@ -627,7 +633,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       '@type': 'SoftwareApplication', '@id': STELLA_ID, name: 'StellaREAT', url: SITE + 'stellareat/',
       applicationCategory: 'MultimediaApplication', applicationSubCategory: 'Blender add-on', operatingSystem: 'Windows', softwareRequirements: 'Blender 5.1 or newer',
       description: 'Blender add-on that builds animated, cinematic stars from a spectral class.',
-      softwareVersion: stellaPkg.version, downloadUrl: SITE + stellaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
+      softwareVersion: stellaPkg.version, downloadUrl: stellaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
       image: SITE + 'studio/og/stellareat.jpg', creativeWorkStatus: 'Beta', author: { '@id': PERSON_ID },
     }],
@@ -635,8 +641,9 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <p class="lead">Pick a spectral class, press one button, and a complete star stands in your Blender scene: boiling plasma, sunspots, a corona, arcs that move, and a lamp that lights everything around it.</p>
   <p>It started with the star of <a href="${up}the-meridian/">The Meridian</a>, my sci-fi series. I turned it into an add-on that can make all kinds of stars. It is free, open source and in beta.</p>
   <div class="actions">
-    <a class="btn main" href="${up}${stellaDrag}">Download StellaREAT ${stellaPkg.version}</a>
+    <a class="btn main" href="${stellaDrag}">Download StellaREAT ${stellaPkg.version}</a>
     <a class="btn" href="#install">How to install it</a>
+    <a class="btn" href="${stellaRepo}">GitHub</a>
   </div>
   <div class="note">
     <p><strong>This is a beta.</strong> It can still have bugs, and settings may change before version 1.0. Save your scene before you try it.</p>
@@ -684,7 +691,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2 id="install">Install it</h2>
   <p>You need Blender 5.1 or newer. There are two ways:</p>
   <ul>
-    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${stellaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${stellaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
     <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
   </ul>
   <p>Then press N in the 3D view, open the StellaREAT tab and press Create Star. Switch the view to Rendered to see it glow.</p>
@@ -692,7 +699,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
 
   <h2>Where it stands</h2>
   <p>Version ${stellaPkg.version} is the first public beta. Cycles gives the best picture, Eevee comes close. The add-on needs nothing besides Blender, and once installed it works offline.</p>
-  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. I also plan to offer it on the Blender Extensions platform and will link it here when it is there. You can see its star at work in <a href="${up}the-meridian/">The Meridian</a>.</p>`,
+  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. Releases and source notes live on <a href="${stellaRepo}">GitHub</a>. I also plan to offer it on the Blender Extensions platform and will link it here when it is there. You can see its star at work in <a href="${up}the-meridian/">The Meridian</a>.</p>`,
   };
 
   // [file, width, height of the large picture, title, alt text, one line about it]
@@ -734,8 +741,9 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   // PlanetaREAT: works like StellaREAT above, for a new version replace the zip, then
   // blender --command extension server-generate --repo-dir=planetareat/download
   const planetaPkg = JSON.parse(fs.readFileSync(new URL('../planetareat/download/index.json', import.meta.url), 'utf8')).data[0];
-  const planetaZip = `planetareat/download/${planetaPkg.archive_url.replace('./', '')}`;
-  const planetaDrag = `${planetaZip}?repository=.%2Findex.json&amp;blender_version_min=${planetaPkg.blender_version_min}`;
+  const planetaRepo = 'https://github.com/rkayswiss/planetareat';
+  const planetaZip = new URL(planetaPkg.archive_url, SITE + 'planetareat/download/').href;
+  const planetaDrag = `${planetaZip}?repository=${encodeURIComponent(SITE + 'planetareat/download/index.json')}&amp;blender_version_min=${planetaPkg.blender_version_min}`;
   const planetShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => starShot(up, name, alt, cap, [w, h], lazy).replace('studio/stellareat/', 'studio/planetareat/');
   const planetareat = {
     path: 'planetareat/', ogType: 'article', css: ALPHA_CSS, script: 'videos.js',
@@ -750,7 +758,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       '@type': 'SoftwareApplication', '@id': SITE + 'planetareat/#app', name: 'PlanetaREAT', url: SITE + 'planetareat/',
       applicationCategory: 'MultimediaApplication', applicationSubCategory: 'Blender add-on', operatingSystem: 'Windows, Linux', softwareRequirements: 'Blender 5.1 or newer',
       description: 'Blender add-on that builds animated, cinematic planets from a type and a seed.',
-      softwareVersion: planetaPkg.version, downloadUrl: SITE + planetaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
+      softwareVersion: planetaPkg.version, downloadUrl: planetaZip, license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
       image: SITE + 'studio/og/planetareat.jpg', creativeWorkStatus: 'Alpha', author: { '@id': PERSON_ID },
     }, {
@@ -762,8 +770,9 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <p class="lead">Pick a type, press one button, and a whole planet stands in your Blender scene: ground, seas, three layers of moving clouds, an atmosphere, and a night side with city lights.</p>
   <p>It is the sister of <a href="${up}stellareat/">StellaREAT</a>, my star generator, and it began with the planet of <a href="${up}the-meridian/">The Meridian</a>. It is free and open source.</p>
   <div class="actions">
-    <a class="btn main" href="${up}${planetaDrag}">Download alpha ${planetaPkg.version}</a>
+    <a class="btn main" href="${planetaDrag}">Download alpha ${planetaPkg.version}</a>
     <a class="btn" href="#install">How to install it</a>
+    <a class="btn" href="${planetaRepo}">GitHub</a>
   </div>
   <div class="feature">
     <div>
@@ -842,14 +851,14 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2 id="install">Install it</h2>
   <p>You need Blender 5.1 or newer. There are two ways:</p>
   <ul>
-    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${up}${planetaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
+    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${planetaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
     <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
   </ul>
   <p>Then press N in the 3D view, open the PlanetaREAT tab and create a planet. Switch the view to Rendered to see it.</p>
 
   <h2>Where it stands</h2>
   <p>Version ${planetaPkg.version} is an early alpha. Cycles gives the best picture. The add-on is made for views from space down to low flyovers, not for landing on the ground.</p>
-  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. If something breaks, write to me on <a href="${PROFILE.instagram}">Instagram</a> and tell me your Blender version and graphics card.</p>`,
+  <p>The license is GPL 3 or later, and the ZIP is the complete source code. Whatever you render with it is yours. Releases and source notes live on <a href="${planetaRepo}">GitHub</a>. If something breaks, open an issue there or write to me on <a href="${PROFILE.instagram}">Instagram</a> and tell me your Blender version and graphics card.</p>`,
   };
 
   const about = {

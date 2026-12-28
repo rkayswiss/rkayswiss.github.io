@@ -1,7 +1,7 @@
 // Checks every public page: node tools/check-seo.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE } from './pages.mjs';
+import { SITE, BEACON } from './pages.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const problems = [];
@@ -14,14 +14,18 @@ const local = (url) => {
 if (!fs.existsSync(path.join(root, 'consent.js'))) problems.push('consent.js is missing, run node tools/build.mjs');
 const isCanvas = (url) => /\/(a-little-weight|twenty-minutes)\/$/.test(url) || url === SITE;
 
+if (!fs.readFileSync(path.join(root, 'privacy', 'index.html'), 'utf8').includes(BEACON)) problems.push('privacy/: Cloudflare counter is missing');
+
 for (const url of [...urls, SITE + '404.html']) {
   const bad = (msg) => problems.push(`${url}: ${msg}`);
   if (!fs.existsSync(local(url))) { bad('file missing'); continue; }
-  const full = fs.readFileSync(local(url), 'utf8');
+  const page = fs.readFileSync(local(url), 'utf8');
+  if (page.split(BEACON).length !== 2) bad('expected the Cloudflare counter exactly once');
+  const full = page.replace(BEACON, '');
   const html = full.replace(/<script(?! type="application\/ld)[^>]*>[\s\S]*?<\/script>/g, '');
   if (!html.includes('<meta name="p:domain_verify" content="f8d0aae0b340ff62cb578f4027d59539"')) bad('Pinterest verification is missing');
   if (!isCanvas(url)) {
-    // the consent banner is the only script on a plain page (three pages also have a viewer for pictures or videos), everything else has to work without it
+    // besides the Cloudflare counter the consent banner is the only script on a plain page (three pages also have a viewer for pictures or videos), everything else has to work without it
     const scripts = [...full.matchAll(/<script(?! type="application\/ld)([^>]*)>([\s\S]*?)<\/script>/g)];
     const viewer = { 'stellareat/gallery/': 'gallery.js', 'planetareat/': 'videos.js', 'the-meridian/devlog/captains-uniform/': 'zoom.js' }[url.slice(SITE.length)];
     if (viewer && scripts[1]?.[1].includes(`/${viewer}"`) && !scripts[1][2]) scripts.pop();

@@ -103,8 +103,8 @@ export function createConsent({ page = null } = {}) {
       <button type="button" data-act="no-stats">${esc(page.no)}</button>
     </div>` : `
     <div class="consent-eyebrow" id="consent-title">PRIVACY // YOUR CHOICE</div>
-    <p class="consent-text">This station runs without cookies. With your OK, I would like to ${esc(what)}.
-      Nothing leaves this page until you say yes. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy notice</a></p>
+    <p class="consent-text">This station runs without cookies and only counts visits anonymously through Cloudflare. With your OK, I would like to ${esc(what)}.
+      ${hasStats ? 'Google Analytics and outside media stay' : 'Outside media stays'} off until you say yes. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy notice</a></p>
     <div class="consent-options" hidden>
       ${hasStats ? `<label class="consent-opt"><input type="checkbox" data-cat="stats">
         <span><b>Statistics</b>Google Analytics counts visits and pages. Sets cookies, data goes to Google.</span></label>` : ''}

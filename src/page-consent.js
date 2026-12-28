@@ -5,12 +5,12 @@ import { createConsent } from './consent.js';
 const TEXT = {
   en: {
     title: 'May I count your visit?',
-    text: 'With your OK, Google Analytics shows me which pages get read. It sets cookies and data goes to Google. Without it, nothing leaves this site.',
+    text: 'With your OK, Google Analytics shows me which pages get read. It sets cookies and data goes to Google. Without it, visits are only counted anonymously through Cloudflare, without cookies.',
     link: 'Privacy notice', yes: 'Yes, that is fine', no: 'No, thanks', settings: 'Privacy settings',
   },
   de: {
     title: 'Darf ich deinen Besuch zählen?',
-    text: 'Mit deinem OK zeigt mir Google Analytics, welche Seiten gelesen werden. Dabei werden Cookies gesetzt und Daten gehen an Google. Ohne dein OK verlässt nichts diese Seite.',
+    text: 'Mit deinem OK zeigt mir Google Analytics, welche Seiten gelesen werden. Dabei werden Cookies gesetzt und Daten gehen an Google. Ohne dein OK werden Besuche nur anonym und ohne Cookies über Cloudflare gezählt.',
     link: 'Datenschutz', yes: 'Ja, ist okay', no: 'Nein, danke', settings: 'Datenschutz Einstellungen',
   },
 };
