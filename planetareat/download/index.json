@@ -26,7 +26,7 @@
         "Material",
         "Lighting"
       ],
-      "archive_url": "./planetareat-0.1.0.zip",
+      "archive_url": "https://github.com/rkayswiss/planetareat/releases/download/v0.1.0/planetareat-0.1.0.zip",
       "archive_size": 4443498,
       "archive_hash": "sha256:d358457e4da8bd7eb28f1b068d2f80a2305f5329add9e6e79e18764873690baf"
     }

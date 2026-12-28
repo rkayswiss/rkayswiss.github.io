@@ -25,7 +25,7 @@
         "Material",
         "Lighting"
       ],
-      "archive_url": "./stellareat-0.3.0.zip",
+      "archive_url": "https://github.com/rkayswiss/stellareat/releases/download/v0.3.0/stellareat-0.3.0.zip",
       "archive_size": 49475,
       "archive_hash": "sha256:09c24b6675643f86e5255adf7a0e92ca2b18a4736b7a0f70e67ee6e2ec8252da"
     }
