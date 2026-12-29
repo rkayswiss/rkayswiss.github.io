@@ -59,7 +59,30 @@ h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
 .btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
 .btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn.exp { border-color: var(--amber); color: var(--amber); }
+.btn.exp.main { background: var(--amber); color: #04101c; font-weight: 600; }
+.btn.disabled { opacity: 0.52; pointer-events: none; cursor: default; }
 .btn:hover { border-color: var(--amber); }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; max-width: 860px; margin: 28px 0 20px; }
+.dl-card { border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; background: rgba(92, 225, 255, 0.03); display: flex; flex-direction: column; gap: 10px; }
+.dl-card.exp { border-color: rgba(255, 179, 92, 0.34); background: rgba(255, 179, 92, 0.035); }
+.dl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dl-badge { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; background: rgba(92, 225, 255, 0.14); color: var(--cyan); }
+.dl-card.exp .dl-badge { background: rgba(255, 179, 92, 0.16); color: var(--amber); }
+.dl-ver { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 14px; color: var(--head); }
+.dl-card p { margin: 0; font-size: 15px; line-height: 1.5; color: #b7d7e6; }
+.dl-card .btn { text-align: center; margin-top: auto; }
+.dl-meta { font-size: 13px; color: #8ab4cc; }
+.dl-versions { margin-top: 2px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }
+.dl-card.exp .dl-versions { border-top-color: rgba(255, 179, 92, 0.24); }
+.dl-versions summary { cursor: pointer; color: #8ab4cc; list-style: none; }
+.dl-versions summary::-webkit-details-marker { display: none; }
+.dl-versions summary::before { content: "+ "; color: var(--cyan); }
+.dl-card.exp .dl-versions summary::before { color: var(--amber); }
+.dl-versions[open] summary::before { content: "- "; }
+.dl-versions ul { list-style: none; padding: 6px 0 0; margin: 0; }
+.dl-versions li { margin: 5px 0; display: flex; justify-content: space-between; gap: 10px; }
+.dl-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 28px; }
 img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
 .logo { width: min(100%, 520px); margin: 0 0 28px; }
 figure { margin: 24px 0; }
@@ -619,6 +642,20 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   const stellaRepo = 'https://github.com/rkayswiss/stellareat';
   const stellaZip = new URL(stellaPkg.archive_url, SITE + 'stellareat/download/').href;
   const stellaDrag = `${stellaZip}?repository=${encodeURIComponent(SITE + 'stellareat/download/index.json')}&amp;blender_version_min=${stellaPkg.blender_version_min}`;
+  // Version channels for StellaREAT. Keep stellareat/download/index.json on Beta only so Blender auto-updates
+  // never push an Experimental build onto Beta users. Add entries to `experimental` once a release ZIP is live.
+  const stellaBetaVersions = [
+    { version: stellaPkg.version, label: `v${stellaPkg.version} (Latest Beta)`, href: stellaDrag, note: 'Blender 5.1+, auto-update' },
+  ];
+  const stellaExpVersions = [
+    // { version: '0.4.0-exp.1', label: 'v0.4.0-exp.1 (Neutron Stars)', href: `${stellaRepo}/releases/download/v0.4.0-exp.1/stellareat-0.4.0-exp.1.zip`, note: 'Manual ZIP install' },
+  ];
+  const renderVersionList = (items, summaryLabel, emptyNote) => {
+    if (!items.length) return `<details class="dl-versions"><summary>${esc(summaryLabel)}</summary><p class="dl-meta">${esc(emptyNote)}</p></details>`;
+    const rows = items.map((v) => `<li><a href="${v.href}">${esc(v.label)}</a><span class="dl-meta">${esc(v.note || '')}</span></li>`).join('');
+    return `<details class="dl-versions"><summary>${esc(summaryLabel)} (${items.length})</summary><ul>${rows}</ul></details>`;
+  };
+  const latestExp = stellaExpVersions[0] || null;
   const STELLA_ID = SITE + 'stellareat/#app';
   const starShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => `<figure><img src="${up}studio/stellareat/${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
   const stellareat = {
@@ -640,13 +677,39 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     body: (up) => `
   <p class="lead">Pick a spectral class, press one button, and a complete star stands in your Blender scene: boiling plasma, sunspots, a corona, arcs that move, and a lamp that lights everything around it.</p>
   <p>It started with the star of <a href="${up}the-meridian/">The Meridian</a>, my sci-fi series. I turned it into an add-on that can make all kinds of stars. It is free, open source and in beta.</p>
-  <div class="actions">
-    <a class="btn main" href="${stellaDrag}">Download StellaREAT ${stellaPkg.version}</a>
+  <div class="dl-grid" id="downloads">
+    <section class="dl-card" aria-labelledby="dl-beta-title">
+      <div class="dl-head">
+        <span class="dl-badge" id="dl-beta-title">Beta: Recommended</span>
+        <span class="dl-ver">v${esc(stellaPkg.version)}</span>
+      </div>
+      <p>Stable public beta for everyday scenes. Supports automatic updates via Blender's repository link.</p>
+      <a class="btn main" href="${stellaDrag}">Download Beta ${esc(stellaPkg.version)}</a>
+      <p class="dl-meta">Blender 5.1+ · ZIP · Auto-update enabled</p>
+      ${renderVersionList(stellaBetaVersions, 'Select Beta version', 'No Beta versions listed yet.')}
+    </section>
+
+    <section class="dl-card exp" aria-labelledby="dl-exp-title">
+      <div class="dl-head">
+        <span class="dl-badge" id="dl-exp-title">Experimental</span>
+        <span class="dl-ver">${latestExp ? `v${esc(latestExp.version)}` : 'Next'}</span>
+      </div>
+      <p>Preview builds with upcoming features like neutron stars, pulsars, magnetars, and emerging magnetic arcades. Kept separate so Beta auto-updates stay safe.</p>
+      ${latestExp
+        ? `<a class="btn exp main" href="${latestExp.href}">Download Experimental ${esc(latestExp.version)}</a>`
+        : `<span class="btn exp main disabled" aria-disabled="true">Coming soon</span>`}
+      <p class="dl-meta">Back up scenes before testing. Does not overwrite Beta auto-updates.</p>
+      ${renderVersionList(stellaExpVersions, 'Select Experimental version', 'First experimental build is currently in testing.')}
+    </section>
+  </div>
+  <div class="dl-links">
     <a class="btn" href="#install">How to install it</a>
     <a class="btn" href="${stellaRepo}">GitHub</a>
+    <a class="btn" href="${stellaRepo}/releases">All releases</a>
   </div>
   <div class="note">
-    <p><strong>This is a beta.</strong> It can still have bugs, and settings may change before version 1.0. Save your scene before you try it.</p>
+    <p><strong>Version channels:</strong> <strong>Beta</strong> stays on tested releases and receives Blender auto-updates. <strong>Experimental</strong> builds are strictly opt-in previews for testing new features early; always save a backup of your scene first.</p>
+    <p><strong>Version stability:</strong> Future generator updates are designed not to break your existing scenes.</p>
     <p><strong>Tested:</strong> Windows with Blender 5.1 and 5.3, in Cycles (NVIDIA GPU and processor), Eevee and Workbench. Workbench only shows a plain preview.</p>
     <p><strong>Not tested yet:</strong> Mac, Linux, AMD and Intel GPUs. Other render engines like Octane or Redshift are not supported.</p>
   </div>
@@ -691,8 +754,8 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <h2 id="install">Install it</h2>
   <p>You need Blender 5.1 or newer. There are two ways:</p>
   <ul>
-    <li><strong>Drag it in:</strong> open Blender and drag the <a href="${stellaDrag}">download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
-    <li><strong>From the file:</strong> click the link to save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This way there are no automatic updates.</li>
+    <li><strong>Drag it in (Beta auto-updates):</strong> open Blender and drag the <a href="${stellaDrag}">Beta download link</a> from your browser into its window. The first time, Blender only asks to add this page as a repository, and there you choose whether it checks for updates. Then drag the same link in once more and confirm with Enable Add-on checked.</li>
+    <li><strong>From the file (recommended for Experimental or pinned versions):</strong> pick a specific version above, save the ZIP and leave it packed. In Blender open Edit, Preferences, Add-ons, then the small arrow at the top right, and choose Install from Disk. This keeps that exact version pinned with no automatic updates.</li>
   </ul>
   <p>Then press N in the 3D view, open the StellaREAT tab and press Create Star. Switch the view to Rendered to see it glow.</p>
   <p>Does Eevee say "Shadow buffer full" when you are close to the star? The star itself looks the same, but shadows in your scene can go missing. Open the Render properties, then Performance, Memory, and set Shadow Pool to 1 GB.</p>

@@ -50,7 +50,30 @@ h3 { color: var(--head); font-size: 20px; line-height: 1.3; margin: 32px 0 8px; 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 36px; }
 .btn { display: inline-block; padding: 11px 20px; border: 1px solid var(--cyan); border-radius: 4px; text-decoration: none; }
 .btn.main { background: var(--cyan); color: #04101c; font-weight: 600; }
+.btn.exp { border-color: var(--amber); color: var(--amber); }
+.btn.exp.main { background: var(--amber); color: #04101c; font-weight: 600; }
+.btn.disabled { opacity: 0.52; pointer-events: none; cursor: default; }
 .btn:hover { border-color: var(--amber); }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; max-width: 860px; margin: 28px 0 20px; }
+.dl-card { border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; background: rgba(92, 225, 255, 0.03); display: flex; flex-direction: column; gap: 10px; }
+.dl-card.exp { border-color: rgba(255, 179, 92, 0.34); background: rgba(255, 179, 92, 0.035); }
+.dl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dl-badge { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; background: rgba(92, 225, 255, 0.14); color: var(--cyan); }
+.dl-card.exp .dl-badge { background: rgba(255, 179, 92, 0.16); color: var(--amber); }
+.dl-ver { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 14px; color: var(--head); }
+.dl-card p { margin: 0; font-size: 15px; line-height: 1.5; color: #b7d7e6; }
+.dl-card .btn { text-align: center; margin-top: auto; }
+.dl-meta { font-size: 13px; color: #8ab4cc; }
+.dl-versions { margin-top: 2px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }
+.dl-card.exp .dl-versions { border-top-color: rgba(255, 179, 92, 0.24); }
+.dl-versions summary { cursor: pointer; color: #8ab4cc; list-style: none; }
+.dl-versions summary::-webkit-details-marker { display: none; }
+.dl-versions summary::before { content: "+ "; color: var(--cyan); }
+.dl-card.exp .dl-versions summary::before { color: var(--amber); }
+.dl-versions[open] summary::before { content: "- "; }
+.dl-versions ul { list-style: none; padding: 6px 0 0; margin: 0; }
+.dl-versions li { margin: 5px 0; display: flex; justify-content: space-between; gap: 10px; }
+.dl-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 28px; }
 img, video { display: block; max-width: 100%; height: auto; border-radius: 4px; }
 .logo { width: min(100%, 520px); margin: 0 0 28px; }
 figure { margin: 24px 0; }
