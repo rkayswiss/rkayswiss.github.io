@@ -140,14 +140,8 @@ html:has(.zoom[open]) { overflow: hidden; }
 .zoom button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 `;
 
-// The status bar and the lists of what works, on the PlanetaREAT page
-const ALPHA_CSS = `
-.alpha { background: var(--amber); color: #04101c; }
-.alpha div { max-width: 1060px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
-.alpha strong { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; white-space: nowrap; }
-.alpha p { flex: 1 1 380px; margin: 0; line-height: 1.5; }
-.alpha a { color: inherit; font-weight: 600; }
-.alpha a:focus-visible { outline-color: #04101c; }
+// The lists of what works, on the PlanetaREAT and StellaREAT pages
+const COMPAT_CSS = `
 main :target, main [id] { scroll-margin-top: 16px; }
 .compat { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 40px; margin: 24px 0; }
 .compat h3 { margin-top: 8px; }
@@ -157,6 +151,15 @@ main :target, main [id] { scroll-margin-top: 16px; }
 .yes li::before { content: "\\2713"; color: #6fe3a1; }
 .no li::before { content: "\\2717"; color: #ff8a7a; }
 .open li::before { content: "?"; color: var(--amber); }
+`;
+// The status bar on the PlanetaREAT page
+const ALPHA_CSS = COMPAT_CSS + `
+.alpha { background: var(--amber); color: #04101c; }
+.alpha div { max-width: 1060px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.alpha strong { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; white-space: nowrap; }
+.alpha p { flex: 1 1 380px; margin: 0; line-height: 1.5; }
+.alpha a { color: inherit; font-weight: 600; }
+.alpha a:focus-visible { outline-color: #04101c; }
 .feature h2 { margin-top: 0; }
 .videos [hidden] { display: none; }
 .videos figure + figure { margin-top: 24px; }
@@ -659,7 +662,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   const STELLA_ID = SITE + 'stellareat/#app';
   const starShot = (up, name, alt, cap, [w, h] = [1600, 900], lazy = true) => `<figure><img src="${up}studio/stellareat/${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
   const stellareat = {
-    path: 'stellareat/', ogType: 'article',
+    path: 'stellareat/', ogType: 'article', css: COMPAT_CSS,
     title: 'StellaREAT · A Star Generator Add-on for Blender',
     description: 'StellaREAT is a Blender add-on that builds cinematic stars from a spectral class: plasma, sunspots, corona, moving arcs and light. Free and open source, now in beta.',
     h1: 'StellaREAT: stars for Blender, from a spectral class',
@@ -700,6 +703,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
         : `<span class="btn exp main disabled" aria-disabled="true">Coming soon</span>`}
       <p class="dl-meta">Back up scenes before testing. Does not overwrite Beta auto-updates.</p>
       ${renderVersionList(stellaExpVersions, 'Select Experimental version', 'First experimental build is currently in testing.')}
+      <p class="dl-meta"><a href="#experimental-tests">Test results so far</a></p>
     </section>
   </div>
   <div class="dl-links">
@@ -710,8 +714,34 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <div class="note">
     <p><strong>Version channels:</strong> <strong>Beta</strong> stays on tested releases and receives Blender auto-updates. <strong>Experimental</strong> builds are strictly opt-in previews for testing new features early; always save a backup of your scene first.</p>
     <p><strong>Version stability:</strong> Future generator updates are designed not to break your existing scenes.</p>
-    <p><strong>Tested:</strong> Windows with Blender 5.1 and 5.3, in Cycles (NVIDIA GPU and processor), Eevee and Workbench. Workbench only shows a plain preview.</p>
-    <p><strong>Not tested yet:</strong> Mac, Linux, AMD and Intel GPUs. Other render engines like Octane or Redshift are not supported.</p>
+    <p><strong>Beta, tested:</strong> Windows with Blender 5.1 and 5.3, in Cycles (NVIDIA GPU and processor), Eevee and Workbench. Workbench only shows a plain preview.</p>
+    <p><strong>Beta, not tested yet:</strong> Mac, Linux, AMD and Intel GPUs. Other render engines like Octane or Redshift are not supported.</p>
+  </div>
+
+  <h2 id="experimental-tests">Experimental: test results</h2>
+  <p>These are the results for the current test build. It is not online yet, and I will test again before it is.</p>
+  <div class="compat">
+    <section><h3>Tested and working</h3>
+      <ul class="yes">
+        <li>Blender 5.1 and 5.3 on Windows</li>
+        <li>Blender 5.3 on Linux, tested in WSL</li>
+        <li>Cycles on an NVIDIA GPU (Windows) and on the processor (Linux)</li>
+        <li>Every switch of the neutron star, all quality levels, saving and loading</li>
+        <li>Stars from Beta 0.3.0 stay the same: 87 comparisons, no difference</li>
+      </ul></section>
+    <section><h3>Known limits</h3>
+      <ul class="no">
+        <li>Beta and Experimental cannot run at the same time. If both are on, Experimental waits and shows a button to switch</li>
+        <li>The look of the new stars can still change between Experimental builds</li>
+        <li>Parts of a neutron star can flash gray for a moment in the live view</li>
+      </ul></section>
+    <section><h3>Not tested yet</h3>
+      <ul class="open">
+        <li>Eevee beyond a few test pictures on Windows</li>
+        <li>Eevee and GPU rendering on Linux</li>
+        <li>Mac</li>
+        <li>AMD and Intel GPUs</li>
+      </ul></section>
   </div>
   ${starShot(up, 'hero', 'Orange star with a network of dark and bright plasma, long corona streamers and plasma arcs at its edge', 'Signature, the star of The Meridian. It is one of seven presets.', undefined, false)}
 
