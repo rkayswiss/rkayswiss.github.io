@@ -651,7 +651,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     { version: stellaPkg.version, label: `v${stellaPkg.version} (Latest Beta)`, href: stellaDrag, note: 'Blender 5.1+, auto-update' },
   ];
   const stellaExpVersions = [
-    // { version: '0.4.0-exp.1', label: 'v0.4.0-exp.1 (Neutron Stars)', href: `${stellaRepo}/releases/download/v0.4.0-exp.1/stellareat-0.4.0-exp.1.zip`, note: 'Manual ZIP install' },
+    { version: '0.4.0-exp.1', label: 'v0.4.0-exp.1 (Neutron Stars)', href: `${stellaRepo}/releases/download/v0.4.0-exp.1/stellareat-0.4.0-exp.1.zip`, note: 'Manual ZIP install' },
   ];
   const renderVersionList = (items, summaryLabel, emptyNote) => {
     if (!items.length) return `<details class="dl-versions"><summary>${esc(summaryLabel)}</summary><p class="dl-meta">${esc(emptyNote)}</p></details>`;
@@ -697,7 +697,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
         <span class="dl-badge" id="dl-exp-title">Experimental</span>
         <span class="dl-ver">${latestExp ? `v${esc(latestExp.version)}` : 'Next'}</span>
       </div>
-      <p>Preview builds with upcoming features like neutron stars, pulsars, magnetars, and emerging magnetic arcades. Kept separate so Beta auto-updates stay safe.</p>
+      <p>Preview of what comes next: neutron stars, pulsars, magnetars, and an experimental generator with finer plasma and eruptions you can place by hand. Kept separate so Beta auto-updates stay safe.</p>
       ${latestExp
         ? `<a class="btn exp main" href="${latestExp.href}">Download Experimental ${esc(latestExp.version)}</a>`
         : `<span class="btn exp main disabled" aria-disabled="true">Coming soon</span>`}
@@ -719,7 +719,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   </div>
 
   <h2 id="experimental-tests">Experimental: test results</h2>
-  <p>These are the results for the current test build. It is not online yet, and I will test again before it is.</p>
+  <p>These are the results for version ${esc(latestExp ? latestExp.version : '')}.</p>
   <div class="compat">
     <section><h3>Tested and working</h3>
       <ul class="yes">
@@ -732,7 +732,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
     <section><h3>Known limits</h3>
       <ul class="no">
         <li>Beta and Experimental cannot run at the same time. If both are on, Experimental waits and shows a button to switch</li>
-        <li>The look of the new stars can still change between Experimental builds</li>
+        <li>Neutron stars and stars from the experimental generator can still look different in the next build</li>
         <li>Parts of a neutron star can flash gray for a moment in the live view</li>
       </ul></section>
     <section><h3>Not tested yet</h3>
