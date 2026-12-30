@@ -29,6 +29,7 @@ const REELS_UPLOADED = '2026-12-16T12:00:00+01:00';
 // The personal opening of this chapter belongs to the 3D station only, not to pages made for search.
 const WHY_I_BUILD = 'I started building the tools I always wished I had, in the hope that they will be useful to someone.';
 const MERIDIAN_CHANNEL = 'https://www.youtube.com/@TheMeridian3D';
+const MERIDIAN_REDDIT = 'https://www.reddit.com/r/spaceships/';
 const MERIDIAN_SHORT = 'https://www.youtube.com/shorts/JBfPJhDyBoc';
 const PLANETA_SHORT = 'https://www.youtube.com/shorts/r6MSkjdAWts';
 const MAP_REPO = 'https://github.com/trontronicent/reatsmapmaker-release';
@@ -505,7 +506,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
       '@type': 'Article', headline: 'The Meridian: a sci-fi series I am making in Blender',
       description: 'The ship, the opening shot and how it is built.',
       image: SITE + 'studio/og/meridian.jpg', author: { '@id': PERSON_ID }, publisher: { '@id': PERSON_ID },
-      datePublished: '2026-12-24', dateModified: '2026-12-26', about: { '@id': MERIDIAN_ID }, mainEntityOfPage: SITE + 'the-meridian/',
+      datePublished: '2026-12-24', dateModified: '2026-12-30', about: { '@id': MERIDIAN_ID }, mainEntityOfPage: SITE + 'the-meridian/',
     }, {
       '@type': 'VideoObject', name: 'Somewhere in the Arkanus Sector', description: 'The Meridian enters the Arkanus Sector. Her lights come on in the dark, then a star rises behind the hull. Rendered in Blender.',
       thumbnailUrl: SITE + 'studio/meridian/arkanus-sector.webp', contentUrl: SITE + 'studio/meridian/arkanus-sector.mp4',
@@ -516,6 +517,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
   <div class="actions">
     <a class="btn main" href="${MERIDIAN_CHANNEL}">Follow @TheMeridian3D on YouTube</a>
     <a class="btn" href="${MERIDIAN_SHORT}">Watch the Short on YouTube</a>
+    <a class="btn" href="${MERIDIAN_REDDIT}" target="_blank" rel="noopener noreferrer">Discuss on r/spaceships</a>
   </div>
   ${meridianShot(up, 'hero', 'The long grey battlecarrier Meridian above a blue planet, with a huge orange star burning behind her stern', 'The Meridian in front of the star of the Arkanus Sector.', false)}
 
@@ -552,7 +554,7 @@ export function buildPages({ ABOUT_CHAPTERS, WHAT_IS, DEVLOG, SOURCE, IMG_ALT, t
 
   <h2>What comes next</h2>
   <p>I am working on the intro, a film of about a minute and a half with the ship, her fighters and her first battle on screen. Short episodes should follow after that. There is no date yet, because I would rather finish a shot than announce it.</p>
-  <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
+  <p>If you want to see it grow, follow <a href="${MERIDIAN_CHANNEL}">The Meridian on YouTube</a>. For community discussion, ship breakdowns and updates between episodes, join <a href="${MERIDIAN_REDDIT}" target="_blank" rel="noopener noreferrer">r/spaceships on Reddit</a>. If you like spaceships in general, my home page is a <a href="${up}">3D space station</a> you can fly through right in the browser.</p>`,
   };
 
   // [file, width, height, part of the 16K picture (left, top, width, height), alt text, caption]
