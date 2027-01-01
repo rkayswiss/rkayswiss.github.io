@@ -200,9 +200,100 @@
       font-size: 15px;
       line-height: 1.62;
       color: #c5dfee;
-      margin-bottom: 26px;
+      margin-bottom: 18px;
       max-width: 44ch;
     }
+
+    /* Primary bio-link doors: visible immediately on mobile above the fold */
+    .door-ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .door-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+      min-height: 52px;
+      padding: 10px 13px;
+      text-decoration: none;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(92, 225, 255, 0.55);
+      background: rgba(12, 42, 68, 0.72);
+      color: #f4fbff;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .door-btn.meridian {
+      border-color: rgba(255, 179, 92, 0.72);
+      background: linear-gradient(135deg, rgba(255, 179, 92, 0.24), rgba(38, 22, 8, 0.78));
+      box-shadow: 0 0 20px rgba(255, 179, 92, 0.14);
+    }
+    .door-btn.tools {
+      border-color: rgba(92, 225, 255, 0.65);
+      background: linear-gradient(135deg, rgba(92, 225, 255, 0.18), rgba(6, 26, 44, 0.8));
+      box-shadow: 0 0 20px rgba(92, 225, 255, 0.12);
+    }
+    .door-btn:visited { color: #f4fbff; }
+    .door-btn:hover, .door-btn:focus-visible {
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .door-btn.meridian:hover, .door-btn.meridian:focus-visible {
+      border-color: var(--amber);
+      background: linear-gradient(135deg, rgba(255, 179, 92, 0.34), rgba(50, 28, 10, 0.86));
+      box-shadow: 0 0 24px rgba(255, 179, 92, 0.28);
+    }
+    .door-btn.tools:hover, .door-btn.tools:focus-visible {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(92, 225, 255, 0.28), rgba(10, 38, 62, 0.88));
+      box-shadow: 0 0 24px rgba(92, 225, 255, 0.26);
+    }
+    .door-kicker {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .door-btn.meridian .door-kicker { color: var(--amber); }
+    .door-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #f4fbff;
+    }
+    .door-tools-menu {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: -8px 0 16px;
+    }
+    .door-tools-menu.open { display: grid; }
+    .door-sub {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 11px;
+      text-decoration: none;
+      border: 1px solid rgba(92, 225, 255, 0.35);
+      background: rgba(6, 22, 38, 0.72);
+      color: var(--text);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .door-sub:visited { color: var(--text); }
+    .door-sub:hover, .door-sub:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(12, 42, 68, 0.82);
+      outline: none;
+    }
+    .door-sub b { font-size: 13px; color: var(--cyan); font-weight: 600; }
+    .door-sub span { font-size: 11px; color: #a9cbe0; }
 
     .divider {
       height: 1px;
@@ -312,12 +403,24 @@
     .hud-pages { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 13px; }
     .hud-pages a { color: var(--muted); text-underline-offset: 3px; padding: 3px 0; }
     .hud-pages a:hover, .hud-pages a:focus-visible { color: var(--cyan); }
-    /* Short phones: keep the page links clear of the social dock */
-    @media (max-width: 980px) and (max-height: 720px) {
-      #holo-panel:not(.solar-active) { padding-top: 16px; padding-bottom: 12px; margin-bottom: 64px; }
-      #main-view .divider { margin: 12px 0; }
-      #main-view .holo-link { padding-top: 8px; padding-bottom: 8px; }
-      #holo-panel:not(.solar-active) .hud-footer { margin-top: 12px; padding-top: 10px; }
+    /* Short phones: keep the page links clear of the social dock and egg counter */
+    @media (max-width: 980px) and (max-height: 760px) {
+      .stage { align-items: flex-start; padding: 40px 14px 62px; }
+      #holo-panel:not(.solar-active) { padding: 14px 14px 12px; width: 100%; max-height: calc(100dvh - 102px); overflow-y: auto; }
+      #main-view .eyebrow { margin-bottom: 5px; font-size: 9.5px; }
+      #main-view h1 { font-size: 22px; margin-bottom: 4px; }
+      #main-view .bio { font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
+      #main-view .door-ctas { gap: 8px; margin-bottom: 10px; }
+      #main-view .door-btn { min-height: 46px; padding: 7px 10px; }
+      #main-view .door-label { font-size: 12px; }
+      #main-view .door-tools-menu { margin: -4px 0 10px; gap: 7px; }
+      #main-view .door-sub { padding: 7px 10px; }
+      #main-view .divider { margin: 8px 0; }
+      #main-view .menu { gap: 6px; }
+      #main-view .holo-link { padding: 7px 12px; }
+      #main-view .link-title { font-size: 14px; }
+      #holo-panel:not(.solar-active) .hud-footer { margin-top: 10px; padding-top: 7px; font-size: 9px; gap: 8px; }
+      #holo-panel:not(.solar-active) .hud-pages { margin-top: 6px; font-size: 11.5px; gap: 2px 12px; }
     }
 
     /* Bottom-edge social HUD dock */
@@ -700,8 +803,27 @@
       body.orbit-active .social-dock { opacity: 0; pointer-events: none; }
       #planet-window { max-height: 50vh; }
       .hud-top-right { display: none; }
-      #holo-panel { padding: 24px 20px 20px; }
-      .social-dock { bottom: 14px; }
+      .hud-frame { inset: 8px; }
+      #holo-panel { padding: 20px 16px 16px; }
+      .social-dock {
+        bottom: 10px;
+        width: calc(100vw - 16px);
+        max-width: 420px;
+        gap: 6px;
+        justify-content: space-between;
+      }
+      .social-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        padding: 8px 4px;
+        gap: 4px;
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .social-btn svg { width: 13px; height: 13px; }
+      .intro-skip { right: 50%; transform: translateX(50%); bottom: 60px; white-space: nowrap; font-size: 9px; letter-spacing: 0.14em; }
       #planet-labels { display: none; }
     }
 
@@ -1756,7 +1878,7 @@
       #egg-final-text p:first-child { font-size: 18px; }
     }
     @media (max-width: 640px) {
-      #egg-counter { top: 14px; right: 14px; }
+      #egg-counter { top: 10px; right: 14px; padding: 3px 9px; font-size: 9px; letter-spacing: 0.14em; }
       body.studio-active #egg-counter { top: 64px; }
       #egg-card { bottom: 84px; }
     }
@@ -1896,6 +2018,27 @@
           Hi, my name is Reat Kay and I build software, both the traditional way and with agentic engineering.
         </p>
 
+        <div class="door-ctas" aria-label="Featured">
+          <a class="door-btn meridian" href="./the-meridian/">
+            <span class="door-kicker">SCI-FI SERIES</span>
+            <span class="door-label">Watch The Meridian</span>
+          </a>
+          <button class="door-btn tools" id="btn-blender-tools" type="button" aria-expanded="false" aria-controls="door-tools-menu">
+            <span class="door-kicker">OPEN SOURCE</span>
+            <span class="door-label">Free Blender 5.1+ Tools</span>
+          </button>
+        </div>
+        <div class="door-tools-menu" id="door-tools-menu" aria-label="Free Blender 5.1+ add-ons">
+          <a class="door-sub" href="./planetareat/">
+            <b>PlanetaREAT</b>
+            <span>Procedural planets</span>
+          </a>
+          <a class="door-sub" href="./stellareat/">
+            <b>StellaREAT</b>
+            <span>Procedural stars</span>
+          </a>
+        </div>
+
         <div class="divider"></div>
 
         <nav class="menu" aria-label="Primary links">
@@ -2013,6 +2156,10 @@
     <div class="no-js">
       <h1>Reat Kay</h1>
       <p>Hi, my name is Reat Kay and I build software, both the traditional way and with agentic engineering.</p>
+      <p style="display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px;">
+        <a href="./the-meridian/" style="display:inline-block;padding:12px 18px;border:1px solid #ffb35c;background:rgba(255,179,92,0.18);color:#fff;text-decoration:none;font-weight:600;border-radius:4px;">Watch The Meridian</a>
+        <a href="./planetareat/" style="display:inline-block;padding:12px 18px;border:1px solid #5ce1ff;background:rgba(92,225,255,0.14);color:#fff;text-decoration:none;font-weight:600;border-radius:4px;">Free Blender 5.1+ Tools</a>
+      </p>
       <p>I make tools I always wished I had: music videos with AI on your own computer, fantasy maps from a single word, and a 3D space station as a home page.</p>
       <img src="./og-image.jpg" width="1200" height="630" alt="The 3D version of this page: a space station above a planet at night, with the start panel on the left">
       <h2><a href="./video-studio/">Reat's Video Studio</a></h2>
@@ -2036,6 +2183,18 @@
       </ul>
     </div>
   </noscript>
+  <script>
+    // Wire the Free Blender 5.1+ Tools quick drawer right away (independent of the 3D bundle).
+    (() => {
+      const btn = document.getElementById('btn-blender-tools');
+      const menu = document.getElementById('door-tools-menu');
+      if (!btn || !menu) return;
+      btn.addEventListener('click', () => {
+        const open = menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    })();
+  </script>
   <script>
     // No WebGL, or only a slow one without a graphics card: the station would hang there, so show
     // the same page to read. Anyone can still start the station with ?3d.
